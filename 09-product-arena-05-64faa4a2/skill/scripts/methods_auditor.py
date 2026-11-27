@@ -10,6 +10,8 @@ import importlib.util
 import json
 import re
 import sys
+import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -37,6 +39,23 @@ def safe_print_json(obj: Any) -> None:
         sys.stdout.write(json.dumps(obj, ensure_ascii=False, indent=2) + "\n")
     except UnicodeEncodeError:
         sys.stdout.write(json.dumps(obj, ensure_ascii=True, indent=2) + "\n")
+
+
+def _values_equivalent(v1: str, v2: str) -> bool:
+    if v1 == v2:
+        return True
+    c1 = v1.replace(",", "").strip()
+    c2 = v2.replace(",", "").strip()
+    if c1.lower() == c2.lower():
+        return True
+    try:
+        f1 = float(c1.rstrip("%"))
+        f2 = float(c2.rstrip("%"))
+        if c1.endswith("%") == c2.endswith("%"):
+            return abs(f1 - f2) <= 1e-12 * max(1.0, abs(f1), abs(f2))
+    except ValueError:
+        pass
+    return False
 
 
 def _flatten_dict(obj: Any, prefix: str = "") -> List[Dict[str, Any]]:
@@ -70,10 +89,18 @@ def extract_experiment_facts(input_dir: Path) -> Dict[str, Any]:
             continue
         rel = str(f.relative_to(input_dir)).replace("\\", "/")
         suf = f.suffix.lower()
-        if suf not in (".json", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".py", ".sh", ".log", ".txt", ".md"):
+        if suf not in (".json", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".py", ".sh", ".log", ".txt", ".md", ".csv", ".tsv", ".docx"):
             continue
         files_scanned.append(rel)
-        raw = f.read_text(encoding="utf-8", errors="replace")
+        if suf == ".docx":
+            try:
+                with zipfile.ZipFile(f) as zf:
+                    root = ET.fromstring(zf.read("word/document.xml")) if "word/document.xml" in zf.namelist() else None
+                raw = "\n".join("".join(t.text or "" for t in p.iter() if t.tag.rsplit("}", 1)[-1] == "t").strip() for p in root.iter() if p.tag.rsplit("}", 1)[-1] == "p") if root is not None else ""
+            except Exception:
+                raw = ""
+        else:
+            raw = f.read_text(encoding="utf-8", errors="replace")
 
         if f.name == "requirements.txt":
             for ln in raw.splitlines():
@@ -106,7 +133,7 @@ def extract_experiment_facts(input_dir: Path) -> Dict[str, Any]:
                     parameters.append({"name": m.group(1), "value": m.group(2).strip("'\""), "source_file": rel, "line": lno})
             for sm in SEED_RE.finditer(line):
                 seeds.append({"seed": sm.group(1), "source_file": rel, "line": lno})
-            if suf in (".log", ".txt", ".md"):
+            if suf in (".log", ".txt", ".md", ".csv", ".tsv", ".docx"):
                 for mm in METRIC_RE.finditer(line):
                     metrics_observed.append({"metric": mm.group(1), "value": mm.group(2), "source_file": rel, "line": lno})
             for spm in SPLIT_RE.finditer(line):
@@ -202,7 +229,7 @@ def audit_methods_draft(result_path: Path, facts_path: Optional[Path] = None, ca
             errors.append(f"Parameter {pname!r} cites nonexistent source_file {psrc!r}.")
         leaf = pname.split(".")[-1].lower()
         expected_val = facts_by_file_leaf.get((psrc, pname.lower())) or facts_by_file_leaf.get((psrc, leaf)) or facts_param_vals.get(leaf)
-        if expected_val is not None and pval != expected_val and pval != "unreported":
+        if expected_val is not None and not _values_equivalent(pval, expected_val) and pval != "unreported":
             mismatches.append({"param": pname, "source_file": psrc, "table_value": pval, "config_value": expected_val})
         if methods_text and pval not in ("unreported", "") and re.search(r"\b" + re.escape(pname) + r"\b", methods_text):
             if not re.search(r"(?<![A-Za-z0-9_.])" + re.escape(pval) + r"(?![A-Za-z0-9_])", methods_text):

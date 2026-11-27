@@ -25,12 +25,11 @@
       },
       {
         "sent_id": "S001",
-        "issue": "hedging_weakened_or_removed",
+        "issue": "all_hedging_stripped",
         "orig_hedges": [
           "suggests",
           "may"
-        ],
-        "rev_hedges": []
+        ]
       },
       {
         "sent_id": "S001",
@@ -64,6 +63,13 @@
     "hype_remaining": [],
     "errors": [],
     "warnings": []
+  },
+  "regression_no_false_positive": true,
+  "regression_diagnostics": true,
+  "diff_export": {
+    "polished_manuscript": "D:\\code\\codenew\\poer\\submissions\\06-product-arena-02-7051d92d\\local_eval\\cases\\polish_sim_01\\output\\polished_manuscript.md",
+    "revision_diff": "D:\\code\\codenew\\poer\\submissions\\06-product-arena-02-7051d92d\\local_eval\\cases\\polish_sim_01\\output\\revision_diff.md",
+    "edits_exported": 2
   },
   "missing_file_status": "missing_file",
   "all_checks_passed": true

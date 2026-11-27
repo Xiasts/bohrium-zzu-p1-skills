@@ -26,25 +26,27 @@ tags: [citations, bibliography, deduplication, gbt7714, reference-sync]
 
 ## 二、标准执行流程
 
+> 评测环境中本 Skill 安装于 `/skills/weekly-skill`，以下命令直接调用 `/skills/weekly-skill/scripts/`（本地调试用相对路径）。格式模板与冲突案例见 `references/`。
+
 ### Step 0 — 读取契约、稿件与文献库
-读取 `/input/case.json`、`task.md` 与 `/environment/resources.yaml`（若存在），锁定 `case_id`、稿件路径、文献库路径（`.bib` / `.ris` / `.json`）、目标格式与 `output_contract`。
+读取 `/input/case.json`、`task.md` 与 `/environment/resources.yaml`（若存在），锁定 `case_id`、稿件路径（支持 `.md`/`.tex`/`.txt`/`.docx`/`.json` 或 `/input` 目录）、文献库路径（`.bib` / `.ris` / `.json`）、目标格式（`gbt7714` / `ieee` / `apa`）与 `output_contract`；同时导出可继续编辑的成品稿件与参考列表至 `/app/output/`。
 
 ### Step 1 — 文献去重与正文—参考文献同步重排（1 条命令）
 ```bash
-python3 "${SKILL_DIR}/scripts/bib_manager.py" sync \
-  --manuscript "<MANUSCRIPT_FILE>" \
-  --bib "<BIB_OR_RIS_FILE>" \
+python3 /skills/weekly-skill/scripts/bib_manager.py sync \
+  --manuscript "<MANUSCRIPT_FILE_OR_DIR>" \
+  --bib "<BIB_OR_RIS_OR_DIR>" \
   --style gbt7714 \
   --out /app/work/bib_sync.json
 ```
 脚本确定性输出：去重映射 `alias_map`、`merge_decisions`、`non_merge_conflicts`、按首次引用重排后的 `synced_manuscript`、格式化 `references` 以及 `dangling_keys` / `uncited_keys`。
 
 ### Step 2 — 论断级引用核对并写入 `/app/output/result.json`
-结合 `/app/work/bib_sync.json` 检查每处引用是否挂在真正需要支撑的句子（而非堆在整段末尾），补充 `claim_source_links`、`uncertainty` 与 `change_log` 后写入 `/app/output/result.json`（先存 `partial` 再核验转 `success`）。
+结合 `/app/work/bib_sync.json` 检查每处引用是否挂在真正需要支撑的句子（而非堆在整段末尾），补充 `claim_source_links`、`uncertainty` 与 `change_log` 后写入 `/app/output/result.json`（先存 `partial` 再核验转 `success`，确保保留 `output_contract` 全部字段，并同步写入可编辑正文 `/app/output/synced_manuscript.md`）。
 
 ### Step 3 — 编号连续性、悬空与无序引用审计（必跑）
 ```bash
-python3 "${SKILL_DIR}/scripts/bib_manager.py" audit \
+python3 /skills/weekly-skill/scripts/bib_manager.py audit \
   --result /app/output/result.json \
   --case /input/case.json
 ```

@@ -13,6 +13,8 @@ tags: [nanopublication, claim-extraction, evidence-binding, provenance, trig]
 
 本 Skill 针对科研 Nanopublication 构建任务，聚焦解决四个痛点：**整段塞入不原子（拆得细）、证据片段不匹配或缺失（对得上）、论文/作者/年份/位置链路断裂（追得回）、关系词表随意且下游难解析（读得懂）**。
 
+> 评测环境中本 Skill 安装于 `/skills/weekly-skill`，以下命令均直接调用 `/skills/weekly-skill/scripts/`（本地调试改用相对路径）。详细用法、词表与异常处理见 `references/`。
+
 ---
 
 ## 一、核心准则
@@ -20,7 +22,7 @@ tags: [nanopublication, claim-extraction, evidence-binding, provenance, trig]
 1. **原子断言粒度**：每条 Nanopublication 只表达**一条可独立判断真假的单一断言** `(subject, relation, object, qualifiers)`；禁止把含多个并列/因果分句的长段塞进同一个 `assertion.statement`。
 2. **受控关系词表**：`assertion.relation` 必须选自受控集合 `{increases, decreases, improves, outperforms, causes, correlates_with, inhibits, requires, fails_under, reports_value, supports, contradicts, uses, measured_on}`，不得自造自由动词短语。
 3. **最小充分证据 + 区分证据类型**：必须绑定能直接支撑该断言的最短原文片段（`evidence_quote`）与 `para_id`/`page`/`section`，并区分 `direct_measurement`、`author_claim`、`cited_work`、`inference`。
-4. **早落盘防超时**：每抽取完一批断言先写出带 `status="partial"` 与全字段契约的 `/app/output/result.json`，再运行 `verify_nanopubs.py` 并导出 `.trig`。
+4. **契约适配 + 早落盘**：先按 `/input/case.json` 写出含 `status="partial"` 与全字段契约的 `/app/output/result.json`，再运行 `verify_nanopubs.py` 并导出 `.trig`。
 
 ---
 
@@ -31,7 +33,7 @@ tags: [nanopublication, claim-extraction, evidence-binding, provenance, trig]
 
 ### Step 1 — 切分句子与抽取候选断言位置（1 条命令）
 ```bash
-python3 "${SKILL_DIR}/scripts/prepare_assertions.py" "<INPUT_FILE>" --out /app/work/assertion_candidates.json
+python3 /skills/weekly-skill/scripts/prepare_assertions.py "<INPUT_FILE_OR_DIR>" --out /app/work/assertion_candidates.json
 ```
 脚本将全文切分为带 `para_id`、`page`、`section` 的索引，并标出包含定量/关系信号与限定条件线索的候选句子及 `evidence_type_hint`。
 
@@ -43,7 +45,7 @@ python3 "${SKILL_DIR}/scripts/prepare_assertions.py" "<INPUT_FILE>" --out /app/w
 
 ### Step 3 — 质量门禁核验与 TriG 导出（必跑）
 ```bash
-python3 "${SKILL_DIR}/scripts/verify_nanopubs.py" \
+python3 /skills/weekly-skill/scripts/verify_nanopubs.py \
   --result /app/output/result.json \
   --source-index /app/work/assertion_candidates.json \
   --case /input/case.json \

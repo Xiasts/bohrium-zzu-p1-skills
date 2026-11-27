@@ -1,8 +1,30 @@
-# 使用说明（USAGE）
+# 使用与方法说明（USAGE）
 
-- **依赖**：仅依赖 Python ≥ 3.8 标准库，零外部依赖。
-- **两步确定性工作流**：
-  1. `kg_engine.py index <input_dir> --out /app/work/corpus_index.json`：按独立 `source_id` 与 JATS `paragraph_id` 为多篇材料建索；
-  2. `kg_engine.py query --kg-json ... --queries-json ... --out ... --export-graphml /app/output/knowledge_graph.graphml`：执行实际子图/跨篇对比/关系查询并导出可读 GraphML；
-  3. `verify_kg.py --result /app/output/result.json --corpus-index /app/work/corpus_index.json --case /input/case.json`：校验防跨篇污染与溯源闭环。
-- **限制**：不对输入未提供像素或未附带补充附件数据的图表数值做盲目推断，未报告内容明确保留于 `uncertainty`。
+## 1. 适用范围与输入隔离规范
+- **聚焦方向**：多篇科研文献知识图谱构建、保守实体对齐（含不合并冲突记录）、JATS/JSON 双篇独立溯源与可执行图谱查询（导出 GraphML）。
+- **支持格式**：`/input` 目录下的 `corpus-manifest.json`、`material.json`、`primary-material.json`、`secondary-material.json` 与 `secondary-publisher.xml`（内置真实 JATS `<sec>`/`<p>` XML 解析），同时支持单篇独立 JSON / TXT 材料。
+- **铁律**：第一篇的根 `DOI`/`title`/`authors` 仅归属第一篇，绝不得套用到第二篇；所有定位必须引用各自真实 `source_id` 与 JATS `paragraph_id`（严禁伪造第 1 页）。
+
+## 2. 三步确定性工作流
+1. **多篇独立建索**：
+   ```bash
+   python3 /skills/weekly-skill/scripts/kg_engine.py index /input --out /app/work/corpus_index.json
+   ```
+   核查每篇各自段落数（`source_paragraph_counts`），确认两篇语料均真实可回溯。
+2. **汇编图谱并执行 ≥3 个真实查询与 GraphML 导出**：
+   ```bash
+   python3 /skills/weekly-skill/scripts/kg_engine.py query \
+     --kg-json /app/work/kg_draft.json \
+     --queries-json /app/work/queries.json \
+     --out /app/work/query_results.json \
+     --export-graphml /app/output/knowledge_graph.graphml
+   ```
+   至少包含实体邻域查询、跨篇对比查询与 1 条“图谱未建立联系（`not_established_in_graph`）”反例查询。
+3. **防污染与溯源门禁检验**：
+   ```bash
+   python3 /skills/weekly-skill/scripts/verify_kg.py \
+     --result /app/output/result.json \
+     --corpus-index /app/work/corpus_index.json \
+     --case /input/case.json
+   ```
+   门禁确认零跨篇 DOI/title/authors 污染、零伪造页码、齐备 `merge_decisions` 与 `non_merge_conflicts` 后完成。

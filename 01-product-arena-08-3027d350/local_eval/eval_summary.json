@@ -7,7 +7,7 @@
         "missing_markers": [],
         "pairwise_order_accuracy": 0.9869,
         "header_footer_leaks": 2,
-        "elapsed_s": 0.0446
+        "elapsed_s": 0.0483
       },
       "baseline_layout": {
         "markers_total": 18,
@@ -40,7 +40,7 @@
           "errors": [],
           "warnings": []
         },
-        "elapsed_s": 2.3234
+        "elapsed_s": 2.3903
       }
     },
     "sim_case_02": {
@@ -66,7 +66,7 @@
           "errors": [],
           "warnings": []
         },
-        "elapsed_s": 1.512
+        "elapsed_s": 1.5002
       }
     },
     "sim_case_03": {
@@ -101,7 +101,7 @@
           "errors": [],
           "warnings": []
         },
-        "elapsed_s": 2.1405
+        "elapsed_s": 2.6141
       }
     }
   },

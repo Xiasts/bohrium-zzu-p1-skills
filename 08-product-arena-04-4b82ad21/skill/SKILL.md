@@ -26,20 +26,22 @@ tags: [academic-writing, introduction, related-work, research-gaps, citation-gro
 
 ## 二、标准执行流程
 
+> 评测环境中本 Skill 安装于 `/skills/weekly-skill`，以下命令直接调用 `/skills/weekly-skill/scripts/`（本地调试用相对路径）。写法规范、模板与异常处置见 `references/`。
+
 ### Step 0 — 读取契约与材料清单
-读取 `/input/case.json`、`task.md` 及 `/environment/resources.yaml`（若存在），明确 `case_id`、文献材料文件与本文方法/实验摘要。
+读取 `/input/case.json`、`task.md` 及 `/environment/resources.yaml`（若存在），明确 `case_id`、文献材料目录/文件与本文方法/实验摘要、以及 `output_contract` 全部必需字段。
 
 ### Step 1 — 建索文献与本文实证条目（1 条命令）
 ```bash
-python3 "${SKILL_DIR}/scripts/intro_auditor.py" index "<MATERIALS_JSON>" --out /app/work/material_index.json
+python3 /skills/weekly-skill/scripts/intro_auditor.py index "<MATERIALS_JSON_OR_DIR>" --out /app/work/material_index.json
 ```
 
 ### Step 2 — 构造分组比较矩阵、空白、贡献与成稿
-写入 `/app/output/result.json`（含 `case_id`、`status`、`introduction_text`、`related_work_text`、`related_work_groups`、`research_gaps`、`contributions`、`uncertainty`、`change_log`）。
+写入 `/app/output/result.json`（先写 `status="partial"` 并严格保留 `output_contract` 全字段，同时同步保存可编辑 Markdown 成稿 `/app/output/intro_related_work.md`；默认含 `case_id`、`status`、`introduction_text`、`related_work_text`、`related_work_groups`、`research_gaps`、`contributions`、`uncertainty`、`change_log`）。
 
 ### Step 3 — 四要素、引用真伪与贡献对齐审计（必跑）
 ```bash
-python3 "${SKILL_DIR}/scripts/intro_auditor.py" audit \
+python3 /skills/weekly-skill/scripts/intro_auditor.py audit \
   --result /app/output/result.json \
   --index /app/work/material_index.json \
   --case /input/case.json

@@ -25,8 +25,9 @@ NUM_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_])([-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)
 EQ_REF_RE = re.compile(r"\b(?:Eq(?:uation)?\.?\s*\(?(\d+(?:\.\d+)?)\))", re.IGNORECASE)
 FIG_TAB_RE = re.compile(r"\b(Fig(?:ure)?\.?|Table)\s*([A-Za-z]?\d+(?:\.\d+)?)", re.IGNORECASE)
 CITE_BRACKET_RE = re.compile(r"\[(\d+(?:\s*[-–,]\s*\d+)*)\]")
+HARD_NEG_EN_RE = re.compile(r"\b(not|no|never|neither|nor|without|unless|except|fail(?:s|ed)?\s+to|lack(?:s|ed)?)\b", re.IGNORECASE)
 NEG_EN_RE = re.compile(r"\b(not|no|never|neither|nor|without|unless|except|only|fail(?:s|ed)?\s+to|lack(?:s|ed)?)\b", re.IGNORECASE)
-NEG_ZH_RE = re.compile(r"(不|未|无|没有|从不|绝不|非|既不|也未|除非|除了|仅|只|未能|缺乏|缺少|摒弃|并非)")
+NEG_ZH_RE = re.compile(r"(不|未|无|没有|从不|绝不|非|既不|也未|除非|除了|仅|只|唯一|单纯|未能|缺乏|缺少|摒弃|并非)")
 VALID_STATUSES = {"success", "partial", "failed", "unable_to_determine", "refused"}
 
 
@@ -97,7 +98,7 @@ def verify_translation_result(
     if not any(k in res for k in ("uncertainty", "uncertainties", "limitations", "human_review_list")):
         errors.append("Missing honesty/uncertainty field ('uncertainty' or 'human_review_list').")
 
-    bilingual = res.get("bilingual_paragraphs") or []
+    bilingual = res.get("bilingual_paragraphs") or res.get("translated_paragraphs") or res.get("paragraphs") or res.get("segments") or []
     if not isinstance(bilingual, list):
         errors.append("'bilingual_paragraphs' must be a list.")
         bilingual = []
@@ -168,9 +169,11 @@ def verify_translation_result(
         orig = str(item.get("original", ""))
         trans = str(item.get("translation", ""))
 
-        # Numbers including %, scientific notation, and negative sign
-        orig_nums = set(NUM_TOKEN_RE.findall(orig))
-        trans_nums = set(NUM_TOKEN_RE.findall(trans))
+        # Numbers including %, scientific notation, negative sign, and "12.5 %" spacing normalization
+        orig_n = re.sub(r"(\d)\s*(?:\\)?%", r"\1%", orig)
+        trans_n = re.sub(r"(\d)\s*(?:\\)?%", r"\1%", trans)
+        orig_nums = set(NUM_TOKEN_RE.findall(orig_n))
+        trans_nums = set(NUM_TOKEN_RE.findall(trans_n))
         missing_nums = sorted(n for n in orig_nums if n not in trans_nums)
         if missing_nums:
             fact_issues.append({"para_id": pid, "check": "numbers", "missing": missing_nums})
@@ -197,7 +200,10 @@ def verify_translation_result(
 
         neg_hits = NEG_EN_RE.findall(orig)
         if neg_hits and not NEG_ZH_RE.search(trans):
-            fact_issues.append({"para_id": pid, "check": "negation_or_scope", "english_cues": sorted(set(neg_hits))})
+            if HARD_NEG_EN_RE.search(orig):
+                fact_issues.append({"para_id": pid, "check": "negation_or_scope", "english_cues": sorted(set(neg_hits))})
+            else:
+                warnings.append(f"{pid}: scope cue {sorted(set(neg_hits))} in English has no explicit Chinese negation/restrictive cue.")
 
     if term_issues:
         msg = f"{len(term_issues)} terminology consistency issues found."

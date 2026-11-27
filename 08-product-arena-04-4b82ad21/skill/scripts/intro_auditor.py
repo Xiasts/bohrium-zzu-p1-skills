@@ -57,18 +57,48 @@ def _extract_contract_keys(case_data: Dict[str, Any]) -> List[str]:
     return []
 
 
-def index_materials(input_path: Path) -> Dict[str, Any]:
-    if not input_path.is_file():
-        return {"status": "missing_file", "error": f"File not found: {input_path}"}
-    data = json.loads(input_path.read_text(encoding="utf-8"))
+def _load_material_payload(input_path: Path) -> Dict[str, Any]:
+    papers: List[Any] = []
+    own_work: List[Any] = []
+    if input_path.is_dir():
+        for jf in sorted(input_path.rglob("*.json")):
+            if jf.name in ("case.json",):
+                continue
+            try:
+                d = json.loads(jf.read_text(encoding="utf-8", errors="replace"))
+                if isinstance(d, list):
+                    papers.extend(d)
+                elif isinstance(d, dict):
+                    papers.extend(d.get("literature") or d.get("references") or d.get("papers") or [])
+                    own_work.extend(d.get("own_work") or d.get("manuscript_evidence") or d.get("results") or [])
+            except Exception:
+                pass
+        for bf in sorted(input_path.rglob("*.bib")):
+            txt = bf.read_text(encoding="utf-8", errors="replace")
+            for m in re.finditer(r"@\w+\s*\{\s*([^,\s]+)\s*,", txt):
+                papers.append({"ref_id": m.group(1), "title": m.group(1)})
+        if not papers and (input_path / "case.json").is_file():
+            input_path = input_path / "case.json"
+        else:
+            return {"literature": papers, "own_work": own_work}
+
+    data = json.loads(input_path.read_text(encoding="utf-8", errors="replace"))
     if isinstance(data, list):
-        papers = data
-        own_work = []
-    elif isinstance(data, dict):
-        papers = data.get("literature") or data.get("references") or data.get("papers") or []
-        own_work = data.get("own_work") or data.get("manuscript_evidence") or data.get("results") or []
-    else:
-        papers, own_work = [], []
+        return {"literature": data, "own_work": []}
+    if isinstance(data, dict):
+        return {
+            "literature": data.get("literature") or data.get("references") or data.get("papers") or [],
+            "own_work": data.get("own_work") or data.get("manuscript_evidence") or data.get("results") or [],
+        }
+    return {"literature": [], "own_work": []}
+
+
+def index_materials(input_path: Path) -> Dict[str, Any]:
+    if not input_path.exists():
+        return {"status": "missing_file", "error": f"Path not found: {input_path}"}
+    payload = _load_material_payload(input_path)
+    papers = payload["literature"]
+    own_work = payload["own_work"]
 
     lit_index: Dict[str, Dict[str, Any]] = {}
     for idx, p in enumerate(papers, 1):
@@ -129,12 +159,12 @@ def audit_intro_related(result_path: Path, material_index_path: Optional[Path] =
         valid_refs = set(midx.get("literature_ids", []))
         valid_own = set(midx.get("own_evidence_ids", []))
 
-    # Four-component check
-    intro_text = str(res.get("introduction_text", "")).strip()
-    related_text = str(res.get("related_work_text", "")).strip()
-    groups = res.get("related_work_groups") or []
-    gaps = res.get("research_gaps") or []
-    contribs = res.get("contributions") or []
+    # Four-component check (with contract-alias support)
+    intro_text = str(res.get("introduction_text") or res.get("introduction") or "").strip()
+    related_text = str(res.get("related_work_text") or res.get("related_work") or "").strip()
+    groups = res.get("related_work_groups") or res.get("literature_groups") or res.get("method_groups") or []
+    gaps = res.get("research_gaps") or res.get("gaps") or []
+    contribs = res.get("contributions") or res.get("claimed_contributions") or []
 
     if res.get("status") == "success":
         if not intro_text or not related_text:
@@ -158,6 +188,8 @@ def audit_intro_related(result_path: Path, material_index_path: Optional[Path] =
         for tok in re.split(r"\s*,\s*", raw):
             tok = tok.strip()
             if not tok:
+                continue
+            if tok.isdigit() and (int(tok) <= 0 or (1900 <= int(tok) <= 2100 and tok not in valid_refs)):
                 continue
             cited_ids.add(tok)
             if valid_refs and tok not in valid_refs:

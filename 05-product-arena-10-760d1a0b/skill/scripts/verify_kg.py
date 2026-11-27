@@ -110,7 +110,7 @@ def verify_kg_result(
     primary_title = primary_meta.get("title") or root_case_meta.get("title")
     primary_authors = primary_meta.get("authors") or root_case_meta.get("authors")
 
-    kg = res.get("knowledge_graph") or {}
+    kg = res.get("knowledge_graph") or res.get("graph") or res.get("kg") or {}
     nodes = kg.get("nodes") or []
     edges = kg.get("edges") or []
     node_ids = {n.get("node_id") for n in nodes if isinstance(n, dict) and n.get("node_id")}

@@ -15,7 +15,7 @@ SCRIPTS = ROOT / "skill" / "scripts"
 CASES = Path(__file__).resolve().parent / "cases"
 
 sys.path.insert(0, str(SCRIPTS))
-from polish_auditor import audit_polishing, index_manuscript  # noqa: E402
+from polish_auditor import audit_polishing, export_diff_artifacts, index_manuscript  # noqa: E402
 
 
 def run_eval() -> Dict[str, Any]:
@@ -116,12 +116,44 @@ def run_eval() -> Dict[str, Any]:
     swap_path.unlink(missing_ok=True)
     swap_caught = any(ci["issue"] == "fig_tab_eq_mismatch" for ci in swap_audit["conservation_issues"]) and len(swap_audit["terminology_mismatches"]) == 1
 
+    # Regression 2: Fixing "12.5 %" -> "12.5%" and condensing redundant hedges "may possibly suggest" -> "suggests" must NOT false-error;
+    # stripping ALL hedges ("may possibly suggest" -> "proves" or "shows") MUST still trigger error!
+    edge_path = c1 / "work" / "edge_tmp.json"
+    edge_path.write_text(json.dumps({
+        "case_id": "polish-sim-01",
+        "status": "success",
+        "glossary": [],
+        "polished_text": "These results suggest a 12.5% drop under these conditions.",
+        "edits": [{"sent_id": "S001", "original": "These results may possibly suggest a 12.5 % drop.", "revised": "These results suggest a 12.5% drop.", "edit_type": "conciseness", "rationale": "Condensed redundant double hedge and fixed % spacing."}],
+        "uncertainty": [],
+        "change_log": ["Regression test"],
+    }, ensure_ascii=False), encoding="utf-8")
+    edge_audit = audit_polishing(edge_path, case_path=c1 / "input" / "case.json")
+    edge_path.unlink(missing_ok=True)
+    no_false_positive = edge_audit["valid"] and edge_audit["error_count"] == 0
+
+    # Regression 3: Multi-format indexing (.json input + Chinglish + US/UK + undefined acronym) + export-diff
+    diag_json = c1 / "work" / "diag_tmp.json"
+    diag_json.write_text(json.dumps({"manuscript": "With the rapid development of AI, our XYZM method optimize model behavior and optimise modelling accuracy."}), encoding="utf-8")
+    diag_idx = index_manuscript(diag_json)
+    diag_json.unlink(missing_ok=True)
+    diag_caught = (
+        len(diag_idx["chinglish_or_wordy_hits"]) >= 1
+        and any(a["acronym"] == "XYZM" for a in diag_idx["undefined_acronyms"])
+        and any(s["type"] == "us_uk_mix" for s in diag_idx["style_inconsistencies"])
+    )
+    diff_exp = export_diff_artifacts(skill_path, c1 / "output")
+    diff_ok = (c1 / "output" / "polished_manuscript.md").is_file() and (c1 / "output" / "revision_diff.md").is_file()
+
     passed = (
         idx_data["total_sentences"] == 2
         and (not base_audit["valid"])
         and len(base_audit["conservation_issues"]) >= 3
         and len(base_audit["terminology_mismatches"]) >= 1
         and swap_caught
+        and no_false_positive
+        and diag_caught
+        and diff_ok
         and skill_audit["valid"]
         and skill_audit["error_count"] == 0
         and skill_audit["warning_count"] == 0
@@ -130,6 +162,9 @@ def run_eval() -> Dict[str, Any]:
     summary = {
         "baseline_audit": base_audit,
         "with_skill_audit": skill_audit,
+        "regression_no_false_positive": no_false_positive,
+        "regression_diagnostics": diag_caught,
+        "diff_export": diff_exp,
         "missing_file_status": missing_idx["status"],
         "all_checks_passed": passed,
     }

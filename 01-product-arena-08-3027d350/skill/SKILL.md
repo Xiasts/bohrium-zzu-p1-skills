@@ -30,20 +30,20 @@ tags: [pdf-parsing, reading-order, table-extraction, provenance, scientific-lite
 
 ## 二、标准执行流程（5 步闭环，节省请求次数）
 
-> **路径约定**：假设本 Skill 安装目录为 `SKILL_DIR`（在官方评测容器中为 `/skills/weekly-skill`，本地测试为本 `SKILL.md` 所在目录）。脚本只使用 Python 标准库即可启动，并自动探测 `fitz`（PyMuPDF）、`pdfplumber`、`pdftotext`、`pdftoppm`、`tesseract` 等预装后端。
+> **路径约定**：评测环境中本 Skill 安装于 `/skills/weekly-skill`，所有命令默认直接调用 `/skills/weekly-skill/scripts/`（本地调试时切换为当前 Skill 目录即可）。脚本只使用 Python 标准库即可启动，并自动探测 `pymupdf` (`fitz`)、`pdfplumber`、`pdftotext`、`pdftoppm`、`tesseract` 等预装后端。
 
 ### Step 0 — 读契约与探路径（1 次查看）
 1. 读取 `/input/case.json` 与 `task.md`，锁定：
    - `case_id`
    - 输入 PDF 文件路径列表（注意是否有补充附件或指定页码范围）
-   - `output_contract`（必须原样保留的顶层字段与结构）
+   - `output_contract`（必须原样保留全部顶层字段名与嵌套类型；若题目另要求 `.md`/`.csv` 等可编辑成品，同步输出至 `/app/output/`）
    - 若存在 `/environment/resources.yaml` 或 `environment/resources.yaml`，查看已声明工具路径或附件资产。
 
 ### Step 1 — 一键体检、版面重排与表格裁剪（1 条命令）
 在 `/app/work` 下执行统一流水线（将体检、XY-cut 分栏排序、表格重构、PNG 裁剪与可选 OCR 合并为单次工具调用）：
 
 ```bash
-python3 "${SKILL_DIR}/scripts/run_parse_pipeline.py" "<PDF_PATH>" --work-dir /app/work --ocr-scanned
+python3 /skills/weekly-skill/scripts/run_parse_pipeline.py "<PDF_PATH>" --work-dir /app/work --ocr-scanned
 ```
 
 脚本会在 `/app/work/` 下生成：
@@ -69,7 +69,7 @@ python3 "${SKILL_DIR}/scripts/run_parse_pipeline.py" "<PDF_PATH>" --work-dir /ap
 更新最终 `/app/output/result.json` 后（若题目要求附加可编辑文档如 Markdown/CSV 产物，同步输出至 `/app/output/`），运行自检脚本一次收集全部问题（若 Step 1 因加密/缺文件/解析失败提前中止而未生成 `parsed_document.json`，可省略 `--parsed` 参数）：
 
 ```bash
-python3 "${SKILL_DIR}/scripts/validate_result.py" \
+python3 /skills/weekly-skill/scripts/validate_result.py \
   --result /app/output/result.json \
   --case /input/case.json \
   --parsed /app/work/parsed_document.json

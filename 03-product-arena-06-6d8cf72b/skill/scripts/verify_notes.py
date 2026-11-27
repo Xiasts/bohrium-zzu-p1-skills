@@ -106,11 +106,15 @@ def verify_notes(result_path: Path, skeleton_path: Optional[Path] = None, case_p
             if s.get("paragraph_count", 0) > 0 and s["section"].strip().lower() not in exempt
         ]
 
-    # Check section_notes alignment
+    # Check section_notes alignment (tolerant of numbering/punctuation differences like "1 Introduction" vs "1. Introduction")
+    def _sec_key(title: str) -> str:
+        return re.sub(r"^(?:\d+(?:\.\d+)*|[ivxlcdm]+)\s+", "", _norm(title), flags=re.I).strip()
+
     sec_notes = res.get("section_notes") or []
-    covered_secs = [str(sn.get("section", "")) for sn in sec_notes if isinstance(sn, dict)]
+    covered_raw = [str(sn.get("section", "")) for sn in sec_notes if isinstance(sn, dict)]
+    covered_norm = {_norm(c) for c in covered_raw if c} | {_sec_key(c) for c in covered_raw if c}
     if expected_sections:
-        missing_secs = [s for s in expected_sections if s not in covered_secs]
+        missing_secs = [s for s in expected_sections if _norm(s) not in covered_norm and _sec_key(s) not in covered_norm]
         if missing_secs and status == "success":
             errors.append(f"Section notes omit non-empty source sections: {missing_secs}")
         elif missing_secs:

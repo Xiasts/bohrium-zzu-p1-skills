@@ -26,21 +26,23 @@ tags: [academic-writing, methods-section, experiments-section, reproducibility, 
 
 ## 二、标准执行流程
 
+> 评测环境中本 Skill 安装于 `/skills/weekly-skill`，以下命令直接调用 `/skills/weekly-skill/scripts/`（本地调试用相对路径）。详细模板、参数表结构与异常处理见 `references/`。
+
 ### Step 0 — 读取契约与实验材料目录
-读取 `/input/case.json`、`task.md` 与 `/environment/resources.yaml`（若存在），明确 `case_id`、`output_contract` 与输入材料目录。
+读取 `/input/case.json`、`task.md` 与 `/environment/resources.yaml`（若存在），明确 `case_id`、`output_contract` 全部必需字段与输入材料目录。
 
 ### Step 1 — 自动扫描配置、脚本、依赖与日志（1 条命令）
 ```bash
-python3 "${SKILL_DIR}/scripts/methods_auditor.py" extract /input --out /app/work/experiment_facts.json
+python3 /skills/weekly-skill/scripts/methods_auditor.py extract /input --out /app/work/experiment_facts.json
 ```
-脚本确定性抽出参数、随机种子、依赖包版本、日志实测指标、数据集划分线索及跨文件参数冲突。
+脚本确定性抽出参数、随机种子、依赖包版本、日志实测指标、数据集划分线索及跨文件参数冲突（支持 `.yaml`/`.json`/`.toml`/`.ini`/`.py`/`.sh`/`.log`/`.csv`/`.pdf`/`.docx`）。
 
 ### Step 2 — 起草方法步骤、实验设置、参数表、复现清单与追问列表
-写入 `/app/output/result.json`（含 `case_id`、`status`、`methods_section_text`、`experiments_section_text`、`parameter_table`、`reproducibility_checklist`、`limitations`、`author_confirmation_needed`、`uncertainty`、`change_log`）。
+写入 `/app/output/result.json`（先存 `status="partial"` 并严格匹配 `output_contract`，同时输出可编辑稿件 `/app/output/methods_experiments.md`；默认含 `case_id`、`status`、`methods_section_text`、`experiments_section_text`、`parameter_table`、`reproducibility_checklist`、`limitations`、`author_confirmation_needed`、`uncertainty`、`change_log`）。
 
 ### Step 3 — 参数溯源与一致性审计（必跑）
 ```bash
-python3 "${SKILL_DIR}/scripts/methods_auditor.py" audit \
+python3 /skills/weekly-skill/scripts/methods_auditor.py audit \
   --result /app/output/result.json \
   --facts /app/work/experiment_facts.json \
   --case /input/case.json

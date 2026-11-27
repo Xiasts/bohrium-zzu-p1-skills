@@ -26,23 +26,25 @@ tags: [latex, compilation, tabular, cross-references, reproducible-build]
 
 ## 二、标准执行流程
 
+> 评测环境中本 Skill 安装于 `/skills/weekly-skill`，以下命令直接调用 `/skills/weekly-skill/scripts/`（本地调试用相对路径）。错误代码手册与兼容策略见 `references/`。
+
 ### Step 0 — 读取契约与工程结构
-读取 `/input/case.json`、`task.md` 与 `/environment/resources.yaml`（若存在），定位主 `.tex` 文件、`.bib` 文件、模板 `.cls`/`.sty` 与 `output_contract`。
+读取 `/input/case.json`、`task.md` 与 `/environment/resources.yaml`（若存在），定位主 `.tex` 文件、`.bib` 文件、模板 `.cls`/`.sty` 与 `output_contract` 全部必需字段。
 
 ### Step 1 — 静态全量诊断与工具链探测（1 条命令）
 ```bash
-python3 "${SKILL_DIR}/scripts/latex_doctor.py" diagnose "<MAIN_TEX>" --out /app/work/tex_diag.json
+python3 /skills/weekly-skill/scripts/latex_doctor.py diagnose "<MAIN_TEX>" --out /app/work/tex_diag.json
 ```
 
 ### Step 2 — 修复源码并多遍编译收敛
-先向 `/app/output/` 写入修复后的 `.tex` 源码与初始 `status="partial"` 的 `result.json`；若 `can_compile=true`，运行多遍编译与 PNG 预览：
+先向 `/app/output/` 写入修复后的完整 `.tex`/`.bib` 源码与初始 `status="partial"` 的 `result.json`；若 `can_compile=true`，运行多遍编译（`pdflatex/xelatex -> bibtex -> 多遍收敛`）与 PNG 预览：
 ```bash
-python3 "${SKILL_DIR}/scripts/latex_doctor.py" compile "<MAIN_TEX>" --out-dir /app/output/build
+python3 /skills/weekly-skill/scripts/latex_doctor.py compile "<FIXED_MAIN_TEX>" --out-dir /app/output/build
 ```
-读取日志摘要修复全部 `errors` 与 `Overfull \hbox` 警告，确保多遍编译收敛且预览图无裁切溢出。
+读取日志摘要与 PNG 预览修复全部 `errors`、`bibtex` 警告与 `Overfull \hbox` 警告，确保引用收敛且无表格裁切溢出。
 
 ### Step 3 — 交付前源码复查与契约校验（必跑）
 ```bash
-python3 "${SKILL_DIR}/scripts/latex_doctor.py" verify --result /app/output/result.json --case /input/case.json
+python3 /skills/weekly-skill/scripts/latex_doctor.py verify --result /app/output/result.json --case /input/case.json
 ```
 确认交付 `.tex` 零静态错误、`output_contract` 全字段完备且 `build_provenance` 诚实记录编译环境后结束。

@@ -1,8 +1,14 @@
 {
   "status": "ok",
   "source_file": "D:\\code\\codenew\\poer\\submissions\\06-product-arena-02-7051d92d\\local_eval\\cases\\polish_sim_01\\input\\draft.md",
+  "files_indexed": [
+    "draft.md"
+  ],
   "total_paragraphs": 1,
   "total_sentences": 2,
+  "chinglish_or_wordy_hits": [],
+  "undefined_acronyms": [],
+  "style_inconsistencies": [],
   "sentences": [
     {
       "sent_id": "S001",
@@ -14,11 +20,13 @@
       "citations": [
         "[1]"
       ],
+      "fig_tab_eq": [],
       "hedges": [
         "suggests",
         "may"
       ],
-      "hype_hits": []
+      "hype_hits": [],
+      "chinglish_hits": []
     },
     {
       "sent_id": "S002",
@@ -29,10 +37,14 @@
         "8"
       ],
       "citations": [],
+      "fig_tab_eq": [
+        "fig:2"
+      ],
       "hedges": [],
       "hype_hits": [
         "a lot of"
-      ]
+      ],
+      "chinglish_hits": []
     }
   ]
 }

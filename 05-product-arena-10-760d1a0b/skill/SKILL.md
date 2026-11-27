@@ -30,19 +30,21 @@ tags: [knowledge-graph, entity-alignment, provenance, jats, graph-query]
 ### Step 0 — 读取契约与清点语料清单
 读取 `/input/case.json`、`task.md` 与 `corpus-manifest.json`（核实各篇真实 `source_id`、`doi`、`title`、`authors`、`license`）。
 
+> 评测环境中本 Skill 安装于 `/skills/weekly-skill`，以下命令直接调用 `/skills/weekly-skill/scripts/`（本地调试改用相对路径）。详细查询规范与异常处置见 `references/`。
+
 ### Step 1 — 多篇语料统一建索（1 条命令）
 ```bash
-python3 "${SKILL_DIR}/scripts/kg_engine.py" index /input --out /app/work/corpus_index.json
+python3 /skills/weekly-skill/scripts/kg_engine.py index /input --out /app/work/corpus_index.json
 ```
 核查 `source_paragraph_counts` 确认两篇材料均已被独立编号索引，无同篇多格式误充当跨篇。
 
 ### Step 2 — 抽取图谱并分离合并决策
-将实体 `nodes`、关系 `edges`（每条必须附 `evidence: [{source_id, paragraph_id, quote}]`）、`merge_decisions` 与 `non_merge_conflicts` 组装至 `/app/work/kg_draft.json`（并同步先存一版 `partial` 的 `/app/output/result.json`）。
+将实体 `nodes`、关系 `edges`（每条必须附 `evidence: [{source_id, paragraph_id, quote}]`）、`merge_decisions` 与 `non_merge_conflicts` 组装至 `/app/work/kg_draft.json`（同步先存一版 `partial` 的 `/app/output/result.json`，并严格保留 `/input/case.json` `output_contract` 的所有字段）。
 
 ### Step 3 — 执行至少 3 个真实图谱查询并导出可读图谱（1 条命令）
 在 `/app/work/queries.json` 中构造 ≥ 3 个查询（含实体邻域、跨篇对比与至少 1 个边界/未建立关系查询），运行：
 ```bash
-python3 "${SKILL_DIR}/scripts/kg_engine.py" query \
+python3 /skills/weekly-skill/scripts/kg_engine.py query \
   --kg-json /app/work/kg_draft.json \
   --queries-json /app/work/queries.json \
   --out /app/work/query_results.json \
@@ -52,7 +54,7 @@ python3 "${SKILL_DIR}/scripts/kg_engine.py" query \
 
 ### Step 4 — 跨篇污染、溯源与查询门禁校验（必跑）
 ```bash
-python3 "${SKILL_DIR}/scripts/verify_kg.py" \
+python3 /skills/weekly-skill/scripts/verify_kg.py \
   --result /app/output/result.json \
   --corpus-index /app/work/corpus_index.json \
   --case /input/case.json

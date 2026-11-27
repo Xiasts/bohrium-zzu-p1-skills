@@ -14,7 +14,7 @@ tags: [summarization, structured-notes, paper-card, provenance-anchors]
 
 本 Skill 解决基础 Agent 读论文写笔记时的四类常见缺陷：**脱离原文章节乱套模板（对得上）、丢失方法前提与实验限制条件（留得住）、出处笼统无法定位回看（找得回）、术语缩写混乱难以跨篇复用（用得上）**。
 
-> 详细依赖与参数见 `references/USAGE.md`、`references/EXAMPLES.md` 与 `references/FALLBACK_PLAYBOOK.md`。
+> 评测环境中本 Skill 安装于 `/skills/weekly-skill`，所有脚本均通过 `/skills/weekly-skill/scripts/` 直接调用（本地测试用相对路径）。详细依赖与对照模版见 `references/USAGE.md`、`references/EXAMPLES.md` 与 `references/FALLBACK_PLAYBOOK.md`。
 
 ---
 
@@ -23,18 +23,18 @@ tags: [summarization, structured-notes, paper-card, provenance-anchors]
 1. **按论文真实章节构建骨架**：禁止用万能模板覆盖原文章节流；必须先运行 `build_note_skeleton.py` 锁定章节顺序与段落编号 `P001, P002...`。
 2. **结论必须携带成立条件与限制**：记录研究问题、数据/样本条件、核心方法、主要数值发现及局限条件；不把特定条件下的结果写成普适结论。
 3. **条目级原文锚点回链**：每条 `section_notes`、`paper_card` 核心字段与 `knowledge_items` 均须绑定 `para_id`、`page`、`section` 与短引 `quote`。
-4. **早落盘防超时**：先保存包含 `case_id`、`output_contract` 全字段、`section_outline` 与 `status="partial"` 的 `/app/output/result.json`，再逐节填实并校验。
+4. **契约全对齐 + 双产出 + 早落盘**：先按 `/input/case.json` 保留全字段先存 `status="partial"`，并同步生成可读 Markdown 笔记 `/app/output/notes.md`，最后校验转 `success`。
 
 ---
 
 ## 二、标准执行流程
 
 ### Step 0 — 读取输入契约
-读取 `/input/case.json`、`task.md` 及 `/environment/resources.yaml`（若存在），锁定 `case_id`、源文献路径与 `output_contract` 必需字段。
+读取 `/input/case.json`、`task.md` 及 `/environment/resources.yaml`（若存在），锁定 `case_id`、源文献路径（支持 `.pdf`/`.docx`/`.md`/`.txt`/`.json` 或 `/input` 目录）与 `output_contract` 必需字段。
 
 ### Step 1 — 抽取章节骨架与线索索引（1 条命令）
 ```bash
-python3 "${SKILL_DIR}/scripts/build_note_skeleton.py" "<INPUT_FILE>" --out /app/work/note_skeleton.json
+python3 /skills/weekly-skill/scripts/build_note_skeleton.py "<INPUT_FILE_OR_DIR>" --out /app/work/note_skeleton.json
 ```
 输出包含：`section_outline`（真实章节序）、`paragraphs`（每段 `para_id`/`page`/`section`）、`limitation_candidate_para_ids`（局限/假设线索段）及 `quantitative_candidate_para_ids`（关键数值段）。
 
@@ -47,7 +47,7 @@ python3 "${SKILL_DIR}/scripts/build_note_skeleton.py" "<INPUT_FILE>" --out /app/
 
 ### Step 3 — 锚点与章节对齐核验（必跑）
 ```bash
-python3 "${SKILL_DIR}/scripts/verify_notes.py" \
+python3 /skills/weekly-skill/scripts/verify_notes.py \
   --result /app/output/result.json \
   --skeleton /app/work/note_skeleton.json \
   --case /input/case.json

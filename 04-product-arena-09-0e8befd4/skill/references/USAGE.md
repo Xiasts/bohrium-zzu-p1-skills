@@ -1,6 +1,26 @@
-# 使用说明（USAGE）
+# 使用与方法说明（USAGE）
 
-- **依赖**：仅用 Python ≥ 3.8 标准库即可运行；读取 `.pdf` 时自动探测 `fitz` 或 `pdftotext -bbox-layout`。
-- **受控关系词表**：`increases`, `decreases`, `improves`, `outperforms`, `causes`, `correlates_with`, `inhibits`, `requires`, `fails_under`, `reports_value`, `supports`, `contradicts`, `uses`, `measured_on`。
-- **调用流程**：`prepare_assertions.py` 切分句子并抽线索 → 拆解原子断言并写 `/app/output/result.json` → `verify_nanopubs.py` 校验字段、证据逐字匹配、去重并导出 `.trig`。
-- **限制**：纯文本规则无法理解跨图表隐含视觉数值；遇到图表中才出现的数字且文本未述及时，应在 `uncertainty` 中说明需结合图件人工确认。
+## 1. 适用场景与核心能力
+- **聚焦方向**：科学命题原子化拆解（单条 Nanopublication 只含唯一可判真假命题）、受控关系词表约束、最小充分证据匹配、来源文献元数据完整绑定，以及标准 TriG RDF 命名图导出。
+- **受控关系词表（14 词）**：`increases`, `decreases`, `improves`, `outperforms`, `causes`, `correlates_with`, `inhibits`, `requires`, `fails_under`, `reports_value`, `supports`, `contradicts`, `uses`, `measured_on`。
+- **支持输入**：`.pdf`、`.docx`、`.md`、`.txt`、`.json` 或 `/input` 目录。
+
+## 2. 调用步骤与自查门禁
+1. **分句与候选命题线索抽取**：
+   ```bash
+   python3 /skills/weekly-skill/scripts/prepare_assertions.py /input --out /app/work/assertion_candidates.json
+   ```
+   自动标注推荐受控关系、`detected_conditions`（条件/限定子句线索）及 `evidence_type_hint`（区分直接实验测定与转引/推测）。
+2. **原子拆解与早落盘**：写入 `/app/output/result.json`（保留 `output_contract` 全字段与 `assertion` / `provenance` / `pubinfo`），避免把多个并发命题捆绑为长复合句。
+3. **质量核验与 TriG 序列化导出**：
+   ```bash
+   python3 /skills/weekly-skill/scripts/verify_nanopubs.py \
+     --result /app/output/result.json \
+     --source-index /app/work/assertion_candidates.json \
+     --case /input/case.json \
+     --export-trig /app/output/nanopublications.trig
+   ```
+   门禁校验全部 `errors` 归零，且 `/app/output/nanopublications.trig` 合法可读后完成。
+
+## 3. 已知限制与诚实原则
+- 对于仅在图表像素中给出数值而正文未提及的结论，若容器无可读 OCR 或原文未陈述具体数字，应降级标为不确定并在 `uncertainty` 明示。

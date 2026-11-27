@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+import zipfile
 from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -164,7 +165,23 @@ def _order_blocks_xy(blocks: List[Tuple[float, float, float, float, str]], page_
     return ordered
 
 
+def _extract_docx_paragraphs(docx_path: Path) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    paras: List[Dict[str, Any]] = []
+    with zipfile.ZipFile(docx_path) as zf:
+        if "word/document.xml" not in zf.namelist():
+            return [], {"backend": "docx_xml", "anomalies": [{"type": "empty_docx"}]}
+        root = ET.fromstring(zf.read("word/document.xml"))
+    for idx, p_el in enumerate(root.iter(), 1):
+        if p_el.tag.rsplit("}", 1)[-1] == "p":
+            txt = "".join(t.text or "" for t in p_el.iter() if t.tag.rsplit("}", 1)[-1] == "t").strip()
+            if txt:
+                paras.append({"page": None, "text": txt, "source_ref": f"docx_{idx}"})
+    return paras, {"backend": "docx_xml", "anomalies": []}
+
+
 def _extract_text_paragraphs(path: Path) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    if path.suffix.lower() == ".docx":
+        return _extract_docx_paragraphs(path)
     raw = path.read_text(encoding="utf-8", errors="replace")
     if path.suffix.lower() == ".json":
         obj = json.loads(raw)
@@ -239,12 +256,27 @@ def extract_candidate_terms(paragraphs: List[Dict[str, Any]], max_terms: int = 8
     return out
 
 
+def _resolve_input_source(input_path: Path) -> Optional[Path]:
+    if input_path.is_file():
+        return input_path
+    if input_path.is_dir():
+        for ext in (".pdf", ".docx", ".md", ".txt", ".tex", ".json"):
+            cands = sorted(p for p in input_path.rglob(f"*{ext}") if p.is_file() and p.name not in ("case.json", "task.md", "resources.yaml"))
+            if cands:
+                return cands[0]
+        if (input_path / "case.json").is_file():
+            return input_path / "case.json"
+    return None
+
+
 def segment_document(
     input_path: Path,
     max_words_per_chunk: int = 800,
 ) -> Dict[str, Any]:
-    if not input_path.is_file():
+    resolved = _resolve_input_source(input_path)
+    if resolved is None:
         return {"status": "missing_file", "error": f"File not found: {input_path}"}
+    input_path = resolved
 
     if input_path.suffix.lower() == ".pdf":
         try:

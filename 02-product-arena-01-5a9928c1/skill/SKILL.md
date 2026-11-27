@@ -13,7 +13,7 @@ tags: [literature-translation, terminology-consistency, bilingual-alignment, ver
 
 本 Skill 面向科研文献翻译任务，围绕**术语稳、段落全、关系准、可核验**四个核心目标，将“预处理分段抽词 → 术语锁定生成 → 逐段双语翻译 → 自动化事实一致性核验”固化为可重复、可审计的流水线。
 
-> 详细参数、依赖与示例见 `references/USAGE.md` 与 `references/EXAMPLES.md`；扫描件/乱码/缺段/预算超限处理见 `references/FALLBACK_PLAYBOOK.md`。
+> 评测环境中本 Skill 安装于 `/skills/weekly-skill`，以下脚本直接通过 `/skills/weekly-skill/scripts/` 调用（本地测试时换为当前目录相对路径）。详细规则见 `references/USAGE.md`、`references/EXAMPLES.md` 与 `references/FALLBACK_PLAYBOOK.md`。
 
 ---
 
@@ -22,18 +22,19 @@ tags: [literature-translation, terminology-consistency, bilingual-alignment, ver
 1. **禁止大意改写或跳段**：必须按 `para_id`（`P001, P002...`）逐段保留原文与译文一一对应关系，不得漏译、合段丢句或凭常识脑补未报告内容。
 2. **术语全篇强制锁定**：先由原文抽出统一术语表（`glossary`）并写入 `/app/work/glossary.json`，标题、摘要、正文、图注、表头与结论中的同一术语必须保持译名一致；仅存歧义处可附英文原词及备注。
 3. **数值/公式/引用/否定零丢失**：数字、单位、`Eq. (N)`、`Fig. N`、`Table N`、`[12]` 及 `not / only / unless / without` 等否定限定关系必须精准保留。
-4. **早落盘防超时**：预算为 **64 次模型请求 / 900 秒 / 16384 tokens**。长论文分批翻译时，每完成一批即更新 `/app/output/result.json`（保留 `status="partial"` 与已完成段号），最后再核验转 `success`。
+4. **严格契约适配与双交付**：先读 `/input/case.json` 的 `output_contract` 与 `task.md`，确保 `result.json` 覆盖所有契约要求字段，并同步将可读的双语/译文 Markdown 稿写入 `/app/output/`（如 `/app/output/translation.md`）。
+5. **早落盘防超时**：预算为 **64 次模型请求 / 900 秒 / 16384 tokens**。长论文分批翻译时，每完成一批即更新 `/app/output/result.json`（保留 `status="partial"` 与已完成段号），最后再核验转 `success`。
 
 ---
 
 ## 二、标准执行流程（5 步闭环）
 
 ### Step 0 — 读契约与边界
-读取 `/input/case.json`、 `task.md` 与 `/environment/resources.yaml`（若存在），明确 `case_id`、输入文件（PDF / Markdown / TXT / JSON）、指定翻译范围（全文或特定章节）与 `output_contract` 必需字段。
+读取 `/input/case.json`、 `task.md` 与 `/environment/resources.yaml`（若存在），明确 `case_id`、输入文件（支持 `.pdf`/`.docx`/`.md`/`.txt`/`.json` 或直接传 `/input` 目录）、指定翻译范围（全文或特定章节）与 `output_contract` 必需字段。
 
 ### Step 1 — 结构化切段与候选术语抽取（1 条命令）
 ```bash
-python3 "${SKILL_DIR}/scripts/segment_document.py" "<INPUT_FILE>" --out /app/work/segmented_doc.json --max-words-per-chunk 800
+python3 /skills/weekly-skill/scripts/segment_document.py "<INPUT_FILE_OR_DIR>" --out /app/work/segmented_doc.json --max-words-per-chunk 800
 ```
 - 若输入为双栏 PDF，脚本自动按 XY 阅读顺序拆段、剥离页眉页脚页码、修复换行连字符，并输出 `chunks` 翻译批次和 `candidate_terms`（已定义的缩略语全称与高频术语）。
 - 若返回 `encrypted` / `missing_file` / `low_text_or_scanned_page`，立即参照 `references/FALLBACK_PLAYBOOK.md` 如实标记状态与不可读段。
@@ -50,7 +51,7 @@ python3 "${SKILL_DIR}/scripts/segment_document.py" "<INPUT_FILE>" --out /app/wor
 
 ### Step 4 — 确定性事实与术语一致性自动核验（必跑）
 ```bash
-python3 "${SKILL_DIR}/scripts/verify_translation.py" \
+python3 /skills/weekly-skill/scripts/verify_translation.py \
   --result /app/output/result.json \
   --segmented /app/work/segmented_doc.json \
   --case /input/case.json

@@ -140,7 +140,7 @@ def verify_nanopubs(
         for p in sidx.get("paragraphs", []):
             para_map[p["para_id"]] = p["text"]
 
-    nanopubs = res.get("nanopublications") or []
+    nanopubs = res.get("nanopublications") or res.get("nanopubs") or res.get("assertions") or []
     if not isinstance(nanopubs, list):
         errors.append("'nanopublications' must be a list.")
         nanopubs = []
@@ -179,7 +179,9 @@ def verify_nanopubs(
         pid = prov.get("para_id")
         quote = str(prov.get("evidence_quote", "")).strip()
         ev_type = prov.get("evidence_type")
-        if not quote or len(quote) < 12:
+        has_cjk = bool(re.search(r"[\u4e00-\u9fff]", quote))
+        min_qlen = 5 if has_cjk else 12
+        if not quote or len(quote) < min_qlen:
             errors.append(f"{np_id}: missing minimal evidence_quote.")
         if ev_type and ev_type not in VALID_EVIDENCE_TYPES:
             warnings.append(f"{np_id}: unknown evidence_type={ev_type!r}.")

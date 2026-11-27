@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
@@ -108,6 +109,19 @@ def _load_paragraphs(path: Path) -> Tuple[List[Dict[str, Any]], str, List[Dict[s
             return out, "pdftotext_bbox", anomalies
         raise RuntimeError("No PDF text backend available.")
 
+    if suf == ".docx":
+        with zipfile.ZipFile(path) as zf:
+            if "word/document.xml" not in zf.namelist():
+                return [], "docx_xml", anomalies
+            root = ET.fromstring(zf.read("word/document.xml"))
+        out = []
+        for p_el in root.iter():
+            if p_el.tag.rsplit("}", 1)[-1] == "p":
+                t = "".join(x.text or "" for x in p_el.iter() if x.tag.rsplit("}", 1)[-1] == "t").strip()
+                if t:
+                    out.append({"page": None, "text": t})
+        return out, "docx_xml", anomalies
+
     raw = path.read_text(encoding="utf-8", errors="replace")
     if suf == ".json":
         data = json.loads(raw)
@@ -124,9 +138,24 @@ def _load_paragraphs(path: Path) -> Tuple[List[Dict[str, Any]], str, List[Dict[s
     return [{"page": None, "text": re.sub(r"\s*\r?\n\s*", " ", c).strip()} for c in chunks if c.strip()], "plain_text", anomalies
 
 
+def _resolve_input_source(input_path: Path) -> Optional[Path]:
+    if input_path.is_file():
+        return input_path
+    if input_path.is_dir():
+        for ext in (".pdf", ".docx", ".md", ".txt", ".tex", ".json"):
+            cands = sorted(p for p in input_path.rglob(f"*{ext}") if p.is_file() and p.name not in ("case.json", "task.md", "resources.yaml"))
+            if cands:
+                return cands[0]
+        if (input_path / "case.json").is_file():
+            return input_path / "case.json"
+    return None
+
+
 def build_section_skeleton(input_path: Path) -> Dict[str, Any]:
-    if not input_path.is_file():
+    resolved = _resolve_input_source(input_path)
+    if resolved is None:
         return {"status": "missing_file", "error": f"File not found: {input_path}"}
+    input_path = resolved
     try:
         raw_paras, backend, anomalies = _load_paragraphs(input_path)
     except PermissionError as exc:

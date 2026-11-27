@@ -11,6 +11,8 @@ import difflib
 import json
 import re
 import sys
+import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -192,7 +194,26 @@ def parse_ris(text: str) -> List[Dict[str, Any]]:
     return entries
 
 
+def _read_manuscript_text(ms_path: Path) -> str:
+    if ms_path.is_dir():
+        cands = sorted(p for p in ms_path.rglob("*") if p.is_file() and p.name not in ("case.json", "task.md", "resources.yaml") and p.suffix.lower() in (".md", ".tex", ".txt", ".docx"))
+        if cands:
+            ms_path = cands[0]
+    if ms_path.suffix.lower() == ".docx":
+        with zipfile.ZipFile(ms_path) as zf:
+            if "word/document.xml" in zf.namelist():
+                root = ET.fromstring(zf.read("word/document.xml"))
+                return "\n\n".join("".join(t.text or "" for t in p.iter() if t.tag.rsplit("}", 1)[-1] == "t").strip() for p in root.iter() if p.tag.rsplit("}", 1)[-1] == "p")
+    return ms_path.read_text(encoding="utf-8", errors="replace")
+
+
 def load_bibliography(bib_path: Path) -> List[Dict[str, Any]]:
+    if bib_path.is_dir():
+        all_ents: List[Dict[str, Any]] = []
+        for f in sorted(bib_path.rglob("*")):
+            if f.is_file() and f.suffix.lower() in (".bib", ".ris", ".json") and f.name != "case.json":
+                all_ents.extend(load_bibliography(f))
+        return all_ents
     raw = bib_path.read_text(encoding="utf-8", errors="replace")
     suf = bib_path.suffix.lower()
     if suf == ".json":
@@ -461,7 +482,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.cmd == "sync":
         entries = load_bibliography(args.bib)
-        mtxt = args.manuscript.read_text(encoding="utf-8", errors="replace")
+        mtxt = _read_manuscript_text(args.manuscript)
         res = sync_manuscript_and_bib(mtxt, entries, style=args.style)
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
