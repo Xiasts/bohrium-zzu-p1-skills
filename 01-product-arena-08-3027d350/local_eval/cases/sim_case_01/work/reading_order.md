@@ -1,7 +1,7 @@
 # Parsed Document: paper_two_col.pdf
 - Backend: `fitz` | Total pages: 3
 
-[p.1 | col0 | p1_b000 | body_paragraph]
+[p.1 | col0 | p1_b000 | footnote]
 Preprint: Submitted to ZZU Arena Track 2026
 
 # Layout-Aware Reading Order Reconstruction for Scientific Papers  

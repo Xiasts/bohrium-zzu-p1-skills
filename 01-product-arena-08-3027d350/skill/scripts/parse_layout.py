@@ -40,8 +40,11 @@ CAPTION_PROSE_VERB_RE = re.compile(r"^(?:Fig(?:ure|\.)?|Table|图|表)\s*[A-Za-z
 PAGE_NUM_RE = re.compile(r"^(?:-?\s*\d{1,4}\s*-?|page\s+\d+(?:\s+of\s+\d+)?|\d+\s*/\s*\d+)$", re.IGNORECASE)
 ABSTRACT_RE = re.compile(r"^(?:Abstract|ABSTRACT|摘要|Summary)\b[:.\s—–-]*", re.IGNORECASE)
 REFS_HEAD_RE = re.compile(r"^(?:(?:\d+\.?|[IVX]+\.?)\s+)?(?:References|Bibliography|Literature\s+Cited|参考文献)\s*$", re.IGNORECASE)
-HEADING_NUM_RE = re.compile(r"^(?:(?:\d+(?:\.\d+){1,4})|(?:\d+\.)|(?:[IVXLCDM]{1,6}\.)|(?:Appendix\s+[A-Z0-9]+)|(?:[A-Z]\.))\s+\S+")
-FRONT_BANNER_RE = re.compile(r"^(?:Preprint|Published\s+as|Under\s+review|arXiv:|DOI:|https?://|Copyright|Proceedings\s+of|Journal\s+of|Accepted\s+at|Vol\.\s*\d+)\b", re.IGNORECASE)
+HEADING_NUM_RE = re.compile(r"^(?:(?:[1-9]\d?(?:\.\d+){1,4})|(?:[1-9]\d?\.)|(?:[IVXLCDM]{1,6}\.)|(?:Appendix\s+[A-Z0-9]+)|(?:[A-Z]\.))\s+[A-Za-z\u4e00-\u9fff]")
+FRONT_BANNER_RE = re.compile(
+    r"^(?:Preprint|Published\s+(?:as|online)|Under\s+review|arXiv:|DOI:|https?://|Copyright|Proceedings\s+of|Journal\s+of|Accepted\s+(?:at|manuscript)|Vol\.\s*\d+|Provided\s+proper\s+attribution|Permission\s+to|All\s+rights\s+reserved|Open\s+Access|Creative\s+Commons)\b",
+    re.IGNORECASE,
+)
 FOOTNOTE_RE = re.compile(r"^(?:\*+|†|‡|§|\[\d+\]|\d{1,2}\s+[A-Z][a-z]|(?:Corresponding\s+author|Email|E-mail|Preprint|Received|Accepted)\b)")
 EQ_NUM_RE = re.compile(r"(?:\(([A-Za-z]?\d{1,3}(?:\.\d+)?)\)|Eq\.?\s*\((\d{1,3})\))\s*$")
 YEAR_END_RE = re.compile(r"\((?:19|20)\d{2}[a-z]?\)\s*$")
@@ -199,8 +202,49 @@ def _split_around_spanning_lines(lines: List[LineBox], page_width: float) -> Lis
     return groups
 
 
+def _coalesce_same_row_lines(lines: List[LineBox], page_width: float) -> List[LineBox]:
+    """Filter vertical side-margin banners and merge split same-baseline fragments (e.g., '1' + 'Introduction', Eq + '(1)')."""
+    filtered = [
+        ln for ln in lines
+        if not ((ln.y1 - ln.y0) > 2.5 * max(1.0, ln.x1 - ln.x0) and (ln.x1 <= 0.09 * page_width or ln.x0 >= 0.91 * page_width) and len(ln.text.strip()) >= 10)
+    ]
+    if len(filtered) <= 1:
+        return filtered
+    ordered = sorted(filtered, key=lambda l: (round(l.y0, 1), l.x0))
+    merged: List[LineBox] = [ordered[0]]
+    for cur in ordered[1:]:
+        prev = merged[-1]
+        cy_p = (prev.y0 + prev.y1) / 2.0
+        cy_c = (cur.y0 + cur.y1) / 2.0
+        min_h = max(4.0, min(prev.y1 - prev.y0, cur.y1 - cur.y0))
+        same_y = abs(cy_p - cy_c) <= max(4.0, 0.50 * min_h)
+        gap = cur.x0 - prev.x1
+        pt = prev.text.strip()
+        ct = cur.text.strip()
+        is_sec_join = bool(re.fullmatch(r"(?:\d+(?:\.\d+)*\.?|[IVXLCDM]{1,5}\.?|[A-Z]\.)", pt)) and 1 <= len(ct) <= 95 and -3.0 <= gap <= 60.0 and abs(prev.avg_size - cur.avg_size) <= 2.5
+        is_eq_num = bool(re.fullmatch(r"\(\s*[A-Za-z]?\d+(?:\.\d+)?\s*\)", ct)) and cur.x0 >= 0.65 * page_width and prev.x0 >= 0.14 * page_width and gap >= 4.0 and not CAPTION_PROSE_VERB_RE.match(pt)
+        is_tight_span = -3.0 <= gap <= 9.5 and abs(prev.avg_size - cur.avg_size) <= 2.0 and not REFS_HEAD_RE.match(pt)
+        if same_y and (is_sec_join or is_eq_num or is_tight_span):
+            merged[-1] = LineBox(
+                text=normalize_text(pt + " " + ct),
+                x0=round(min(prev.x0, cur.x0), 2),
+                y0=round(min(prev.y0, cur.y0), 2),
+                x1=round(max(prev.x1, cur.x1), 2),
+                y1=round(max(prev.y1, cur.y1), 2),
+                words=prev.words + cur.words,
+                avg_size=round(max(prev.avg_size, cur.avg_size) if is_sec_join else (prev.avg_size + cur.avg_size) / 2.0, 2),
+                is_bold=(prev.is_bold or cur.is_bold) if is_sec_join else (prev.is_bold and cur.is_bold),
+                is_italic=prev.is_italic and cur.is_italic,
+            )
+        else:
+            merged.append(cur)
+    return merged
+
+
 def order_lines_xy_cut(lines: List[LineBox], page_width: float, median_lh: float, depth: int = 0) -> List[Tuple[int, LineBox]]:
     """Order page lines using recursive XY-cut with spanning-element preservation."""
+    if depth == 0:
+        lines = _coalesce_same_row_lines(lines, page_width)
     if not lines:
         return []
     if len(lines) == 1 or depth > 6:
@@ -381,6 +425,7 @@ def classify_block(
     page_height: float,
     median_body_size: float,
     in_references: bool,
+    in_front_matter: bool = False,
 ) -> str:
     t = text.strip()
     avg_sz = sum(l.avg_size for l in lines) / max(1, len(lines))
@@ -391,14 +436,16 @@ def classify_block(
 
     if REFS_HEAD_RE.match(t):
         return "section_heading"
-    if page_num == 1 and not seen_title and block_idx_on_page <= 2 and not FRONT_BANNER_RE.match(t):
-        if avg_sz >= median_body_size * 1.22 or (len(lines) <= 4 and y0 < 0.30 * page_height and not ABSTRACT_RE.match(t)):
+    if page_num == 1 and not seen_title and block_idx_on_page <= 5 and not FRONT_BANNER_RE.match(t) and not ABSTRACT_RE.match(t) and not HEADING_NUM_RE.match(t):
+        if (avg_sz >= median_body_size * 1.20 or (is_bold and avg_sz >= median_body_size * 1.05 and len(t.split()) >= 2)) and len(lines) <= 4 and y0 < 0.42 * page_height and len(t) <= 220:
             return "title"
-    if page_num == 1 and seen_title and block_idx_on_page <= 4 and y0 < 0.44 * page_height and not ABSTRACT_RE.match(t) and len(t) < 600:
+    if page_num == 1 and seen_title and in_front_matter and y0 < 0.46 * page_height and not ABSTRACT_RE.match(t) and len(t) < 600:
         if "@" in t or re.search(r"\b(?:University|Institute|Department|Lab|College|School|Center|Centre|大学|学院|研究所)\b", t, re.I) or (
-            not HEADING_NUM_RE.match(t) and avg_sz <= median_body_size * 1.12
+            not HEADING_NUM_RE.match(t) and avg_sz <= median_body_size * 1.15
         ):
             return "authors_affiliations"
+    if page_num == 1 and FRONT_BANNER_RE.match(t) and y0 < 0.25 * page_height:
+        return "footnote"
     if ABSTRACT_RE.match(t):
         return "abstract"
     if not CAPTION_PROSE_VERB_RE.match(t):
@@ -417,11 +464,15 @@ def classify_block(
 
     word_cnt = len(t.split())
     is_bracket_ref = bool(re.match(r"^\[\d+\]\s*", t))
-    if len(lines) <= 2 and word_cnt <= 14 and not t.endswith((".", "。", ";", ",")) and not is_bracket_ref and not (in_references and REF_ITEM_RE.match(t)):
+    is_page1_front = (page_num == 1 and not seen_title and y0 < 0.45 * page_height)
+    no_space = re.sub(r"\s+", "", t)
+    alpha_cjk = len(re.findall(r"[A-Za-z\u4e00-\u9fff]", no_space))
+    has_meaningful_alpha = alpha_cjk >= max(3, int(0.45 * max(1, len(no_space))))
+    if len(lines) <= 2 and word_cnt <= 14 and has_meaningful_alpha and not re.search(r"(?:10\^\{|·\s*10\^)", t) and not t.endswith((".", "。", ";", ",", ":", "：")) and not is_bracket_ref and not (in_references and REF_ITEM_RE.match(t)) and not FRONT_BANNER_RE.match(t):
         if HEADING_NUM_RE.match(t) and (is_bold or avg_sz >= median_body_size * 1.02 or word_cnt <= 9):
             return "section_heading"
-        if (avg_sz >= median_body_size * 1.14 or (is_bold and word_cnt <= 8)) and (x1 - x0) < 0.85 * page_width:
-            if not re.match(r"^(?:Note|Source|Keywords?|Index Terms)\b", t, re.I):
+        if not is_page1_front and (avg_sz >= median_body_size * 1.14 or (is_bold and word_cnt <= 8 and re.match(r"^[A-Z\u4e00-\u9fff]", t))) and (x1 - x0) < 0.85 * page_width:
+            if not re.match(r"^(?:Note|Source|Keywords?|Index Terms|Equal contribution|Best|Table|Fig)\b", t, re.I) and not re.search(r"\b(?:University|Institute|Google|Microsoft|Meta)\b", t):
                 return "section_heading"
 
     if in_references:
@@ -497,7 +548,7 @@ def parse_document(
             by1 = round(max(l.y1 for l in grp), 2)
             bbox = [bx0, by0, bx1, by1]
 
-            btype = classify_block(grp, text, pno, b_idx, seen_title, pw, ph, median_body_size, in_references)
+            btype = classify_block(grp, text, pno, b_idx, seen_title, pw, ph, median_body_size, in_references, in_front_matter=(current_section == "Front Matter"))
             if btype == "title":
                 seen_title = True
 
@@ -609,6 +660,39 @@ def parse_document(
         "headers_footers": headers_footers_out,
         "continuations": continuations,
     }
+
+
+def render_document_summary_markdown(doc: Dict[str, Any], tables: Optional[List[Dict[str, Any]]] = None) -> str:
+    """Compact high-density outline (usually < 8 KB) so LLM agents can navigate long papers cleanly."""
+    meta = doc.get("metadata_extracted", {})
+    st = doc.get("statistics", {})
+    lines = [
+        f"# Document Summary: {Path(doc['pdf_path']).name}",
+        f"- **Title**: {meta.get('title') or 'unreported'}",
+        f"- **Backend**: `{doc.get('backend', {}).get('backend', 'unknown')}` | **Pages**: {doc['total_pages']} | **Blocks**: {st.get('total_blocks', 0)} | **Tables**: {len(tables or [])} | **Equations**: {st.get('equations', 0)}",
+        "",
+    ]
+    if meta.get("abstract"):
+        lines.extend(["## Abstract", str(meta["abstract"])[:1500], ""])
+    secs = doc.get("sections", [])
+    if secs:
+        lines.append("## Section Outline")
+        for s in secs[:60]:
+            indent = "  " * max(0, int(s.get("level", 1)) - 1)
+            lines.append(f"{indent}- [p.{s['page']} | {s['block_id']}] {s['heading']}")
+        lines.append("")
+    eqs = doc.get("equations", [])
+    if eqs:
+        lines.append("## Equations")
+        for eq in eqs[:30]:
+            lines.append(f"- [p.{eq['page']} | {eq['block_id']} | Eq.{eq.get('equation_number') or '-'}] `{eq['text'][:160]}`")
+        lines.append("")
+    if tables:
+        lines.append("## Tables")
+        for t in tables[:25]:
+            lines.append(f"- [{t['table_id']} | p.{t['page']} | {t['num_columns']}x{t['num_rows']}] {t.get('caption') or '(no caption)'}")
+        lines.append("")
+    return "\n".join(lines)
 
 
 def render_reading_order_markdown(doc: Dict[str, Any]) -> str:

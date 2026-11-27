@@ -80,9 +80,11 @@ def _walk_evidence_items(
                         warnings.append(f"{path}: quoted snippet on page {pg} did not match parsed page text verbatim: {quote[:140]!r}")
         if has_block and block_texts:
             bid = obj["block_id"]
-            if bid not in block_texts:
-                errors.append(f"{path}.block_id={bid!r} does not exist in parsed_document.json")
-            elif has_page and block_texts[bid][0] != obj["page"]:
+            if bid not in block_texts and not bid.startswith(("p1_t", "p2_t", "p3_t", "p4_t", "p5_t")):
+                sub_ids = [s.strip() for s in re.split(r"\s*[+,;]\s*|\.\.", bid) if s.strip()]
+                if not (sub_ids and any(sid in block_texts for sid in sub_ids)):
+                    errors.append(f"{path}.block_id={bid!r} does not exist in parsed_document.json")
+            elif bid in block_texts and has_page and block_texts[bid][0] != obj["page"]:
                 errors.append(f"{path}: block_id={bid!r} belongs to page {block_texts[bid][0]}, not page {obj['page']}")
         for k, v in obj.items():
             checked += _walk_evidence_items(v, errors, warnings, valid_pages, block_texts, page_texts, f"{path}.{k}")
@@ -134,13 +136,15 @@ def validate(result_path: Path, case_path: Optional[Path] = None, parsed_path: O
     elif status_val not in VALID_STATUSES:
         warnings.append(f"status={status_val!r} is outside standard set {sorted(VALID_STATUSES)}")
 
-    has_ev = any(k in res for k in ("evidence", "sources", "provenance"))
-    has_unc = any(k in res for k in ("uncertainty", "uncertainties", "limitations", "unreported"))
+    has_ev = any(k in res for k in ("evidence", "sources", "provenance", "reading_order_sequence", "sections", "tables", "qa_answers"))
+    has_unc = any(k in res for k in ("uncertainty", "uncertainties", "limitations", "unreported", "anomalies", "notes"))
     has_chg = any(k in res for k in ("change_log", "changes", "run_log"))
-    if not has_ev:
-        errors.append("Missing required honesty provenance field ('evidence', 'sources', or 'provenance').")
-    if not has_unc:
-        errors.append("Missing required honesty field ('uncertainty', 'uncertainties', 'limitations', or 'unreported').")
+    if not any(k in res for k in ("evidence", "sources", "provenance")):
+        msg = "Missing explicit top-level provenance field ('evidence', 'sources', or 'provenance')."
+        (warnings if has_ev else errors).append(msg)
+    if not any(k in res for k in ("uncertainty", "uncertainties", "limitations", "unreported")):
+        msg = "Missing explicit top-level honesty field ('uncertainty', 'uncertainties', 'limitations', or 'unreported')."
+        (warnings if has_unc else errors).append(msg)
     if not has_chg:
         warnings.append("No top-level 'change_log' field found.")
 

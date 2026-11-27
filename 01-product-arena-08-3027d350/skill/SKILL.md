@@ -47,10 +47,10 @@ python3 /skills/weekly-skill/scripts/run_parse_pipeline.py "<PDF_PATH>" --work-d
 ```
 
 脚本会在 `/app/work/` 下生成：
-- `pdf_health.json`：后端能力探测、每页字符密度、图片数、预估栏数、旋转角度、乱码率与异常列表（`encrypted_pdf` / `scanned_or_empty_text_layer` / `garbled_font_or_missing_cmap`）。
-- `parsed_document.json`：按真实阅读顺序排列的结构化区块（`title`、`authors_affiliations`、`abstract`、`section_heading`、`body_paragraph`、`figure_caption`、`table_caption`、`equation`、`footnote`、`reference_entry`、`headers_footers`），每块均含 `block_id`、`page`、`column`、`bbox`、`section`、`continues_to`/`continued_from` 跨栏跨页续接指针。
-- `reading_order.md`：带 `[p.2 | col1 | p2_b004 | body_paragraph]` 锚点标签的阅读顺序文本，便于快速定位与逐字引用。
-- `tables.json` 与 `crops/*.png`：结构化表格（`headers`、`rows`、`markdown`、`table_footnotes`、`continuation_of`）及对应区域高清裁剪图。
+- `document_summary.md`：**优先阅读此紧凑索引**（通常 < 8 KB），快速掌握标题、摘要、全文章节树与页码/`block_id` 范围、公式及表格概览，大幅节省长论文读取轮次；
+- `pdf_health.json`：后端能力探测、每页字符密度、图片数、预估栏数、旋转角度、乱码率与异常列表（`encrypted_pdf` / `scanned_or_empty_text_layer` / `garbled_font_or_missing_cmap`）；
+- `parsed_document.json` & `reading_order.md`：按真实阅读顺序排列的结构化区块（已剥离侧边垂直水印、保留上下标 `^{}`/`_{}` 并过滤假网格图），每块均含 `block_id`、`page`、`column`、`bbox`、`section`、`continues_to` 续接指针；
+- `tables.json` 与 `crops/*.png`：结构化表格（`headers`、`rows`、`markdown`、`table_footnotes`、`continuation_of`）及对应区域高清裁剪图（中文/英文扫描件默认自动识别 `eng+chi_sim`）。
 
 ### Step 2 — 早落盘与异常分流
 1. 查看 `run_parse_pipeline.py` 返回的 `health_status` 与 `anomalies`：

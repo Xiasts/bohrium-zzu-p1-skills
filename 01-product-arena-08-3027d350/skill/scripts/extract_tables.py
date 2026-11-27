@@ -460,8 +460,20 @@ def extract_tables_and_crops(
             final_tables.append(gt)
 
     for idx, lt in enumerate(line_tables):
-        if idx not in used_lt:
-            final_tables.append(lt)
+        if idx in used_lt:
+            continue
+        # Reject spurious 1-col boxes and dense heatmap/plot grids (many cols with mostly empty/2-char flipped text)
+        if lt["num_columns"] < 2 or lt["num_rows"] < 2:
+            continue
+        all_cells = [str(c).strip() for c in (lt["headers"] + [cell for r in lt["rows"] for cell in r])]
+        non_empty = [c for c in all_cells if c]
+        empty_ratio = 1.0 - (len(non_empty) / max(1, len(all_cells)))
+        med_cell_len = sorted(len(c) for c in non_empty)[len(non_empty) // 2] if non_empty else 0
+        if lt["num_columns"] >= 12 and not lt.get("caption") and (empty_ratio > 0.20 or med_cell_len <= 4):
+            continue
+        if empty_ratio > 0.65 and not lt.get("caption"):
+            continue
+        final_tables.append(lt)
 
     final_tables.sort(key=lambda t: (int(t["page"]), float(t["bbox"][1]), float(t["bbox"][0])))
 
@@ -524,7 +536,7 @@ def main() -> None:
     parser.add_argument("--crops-dir", type=Path, default=None, help="Directory to save cropped table/flagged PNGs")
     parser.add_argument("--dpi", type=int, default=220, help="Rendering DPI for crops")
     parser.add_argument("--ocr-scanned", action="store_true", help="Run OCR on flagged scanned/garbled pages if tesseract is installed")
-    parser.add_argument("--ocr-lang", type=str, default="eng", help="Tesseract OCR language")
+    parser.add_argument("--ocr-lang", type=str, default="auto", help="Tesseract OCR language (default: auto -> eng+chi_sim if available)")
     args = parser.parse_args()
 
     res = extract_tables_and_crops(

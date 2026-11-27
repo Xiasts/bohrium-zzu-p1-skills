@@ -9,7 +9,7 @@
   "total_pages": 2,
   "statistics": {
     "total_blocks": 19,
-    "body_paragraphs": 11,
+    "body_paragraphs": 6,
     "sections": 1,
     "figure_captions": 0,
     "table_captions": 2,
@@ -25,7 +25,12 @@
       "Pipeline",
       "Order_Acc Raw_Dump",
       "61.2% Heuristics_v1",
-      "82.5% XYCut_Skill"
+      "82.5% XYCut_Skill",
+      "97.4%",
+      "Note: All metrics evaluated on synthetic three-line academic tables.",
+      "Section 2 discusses why three-line tables lack vertical borders.",
+      "Table_F1 0.45 0.74 0.93",
+      "Latency_s 0.21 0.55 0.62"
     ],
     "abstract": null
   },
@@ -151,7 +156,7 @@
         246.93,
         160.44
       ],
-      "type": "body_paragraph",
+      "type": "authors_affiliations",
       "section": "Front Matter",
       "text": "97.4%",
       "line_count": 1,
@@ -170,7 +175,7 @@
         306.74,
         187.34
       ],
-      "type": "body_paragraph",
+      "type": "authors_affiliations",
       "section": "Front Matter",
       "text": "Note: All metrics evaluated on synthetic three-line academic tables.",
       "line_count": 1,
@@ -189,7 +194,7 @@
         331.32,
         214.99
       ],
-      "type": "body_paragraph",
+      "type": "authors_affiliations",
       "section": "Front Matter",
       "text": "Section 2 discusses why three-line tables lack vertical borders.",
       "line_count": 1,
@@ -208,7 +213,7 @@
         371.18,
         160.44
       ],
-      "type": "body_paragraph",
+      "type": "authors_affiliations",
       "section": "Front Matter",
       "text": "Table_F1 0.45 0.74 0.93",
       "line_count": 4,
@@ -227,7 +232,7 @@
         486.46,
         160.44
       ],
-      "type": "body_paragraph",
+      "type": "authors_affiliations",
       "section": "Front Matter",
       "text": "Latency_s 0.21 0.55 0.62",
       "line_count": 4,

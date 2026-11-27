@@ -300,12 +300,7 @@ def _split_span_to_word_boxes(
     if not tokens:
         return []
     if len(tokens) == 1:
-        tok = tokens[0]
-        if is_super and len(tok) <= 12 and not tok.startswith("^"):
-            tok = f"^{{{tok}}}"
-        elif is_sub and len(tok) <= 12 and not tok.startswith("_"):
-            tok = f"_{{{tok}}}"
-        return [WordBox(tok, round(sb[0], 2), round(sb[1], 2), round(sb[2], 2), round(sb[3], 2), font, round(size, 2), flags, is_super, is_sub, is_bold, is_italic)]
+        return [WordBox(tokens[0], round(sb[0], 2), round(sb[1], 2), round(sb[2], 2), round(sb[3], 2), font, round(size, 2), flags, is_super, is_sub, is_bold, is_italic)]
 
     total_chars = max(1, len(text))
     span_w = max(1.0, sb[2] - sb[0])
@@ -318,14 +313,9 @@ def _split_span_to_word_boxes(
         wx0 = sb[0] + (idx / total_chars) * span_w
         wx1 = sb[0] + ((idx + len(tok)) / total_chars) * span_w
         cursor = idx + len(tok)
-        fmt = tok
-        if is_super and len(tok) <= 12 and not tok.startswith("^"):
-            fmt = f"^{{{tok}}}"
-        elif is_sub and len(tok) <= 12 and not tok.startswith("_"):
-            fmt = f"_{{{tok}}}"
         out.append(
             WordBox(
-                text=fmt,
+                text=tok,
                 x0=round(wx0, 2),
                 y0=round(sb[1], 2),
                 x1=round(wx1, 2),
@@ -340,6 +330,31 @@ def _split_span_to_word_boxes(
             )
         )
     return out
+
+
+def _format_super_sub_tokens(words: List[WordBox]) -> List[str]:
+    """Group consecutive superscript/subscript runs into compact ^{...} / _{...} expressions."""
+    tokens: List[str] = []
+    i = 0
+    while i < len(words):
+        w = words[i]
+        if w.is_super or w.is_sub:
+            kind_super = w.is_super
+            grp = [w.text]
+            j = i + 1
+            while j < len(words) and (words[j].is_super == kind_super and words[j].is_sub == (not kind_super)):
+                grp.append(words[j].text)
+                j += 1
+            joined = "".join(grp) if all(len(x) <= 2 for x in grp) else " ".join(grp)
+            if len(joined) <= 18 and not joined.startswith(("^", "_")):
+                tokens.append(f"^{{{joined}}}" if kind_super else f"_{{{joined}}}")
+            else:
+                tokens.extend(grp)
+            i = j
+        else:
+            tokens.append(w.text)
+            i += 1
+    return tokens
 
 
 def extract_pages_with_fitz(pdf_path: Path) -> Tuple[List[Dict[str, Any]], str]:
@@ -369,7 +384,9 @@ def extract_pages_with_fitz(pdf_path: Path) -> Tuple[List[Dict[str, Any]], str]:
 
         raw_dict = page.get_text("dict", flags=flags_val)
         lines: List[LineBox] = []
+        margin_lines: List[LineBox] = []
         image_boxes: List[List[float]] = []
+        pw = float(rect.width)
 
         # Collect image boxes via get_image_info() and block type 1
         try:
@@ -394,35 +411,42 @@ def extract_pages_with_fitz(pdf_path: Path) -> Tuple[List[Dict[str, Any]], str]:
                 spans = ln.get("spans", [])
                 if not spans:
                     continue
-                sizes = [float(s.get("size", 0.0)) for s in spans if (s.get("text") or "").strip()]
-                if not sizes:
+                weighted_sizes: List[float] = []
+                parsed_spans: List[Tuple[str, Tuple[float, float, float, float], int, float, str]] = []
+                for sp in spans:
+                    raw_t = normalize_text(sp.get("text", "")).strip()
+                    if not raw_t:
+                        continue
+                    sb = to_visual_bbox(sp.get("bbox", ln.get("bbox", [0, 0, 0, 0])))
+                    sp_flags = int(sp.get("flags", 0))
+                    sz = float(sp.get("size", 10.0))
+                    font = str(sp.get("font", ""))
+                    parsed_spans.append((raw_t, sb, sp_flags, sz, font))
+                    weighted_sizes.extend([sz] * min(len(raw_t), 20))
+                if not parsed_spans:
                     continue
-                sizes_sorted = sorted(sizes)
-                med_size = sizes_sorted[len(sizes_sorted) // 2]
+                weighted_sizes.sort()
+                med_size = weighted_sizes[len(weighted_sizes) // 2]
                 ln_bbox = to_visual_bbox(ln.get("bbox", [0, 0, 0, 0]))
-                ln_cy = (ln_bbox[1] + ln_bbox[3]) / 2.0
-                ln_h = max(1.0, ln_bbox[3] - ln_bbox[1])
+                main_cys = [(sb[1] + sb[3]) / 2.0 for _, sb, _, sz, _ in parsed_spans if sz >= 0.85 * med_size]
+                main_hs = [max(1.0, sb[3] - sb[1]) for _, sb, _, sz, _ in parsed_spans if sz >= 0.85 * med_size]
+                ln_cy = sorted(main_cys)[len(main_cys) // 2] if main_cys else (ln_bbox[1] + ln_bbox[3]) / 2.0
+                ln_h = max(4.0, sorted(main_hs)[len(main_hs) // 2] if main_hs else (ln_bbox[3] - ln_bbox[1]))
 
                 words: List[WordBox] = []
                 bold_chars = 0
                 italic_chars = 0
                 total_chars = 0
 
-                for sp in spans:
-                    raw_t = normalize_text(sp.get("text", ""))
-                    if not raw_t.strip():
-                        continue
-                    sb = to_visual_bbox(sp.get("bbox", ln_bbox))
-                    flags = int(sp.get("flags", 0))
-                    sz = float(sp.get("size", med_size))
-                    font = str(sp.get("font", ""))
-                    is_bold = bool(flags & 16) or ("Bold" in font) or ("Black" in font)
-                    is_italic = bool(flags & 2) or ("Italic" in font) or ("Oblique" in font)
+                for t_clean, sb, sp_flags, sz, font in parsed_spans:
+                    is_bold = bool(sp_flags & 16) or ("Bold" in font) or ("Black" in font)
+                    is_italic = bool(sp_flags & 2) or ("Italic" in font) or ("Oblique" in font)
                     cy = (sb[1] + sb[3]) / 2.0
-                    is_super = bool(flags & 1) or (sz < 0.80 * med_size and cy < ln_cy - 0.14 * ln_h)
-                    is_sub = (not is_super) and (sz < 0.80 * med_size and cy > ln_cy + 0.14 * ln_h)
+                    # Strict size + baseline guard: prevents normal words after subscripts from being tagged superscript
+                    small_script = sz <= 0.82 * med_size and len(t_clean) <= 14 and not re.fullmatch(r"[A-Za-z]{4,}", t_clean)
+                    is_super = small_script and cy < ln_cy - 0.14 * ln_h
+                    is_sub = small_script and (not is_super) and cy > ln_cy + 0.14 * ln_h
 
-                    t_clean = raw_t.strip()
                     n_ch = len(t_clean)
                     total_chars += n_ch
                     if is_bold:
@@ -430,32 +454,36 @@ def extract_pages_with_fitz(pdf_path: Path) -> Tuple[List[Dict[str, Any]], str]:
                     if is_italic:
                         italic_chars += n_ch
 
-                    words.extend(_split_span_to_word_boxes(t_clean, sb, font, sz, flags, is_super, is_sub, is_bold, is_italic))
+                    words.extend(_split_span_to_word_boxes(t_clean, sb, font, sz, sp_flags, is_super, is_sub, is_bold, is_italic))
 
                 if not words:
                     continue
-                line_text = smart_join_tokens([w.text for w in words])
-                lines.append(
-                    LineBox(
-                        text=line_text,
-                        x0=round(ln_bbox[0], 2),
-                        y0=round(ln_bbox[1], 2),
-                        x1=round(ln_bbox[2], 2),
-                        y1=round(ln_bbox[3], 2),
-                        words=words,
-                        avg_size=round(med_size, 2),
-                        is_bold=(bold_chars > 0.6 * max(1, total_chars)),
-                        is_italic=(italic_chars > 0.6 * max(1, total_chars)),
-                    )
+                line_text = smart_join_tokens(_format_super_sub_tokens(words))
+                lb = LineBox(
+                    text=line_text,
+                    x0=round(ln_bbox[0], 2),
+                    y0=round(ln_bbox[1], 2),
+                    x1=round(ln_bbox[2], 2),
+                    y1=round(ln_bbox[3], 2),
+                    words=words,
+                    avg_size=round(med_size, 2),
+                    is_bold=(bold_chars > 0.6 * max(1, total_chars)),
+                    is_italic=(italic_chars > 0.6 * max(1, total_chars)),
                 )
+                is_vert_margin = (lb.y1 - lb.y0) > 2.5 * max(1.0, lb.x1 - lb.x0) and (lb.x1 <= 0.09 * pw or lb.x0 >= 0.91 * pw) and len(lb.text) >= 10
+                if is_vert_margin:
+                    margin_lines.append(lb)
+                else:
+                    lines.append(lb)
 
         pages.append(
             {
                 "page": pno + 1,
-                "width": round(float(rect.width), 2),
+                "width": round(pw, 2),
                 "height": round(float(rect.height), 2),
                 "rotation": rot,
                 "lines": lines,
+                "margin_lines": margin_lines,
                 "image_boxes": image_boxes,
             }
         )
@@ -702,8 +730,29 @@ def render_page_region(
     return None
 
 
-def run_ocr_on_image(png_path: Path, lang: str = "eng") -> Dict[str, Any]:
+def resolve_ocr_lang(requested: str = "auto") -> str:
+    """Resolve Tesseract OCR language, preferring eng+chi_sim when both traineddata exist."""
+    if requested and requested.lower() != "auto":
+        return requested
+    tess = shutil.which("tesseract")
+    if tess:
+        try:
+            proc = subprocess.run([tess, "--list-langs"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10)
+            avail = {ln.strip() for ln in (proc.stdout or "").splitlines()[1:] if ln.strip()}
+            if "eng" in avail and "chi_sim" in avail:
+                return "eng+chi_sim"
+            if "chi_sim" in avail:
+                return "chi_sim"
+            if "eng" in avail:
+                return "eng"
+        except Exception:
+            pass
+    return "eng"
+
+
+def run_ocr_on_image(png_path: Path, lang: str = "auto") -> Dict[str, Any]:
     """Run Tesseract OCR if installed; preserve lines and return honest status on failure/absence."""
+    lang = resolve_ocr_lang(lang)
     if has_module("pytesseract") and has_module("PIL") and shutil.which("tesseract"):
         try:
             import pytesseract  # type: ignore

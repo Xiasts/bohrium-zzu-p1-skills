@@ -15,7 +15,7 @@ import sys
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 
 ILLEGAL_XML_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
@@ -74,8 +74,16 @@ def _extract_paragraphs(path: Path) -> List[Dict[str, Any]]:
                 raise PermissionError("PDF is password-encrypted.")
             out = []
             for pno in range(len(doc)):
-                for b in doc[pno].get_text("blocks", sort=True):
+                page = doc[pno]
+                w_pg = float(page.rect.width)
+                rot_mat = page.rotation_matrix if page.rotation % 360 != 0 else None
+                for b in page.get_text("blocks", sort=True):
                     if len(b) >= 7 and b[6] == 0:
+                        r = fitz.Rect(b[:4])
+                        if rot_mat is not None:
+                            r = r * rot_mat
+                        if (r.y1 - r.y0) > 2.5 * max(1.0, r.x1 - r.x0) and (r.x1 <= 0.09 * w_pg or r.x0 >= 0.91 * w_pg):
+                            continue
                         t = re.sub(r"\s+", " ", (b[4] or "").replace("-\n", "").replace("\n", " ")).strip()
                         if t:
                             out.append({"page": pno + 1, "text": t})

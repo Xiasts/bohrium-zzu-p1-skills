@@ -9,12 +9,12 @@
   "total_pages": 3,
   "statistics": {
     "total_blocks": 25,
-    "body_paragraphs": 10,
+    "body_paragraphs": 9,
     "sections": 7,
     "figure_captions": 1,
     "table_captions": 0,
     "equations": 1,
-    "footnotes": 1,
+    "footnotes": 2,
     "references": 2,
     "headers_footers_stripped": 9,
     "cross_column_or_page_continuations": 2
@@ -131,7 +131,7 @@
         235.07,
         55.89
       ],
-      "type": "body_paragraph",
+      "type": "footnote",
       "section": "Front Matter",
       "text": "Preprint: Submitted to ZZU Arena Track 2026",
       "line_count": 1,
@@ -629,6 +629,17 @@
     }
   ],
   "footnotes": [
+    {
+      "block_id": "p1_b000",
+      "page": 1,
+      "bbox": [
+        54.0,
+        43.53,
+        235.07,
+        55.89
+      ],
+      "text": "Preprint: Submitted to ZZU Arena Track 2026"
+    },
     {
       "block_id": "p1_b012",
       "page": 1,

@@ -240,7 +240,7 @@
       "order": 1,
       "page": 1,
       "block_id": "p1_b000",
-      "type": "body_paragraph",
+      "type": "footnote",
       "text": "Preprint: Submitted to ZZU Arena Track 2026"
     },
     {
@@ -440,6 +440,17 @@
     }
   ],
   "footnotes": [
+    {
+      "block_id": "p1_b000",
+      "page": 1,
+      "bbox": [
+        54.0,
+        43.53,
+        235.07,
+        55.89
+      ],
+      "text": "Preprint: Submitted to ZZU Arena Track 2026"
+    },
     {
       "block_id": "p1_b012",
       "page": 1,

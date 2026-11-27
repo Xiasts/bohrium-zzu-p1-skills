@@ -70,6 +70,8 @@ def _extract_pdf_paragraphs(pdf_path: Path) -> Tuple[List[Dict[str, Any]], Dict[
                     r = fitz.Rect(b[:4])
                     if rot_mat is not None:
                         r = r * rot_mat
+                    if (r.y1 - r.y0) > 2.5 * max(1.0, r.x1 - r.x0) and (r.x1 <= 0.09 * w or r.x0 >= 0.91 * w):
+                        continue
                     txt = re.sub(r"\s+", " ", (b[4] or "").replace("-\n", "").replace("\n", " ")).strip()
                     if txt:
                         text_blocks.append((float(r.x0), float(r.y0), float(r.x1), float(r.y1), txt))

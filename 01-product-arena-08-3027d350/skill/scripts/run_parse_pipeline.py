@@ -19,8 +19,28 @@ if str(SCRIPT_DIR) not in sys.path:
 
 from pdf_backends import extract_pages_auto, safe_print_json  # noqa: E402
 from inspect_pdf import inspect_pdf  # noqa: E402
-from parse_layout import parse_document, render_reading_order_markdown  # noqa: E402
+from parse_layout import parse_document, render_document_summary_markdown, render_reading_order_markdown  # noqa: E402
 from extract_tables import extract_tables_and_crops  # noqa: E402
+
+
+def _resolve_pdf_input(raw_path: Path) -> Path:
+    if raw_path.is_dir():
+        pdfs = sorted(p for p in raw_path.rglob("*.pdf") if p.is_file())
+        if pdfs:
+            return pdfs[0]
+    elif raw_path.is_file() and raw_path.suffix.lower() == ".json":
+        try:
+            cdata = json.loads(raw_path.read_text(encoding="utf-8", errors="replace"))
+            for key in ("pdf_path", "input_file", "file", "paper_pdf", "document"):
+                val = cdata.get(key)
+                if isinstance(val, str) and Path(val).is_file():
+                    return Path(val)
+            pdfs = sorted(p for p in raw_path.parent.rglob("*.pdf") if p.is_file())
+            if pdfs:
+                return pdfs[0]
+        except Exception:
+            pass
+    return raw_path
 
 
 def run_pipeline(
@@ -28,9 +48,10 @@ def run_pipeline(
     work_dir: Path,
     dpi: int = 220,
     ocr_scanned: bool = False,
-    ocr_lang: str = "eng",
+    ocr_lang: str = "auto",
     render_crops: bool = True,
 ) -> Dict[str, Any]:
+    pdf_path = _resolve_pdf_input(pdf_path)
     work_dir.mkdir(parents=True, exist_ok=True)
     preextracted: Optional[Tuple[Any, Any]] = None
     if pdf_path.is_file():
@@ -75,7 +96,10 @@ def run_pipeline(
     )
     tables_json_path = work_dir / "tables.json"
     tables_json_path.write_text(json.dumps(tables_res, ensure_ascii=False, indent=2), encoding="utf-8")
+    summary_md_path = work_dir / "document_summary.md"
+    summary_md_path.write_text(render_document_summary_markdown(doc, tables_res.get("tables")), encoding="utf-8")
     summary["artifacts"]["tables_json"] = str(tables_json_path)
+    summary["artifacts"]["document_summary_md"] = str(summary_md_path)
     if crops_dir and crops_dir.exists():
         summary["artifacts"]["crops_dir"] = str(crops_dir)
     summary["table_count"] = tables_res["table_count"]
@@ -89,7 +113,7 @@ def main() -> None:
     parser.add_argument("--work-dir", type=Path, default=Path("/app/work"), help="Intermediate working directory")
     parser.add_argument("--dpi", type=int, default=220, help="PNG crop DPI")
     parser.add_argument("--ocr-scanned", action="store_true", help="Run OCR on flagged scanned/garbled pages when tesseract is available")
-    parser.add_argument("--ocr-lang", type=str, default="eng", help="Tesseract OCR language")
+    parser.add_argument("--ocr-lang", type=str, default="auto", help="Tesseract OCR language (default: auto -> eng+chi_sim if available)")
     parser.add_argument("--no-crops", action="store_true", help="Disable PNG crop rendering")
     args = parser.parse_args()
 

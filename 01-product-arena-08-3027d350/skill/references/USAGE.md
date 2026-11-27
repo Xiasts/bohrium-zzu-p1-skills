@@ -32,22 +32,23 @@
 
 ### 3.1 一键运行全流程（推荐）
 ```bash
-python3 scripts/run_parse_pipeline.py <INPUT_PDF> \
+python3 /skills/weekly-skill/scripts/run_parse_pipeline.py <INPUT_PDF> \
   --work-dir /app/work \
   --dpi 220 \
   --ocr-scanned \
-  --ocr-lang eng
+  --ocr-lang auto
 ```
 - `--work-dir`：输出中间结构化文件目录（默认 `/app/work`）。
 - `--dpi`：表格与扫描页裁剪图分辨率（默认 `220`）。
-- `--ocr-scanned`：当存在无文字层页且镜像安装了 `tesseract` 时自动运行 OCR。
+- `--ocr-scanned`：当存在无文字层或乱码页且镜像安装了 `tesseract` 时自动运行 OCR。
+- `--ocr-lang`：默认 `auto`（容器同时含 `eng` 与 `chi_sim` 时自动启用 `eng+chi_sim`）。
 - `--no-crops`：若预算极紧或仅需纯文本结构时跳过 PNG 裁剪。
 
 ### 3.2 分步独立调用
-- **体检**：`python3 scripts/inspect_pdf.py <INPUT_PDF> -o /app/work/pdf_health.json`
-- **版面解析**：`python3 scripts/parse_layout.py <INPUT_PDF> --out-json /app/work/parsed_document.json --out-md /app/work/reading_order.md`
-- **表格与裁剪**：`python3 scripts/extract_tables.py <INPUT_PDF> --out-json /app/work/tables.json --crops-dir /app/work/crops --ocr-scanned`
-- **提交前自检**：`python3 scripts/validate_result.py --result /app/output/result.json --case /input/case.json --parsed /app/work/parsed_document.json`
+- **体检**：`python3 /skills/weekly-skill/scripts/inspect_pdf.py <INPUT_PDF> -o /app/work/pdf_health.json`
+- **版面解析**：`python3 /skills/weekly-skill/scripts/parse_layout.py <INPUT_PDF> --out-json /app/work/parsed_document.json --out-md /app/work/reading_order.md`
+- **表格与裁剪**：`python3 /skills/weekly-skill/scripts/extract_tables.py <INPUT_PDF> --out-json /app/work/tables.json --crops-dir /app/work/crops --ocr-scanned`
+- **提交前自检**：`python3 /skills/weekly-skill/scripts/validate_result.py --result /app/output/result.json --case /input/case.json --parsed /app/work/parsed_document.json`
 
 ---
 

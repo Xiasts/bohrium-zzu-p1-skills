@@ -9,8 +9,8 @@
   "total_pages": 3,
   "statistics": {
     "total_blocks": 3,
-    "body_paragraphs": 0,
-    "sections": 1,
+    "body_paragraphs": 1,
+    "sections": 2,
     "figure_captions": 0,
     "table_captions": 0,
     "equations": 0,
@@ -20,13 +20,24 @@
     "cross_column_or_page_continuations": 0
   },
   "metadata_extracted": {
-    "title": "1. Degraded Document Test",
-    "authors_affiliations": [
-      "Sample yield was measured as 84.5% under standard conditions. Corrupted formula glyphs: (cid:12)(cid:13)(cid:14)(cid:15) = (cid:22) + 0.5"
-    ],
+    "title": null,
+    "authors_affiliations": [],
     "abstract": null
   },
   "sections": [
+    {
+      "heading": "1. Degraded Document Test",
+      "level": 1,
+      "parent_block_id": null,
+      "page": 1,
+      "bbox": [
+        54.0,
+        66.49,
+        225.92,
+        84.39
+      ],
+      "block_id": "p1_b000"
+    },
     {
       "heading": "Rotated Appendix Page (90 deg)",
       "level": 1,
@@ -53,8 +64,8 @@
         225.92,
         84.39
       ],
-      "type": "title",
-      "section": "Front Matter",
+      "type": "section_heading",
+      "section": "1. Degraded Document Test",
       "text": "1. Degraded Document Test",
       "line_count": 1,
       "avg_font_size": 13.0,
@@ -72,8 +83,8 @@
         375.22,
         124.99
       ],
-      "type": "authors_affiliations",
-      "section": "Front Matter",
+      "type": "body_paragraph",
+      "section": "1. Degraded Document Test",
       "text": "Sample yield was measured as 84.5% under standard conditions. Corrupted formula glyphs: (cid:12)(cid:13)(cid:14)(cid:15) = (cid:22) + 0.5",
       "line_count": 2,
       "avg_font_size": 10.0,

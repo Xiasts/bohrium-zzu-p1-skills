@@ -7,7 +7,7 @@
         "missing_markers": [],
         "pairwise_order_accuracy": 0.9869,
         "header_footer_leaks": 2,
-        "elapsed_s": 0.0483
+        "elapsed_s": 0.0482
       },
       "baseline_layout": {
         "markers_total": 18,
@@ -15,7 +15,7 @@
         "missing_markers": [],
         "pairwise_order_accuracy": 0.9085,
         "header_footer_leaks": 2,
-        "elapsed_s": 0.0507
+        "elapsed_s": 0.0464
       },
       "with_skill": {
         "markers_total": 18,
@@ -30,17 +30,17 @@
         "headers_footers_stripped": 9,
         "continuations_linked": 2,
         "equations_found": 1,
-        "footnotes_found": 1,
+        "footnotes_found": 2,
         "references_found": 2,
         "validator": {
           "valid": true,
           "error_count": 0,
           "warning_count": 0,
-          "evidence_items_checked": 50,
+          "evidence_items_checked": 51,
           "errors": [],
           "warnings": []
         },
-        "elapsed_s": 2.3903
+        "elapsed_s": 2.2271
       }
     },
     "sim_case_02": {
@@ -66,7 +66,7 @@
           "errors": [],
           "warnings": []
         },
-        "elapsed_s": 1.5002
+        "elapsed_s": 1.5783
       }
     },
     "sim_case_03": {
@@ -101,7 +101,7 @@
           "errors": [],
           "warnings": []
         },
-        "elapsed_s": 2.6141
+        "elapsed_s": 3.6435
       }
     }
   },
