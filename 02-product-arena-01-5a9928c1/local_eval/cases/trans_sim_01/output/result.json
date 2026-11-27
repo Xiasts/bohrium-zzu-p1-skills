@@ -1,0 +1,121 @@
+{
+  "case_id": "trans-sim-01",
+  "status": "success",
+  "glossary": [
+    {
+      "term_en": "Graph Neural Network",
+      "term_zh": "图神经网络",
+      "aliases": [
+        "GNN"
+      ],
+      "first_seen": "P002",
+      "source": "auto_extracted"
+    },
+    {
+      "term_en": "GNN",
+      "term_zh": "图神经网络",
+      "aliases": [
+        "GNN"
+      ],
+      "first_seen": "P002",
+      "source": "auto_extracted"
+    },
+    {
+      "term_en": "Root Mean Square Error",
+      "term_zh": "均方根误差",
+      "aliases": [
+        "RMSE"
+      ],
+      "first_seen": "P002",
+      "source": "auto_extracted"
+    },
+    {
+      "term_en": "RMSE",
+      "term_zh": "均方根误差",
+      "aliases": [
+        "RMSE"
+      ],
+      "first_seen": "P002",
+      "source": "auto_extracted"
+    }
+  ],
+  "bilingual_paragraphs": [
+    {
+      "para_id": "P001",
+      "section": "Title: Graph Neural Networks for Catalyst Discovery",
+      "original": "# Title: Graph Neural Networks for Catalyst Discovery",
+      "translation": "# 标题：用于催化剂发现的图神经网络",
+      "back_refs": [
+        "P001"
+      ],
+      "uncertainty": "低"
+    },
+    {
+      "para_id": "P002",
+      "section": "Title: Graph Neural Networks for Catalyst Discovery",
+      "original": "Abstract: We propose a Graph Neural Network (GNN) framework for predicting adsorption energies. The GNN reduces Root Mean Square Error (RMSE) to 0.14 eV, representing a 28.4% improvement over baseline [1].",
+      "translation": "摘要：我们提出了一种用于预测吸附能的图神经网络（GNN）框架。该图神经网络将均方根误差（RMSE）降低至 0.14 eV，相较基线提升 28.4% [1]。",
+      "back_refs": [
+        "[1]",
+        "0.14 eV",
+        "28.4%"
+      ],
+      "uncertainty": "低"
+    },
+    {
+      "para_id": "P003",
+      "section": "1. Introduction",
+      "original": "## 1. Introduction",
+      "translation": "## 1. 引言",
+      "back_refs": [
+        "P003"
+      ],
+      "uncertainty": "低"
+    },
+    {
+      "para_id": "P004",
+      "section": "1. Introduction",
+      "original": "Traditional DFT pipelines do not scale to 10000 candidate alloys without surrogate screening [2]. As illustrated in Fig. 1, our GNN requires only atomic coordinates and does not rely on hand-crafted descriptors.",
+      "translation": "在没有代理筛选的情况下，传统 DFT 流程无法扩展至 10000 种候选合金 [2]。如图 1 所示，我们的图神经网络仅需原子坐标，并不依赖人工设计的描述符。",
+      "back_refs": [
+        "[2]",
+        "Fig. 1 -> 图 1",
+        "10000"
+      ],
+      "uncertainty": "低"
+    },
+    {
+      "para_id": "P005",
+      "section": "2. Results",
+      "original": "## 2. Results",
+      "translation": "## 2. 结果",
+      "back_refs": [
+        "P005"
+      ],
+      "uncertainty": "低"
+    },
+    {
+      "para_id": "P006",
+      "section": "2. Results",
+      "original": "Table 1 shows that RMSE stays below 0.15 eV across all 3 test splits [1]. However, accuracy decreases when coordination numbers are omitted.",
+      "translation": "表 1 显示在全部 3 个测试划分上，均方根误差均保持在 0.15 eV 以下 [1]。然而，当省略配位数时准确率会下降。",
+      "back_refs": [
+        "Table 1 -> 表 1",
+        "0.15 eV",
+        "3",
+        "[1]"
+      ],
+      "uncertainty": "低"
+    }
+  ],
+  "verification_report": {
+    "terminology_consistency_rate": 1.0,
+    "fact_alignment_issues": []
+  },
+  "uncertainty": [],
+  "change_log": [
+    "Segmented via segment_document.py (6 paragraphs).",
+    "Locked glossary terms GNN->图神经网络, RMSE->均方根误差.",
+    "Verified via verify_translation.py (0 errors, 0 warnings)."
+  ]
+}

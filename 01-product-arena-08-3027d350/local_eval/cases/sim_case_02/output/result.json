@@ -1,0 +1,280 @@
+{
+  "case_id": "sim-case-02",
+  "status": "success",
+  "evidence": [
+    {
+      "page": 1,
+      "block_id": "p1_b000",
+      "bbox": [
+        54.0,
+        62.3,
+        443.0,
+        76.07
+      ],
+      "quote": "Table 1: Performance comparison of PDF extraction pipelines on simulated splits."
+    },
+    {
+      "page": 1,
+      "block_id": "p1_b001",
+      "bbox": [
+        60.0,
+        87.43,
+        96.43,
+        100.52
+      ],
+      "quote": "Pipeline"
+    },
+    {
+      "page": 1,
+      "block_id": "p1_b002",
+      "bbox": [
+        60.0,
+        87.43,
+        268.57,
+        124.44
+      ],
+      "quote": "Order_Acc Raw_Dump"
+    },
+    {
+      "page": 1,
+      "block_id": "p1_b003",
+      "bbox": [
+        60.0,
+        111.39,
+        246.93,
+        142.44
+      ],
+      "quote": "61.2% Heuristics_v1"
+    },
+    {
+      "page": 1,
+      "block_id": "p1_b004",
+      "bbox": [
+        60.0,
+        129.39,
+        246.93,
+        160.44
+      ],
+      "quote": "82.5% XYCut_Skill"
+    },
+    {
+      "page": 1,
+      "block_id": "p1_b005",
+      "bbox": [
+        220.0,
+        147.39,
+        246.93,
+        160.44
+      ],
+      "quote": "97.4%"
+    },
+    {
+      "page": 1,
+      "block_id": "p1_b006",
+      "bbox": [
+        54.0,
+        175.66,
+        306.74,
+        187.34
+      ],
+      "quote": "Note: All metrics evaluated on synthetic three-line academic tables."
+    },
+    {
+      "page": 1,
+      "block_id": "p1_b007",
+      "bbox": [
+        54.0,
+        201.25,
+        331.32,
+        214.99
+      ],
+      "quote": "Section 2 discusses why three-line tables lack vertical borders."
+    },
+    {
+      "page": 1,
+      "block_id": "p1_b008",
+      "bbox": [
+        330.0,
+        87.43,
+        371.18,
+        160.44
+      ],
+      "quote": "Table_F1 0.45 0.74 0.93"
+    },
+    {
+      "page": 1,
+      "block_id": "p1_b009",
+      "bbox": [
+        440.0,
+        87.43,
+        486.46,
+        160.44
+      ],
+      "quote": "Latency_s 0.21 0.55 0.62"
+    },
+    {
+      "page": 2,
+      "block_id": "p2_b000",
+      "bbox": [
+        54.0,
+        62.3,
+        381.86,
+        76.07
+      ],
+      "quote": "Table 1 (continued): Extended ablation results across font backends."
+    },
+    {
+      "page": 2,
+      "block_id": "p2_b001",
+      "bbox": [
+        60.0,
+        87.43,
+        119.13,
+        142.44
+      ],
+      "quote": "Pipeline XYCut+Crop Oracle_Upper"
+    }
+  ],
+  "uncertainty": [],
+  "change_log": [
+    "Ran run_parse_pipeline using backend=fitz",
+    "Stripped 2 repeated header/footer entries.",
+    "Saved structured result.json with page/block_id provenance."
+  ],
+  "tables": [
+    {
+      "table_id": "p1_t1",
+      "table_number": "1",
+      "caption": "Table 1: Performance comparison of PDF extraction pipelines on simulated splits.",
+      "page": 1,
+      "bbox": [
+        60.0,
+        87.43,
+        486.46,
+        160.44
+      ],
+      "caption_bbox": [
+        54.0,
+        62.3,
+        443.0,
+        76.07
+      ],
+      "is_continuation": false,
+      "num_columns": 4,
+      "num_rows": 3,
+      "headers": [
+        "Pipeline",
+        "Order_Acc",
+        "Table_F1",
+        "Latency_s"
+      ],
+      "rows": [
+        [
+          "Raw_Dump",
+          "61.2%",
+          "0.45",
+          "0.21"
+        ],
+        [
+          "Heuristics_v1",
+          "82.5%",
+          "0.74",
+          "0.55"
+        ],
+        [
+          "XYCut_Skill",
+          "97.4%",
+          "0.93",
+          "0.62"
+        ]
+      ],
+      "table_footnotes": [
+        "Note: All metrics evaluated on synthetic three-line academic tables."
+      ],
+      "markdown": "| Pipeline | Order_Acc | Table_F1 | Latency_s |\n| --- | --- | --- | --- |\n| Raw_Dump | 61.2% | 0.45 | 0.21 |\n| Heuristics_v1 | 82.5% | 0.74 | 0.55 |\n| XYCut_Skill | 97.4% | 0.93 | 0.62 |",
+      "extraction_method": "fitz_find_tables+geometric_caption",
+      "crop_path": "D:\\code\\codenew\\poer\\submissions\\01-product-arena-08-3027d350\\local_eval\\cases\\sim_case_02\\work\\crops\\p1_t1.png"
+    },
+    {
+      "table_id": "p2_t2",
+      "table_number": "1",
+      "caption": "Table 1 (continued): Extended ablation results across font backends.",
+      "page": 2,
+      "bbox": [
+        60.0,
+        87.43,
+        486.46,
+        142.44
+      ],
+      "caption_bbox": [
+        54.0,
+        62.3,
+        381.86,
+        76.07
+      ],
+      "is_continuation": true,
+      "num_columns": 4,
+      "num_rows": 2,
+      "headers": [
+        "Pipeline",
+        "Order_Acc",
+        "Table_F1",
+        "Latency_s"
+      ],
+      "rows": [
+        [
+          "XYCut+Crop",
+          "98.1%",
+          "0.96",
+          "1.10"
+        ],
+        [
+          "Oracle_Upper",
+          "99.5%",
+          "0.99",
+          "2.30"
+        ]
+      ],
+      "table_footnotes": [],
+      "markdown": "| Pipeline | Order_Acc | Table_F1 | Latency_s |\n| --- | --- | --- | --- |\n| XYCut+Crop | 98.1% | 0.96 | 1.10 |\n| Oracle_Upper | 99.5% | 0.99 | 2.30 |",
+      "extraction_method": "fitz_find_tables+geometric_caption",
+      "continuation_of": "p1_t1",
+      "crop_path": "D:\\code\\codenew\\poer\\submissions\\01-product-arena-08-3027d350\\local_eval\\cases\\sim_case_02\\work\\crops\\p2_t2.png"
+    },
+    {
+      "table_id": "p2_t3",
+      "table_number": "2",
+      "caption": "Table 2: Bottom-captioned backend status summary.",
+      "page": 2,
+      "bbox": [
+        60.0,
+        215.43,
+        269.03,
+        252.44
+      ],
+      "caption_bbox": [
+        54.0,
+        265.43,
+        293.13,
+        278.52
+      ],
+      "is_continuation": false,
+      "num_columns": 2,
+      "num_rows": 1,
+      "headers": [
+        "Backend",
+        "Status"
+      ],
+      "rows": [
+        [
+          "Poppler_BBox",
+          "Active"
+        ]
+      ],
+      "table_footnotes": [],
+      "markdown": "| Backend | Status |\n| --- | --- |\n| Poppler_BBox | Active |",
+      "extraction_method": "fitz_find_tables+geometric_caption",
+      "crop_path": "D:\\code\\codenew\\poer\\submissions\\01-product-arena-08-3027d350\\local_eval\\cases\\sim_case_02\\work\\crops\\p2_t3.png"
+    }
+  ]
+}

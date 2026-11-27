@@ -1,0 +1,488 @@
+{
+  "case_id": "sim-case-01",
+  "status": "success",
+  "evidence": [
+    {
+      "page": 1,
+      "block_id": "p1_b000",
+      "bbox": [
+        54.0,
+        43.53,
+        235.07,
+        55.89
+      ],
+      "quote": "Preprint: Submitted to ZZU Arena Track 2026"
+    },
+    {
+      "page": 1,
+      "block_id": "p1_b001",
+      "bbox": [
+        54.0,
+        61.68,
+        556.34,
+        83.71
+      ],
+      "quote": "Layout-Aware Reading Order Reconstruction for Scientific Papers"
+    },
+    {
+      "page": 1,
+      "block_id": "p1_b002",
+      "bbox": [
+        54.0,
+        91.25,
+        364.7,
+        104.99
+      ],
+      "quote": "Alice Zhang1, Bob Li2 — 1School of Computer Science, ZZU; 2AI Lab"
+    },
+    {
+      "page": 1,
+      "block_id": "p1_b003",
+      "bbox": [
+        54.0,
+        117.25,
+        500.86,
+        144.99
+      ],
+      "quote": "Abstract: Scientific PDFs frequently place multi-column text alongside full-width banners and runnin"
+    },
+    {
+      "page": 1,
+      "block_id": "p1_b004",
+      "bbox": [
+        54.0,
+        166.76,
+        137.34,
+        183.28
+      ],
+      "quote": "1. Introduction"
+    },
+    {
+      "page": 1,
+      "block_id": "p1_b005",
+      "bbox": [
+        54.0,
+        189.25,
+        258.53,
+        268.99
+      ],
+      "quote": "Modern literature pipelines require accurate extraction of multi-column prose without interleaving l"
+    },
+    {
+      "page": 1,
+      "block_id": "p1_b006",
+      "bbox": [
+        324.0,
+        189.25,
+        517.99,
+        202.99
+      ],
+      "quote": "same page before continuing across pages."
+    },
+    {
+      "page": 1,
+      "block_id": "p1_b007",
+      "bbox": [
+        324.0,
+        220.76,
+        486.04,
+        237.28
+      ],
+      "quote": "2. Mathematical Formulation"
+    },
+    {
+      "page": 1,
+      "block_id": "p1_b008",
+      "bbox": [
+        324.0,
+        243.03,
+        450.53,
+        258.18
+      ],
+      "quote": "2.1 Loss Decomposition"
+    },
+    {
+      "page": 1,
+      "block_id": "p1_b009",
+      "bbox": [
+        324.0,
+        263.25,
+        525.19,
+        276.99
+      ],
+      "quote": "We define the reading-order loss over blocks:"
+    },
+    {
+      "page": 1,
+      "block_id": "p1_b010",
+      "bbox": [
+        324.0,
+        287.34,
+        515.17,
+        301.35
+      ],
+      "quote": "L_order = alpha * D_col + beta * D_gap (1)"
+    },
+    {
+      "page": 1,
+      "block_id": "p1_b011",
+      "bbox": [
+        324.0,
+        313.25,
+        556.88,
+        364.99
+      ],
+      "quote": "Here alpha = 0.75 and beta = 0.25 balance column fidelity against cross-page flow (2024). Furthermor"
+    }
+  ],
+  "uncertainty": [],
+  "change_log": [
+    "Ran run_parse_pipeline using backend=fitz",
+    "Stripped 9 repeated header/footer entries.",
+    "Saved structured result.json with page/block_id provenance."
+  ],
+  "title": "Layout-Aware Reading Order Reconstruction for Scientific Papers",
+  "sections": [
+    {
+      "heading": "1. Introduction",
+      "level": 1,
+      "parent_block_id": null,
+      "page": 1,
+      "bbox": [
+        54.0,
+        166.76,
+        137.34,
+        183.28
+      ],
+      "block_id": "p1_b004"
+    },
+    {
+      "heading": "2. Mathematical Formulation",
+      "level": 1,
+      "parent_block_id": null,
+      "page": 1,
+      "bbox": [
+        324.0,
+        220.76,
+        486.04,
+        237.28
+      ],
+      "block_id": "p1_b007"
+    },
+    {
+      "heading": "2.1 Loss Decomposition",
+      "level": 2,
+      "parent_block_id": "p1_b007",
+      "page": 1,
+      "bbox": [
+        324.0,
+        243.03,
+        450.53,
+        258.18
+      ],
+      "block_id": "p1_b008"
+    },
+    {
+      "heading": "3. Experimental Protocol",
+      "level": 1,
+      "parent_block_id": null,
+      "page": 2,
+      "bbox": [
+        54.0,
+        94.76,
+        194.71,
+        111.28
+      ],
+      "block_id": "p2_b001"
+    },
+    {
+      "heading": "4. Conclusion",
+      "level": 1,
+      "parent_block_id": null,
+      "page": 2,
+      "bbox": [
+        54.0,
+        256.76,
+        132.68,
+        273.28
+      ],
+      "block_id": "p2_b005"
+    },
+    {
+      "heading": "References",
+      "level": 1,
+      "parent_block_id": null,
+      "page": 2,
+      "bbox": [
+        324.0,
+        256.76,
+        388.69,
+        273.28
+      ],
+      "block_id": "p2_b007"
+    },
+    {
+      "heading": "Appendix A: Additional Notes",
+      "level": 1,
+      "parent_block_id": null,
+      "page": 3,
+      "bbox": [
+        54.0,
+        68.76,
+        223.34,
+        85.28
+      ],
+      "block_id": "p3_b000"
+    }
+  ],
+  "reading_order_sequence": [
+    {
+      "order": 1,
+      "page": 1,
+      "block_id": "p1_b000",
+      "type": "body_paragraph",
+      "text": "Preprint: Submitted to ZZU Arena Track 2026"
+    },
+    {
+      "order": 2,
+      "page": 1,
+      "block_id": "p1_b001",
+      "type": "title",
+      "text": "Layout-Aware Reading Order Reconstruction for Scientific Papers"
+    },
+    {
+      "order": 3,
+      "page": 1,
+      "block_id": "p1_b002",
+      "type": "authors_affiliations",
+      "text": "Alice Zhang1, Bob Li2 — 1School of Computer Science, ZZU; 2AI Lab"
+    },
+    {
+      "order": 4,
+      "page": 1,
+      "block_id": "p1_b003",
+      "type": "abstract",
+      "text": "Abstract: Scientific PDFs frequently place multi-column text alongside full-width banners and running headers. Naive text dumpers interleave left and right columns, breaking semantic coherence."
+    },
+    {
+      "order": 5,
+      "page": 1,
+      "block_id": "p1_b004",
+      "type": "section_heading",
+      "text": "1. Introduction"
+    },
+    {
+      "order": 6,
+      "page": 1,
+      "block_id": "p1_b005",
+      "type": "body_paragraph",
+      "text": "Modern literature pipelines require accurate extraction of multi-column prose without interleaving lines across column gutters. In particular, left-column sentences often wrap directly into the top of the right column on the"
+    },
+    {
+      "order": 7,
+      "page": 1,
+      "block_id": "p1_b006",
+      "type": "body_paragraph",
+      "text": "same page before continuing across pages."
+    },
+    {
+      "order": 8,
+      "page": 1,
+      "block_id": "p1_b007",
+      "type": "section_heading",
+      "text": "2. Mathematical Formulation"
+    },
+    {
+      "order": 9,
+      "page": 1,
+      "block_id": "p1_b008",
+      "type": "section_heading",
+      "text": "2.1 Loss Decomposition"
+    },
+    {
+      "order": 10,
+      "page": 1,
+      "block_id": "p1_b009",
+      "type": "body_paragraph",
+      "text": "We define the reading-order loss over blocks:"
+    },
+    {
+      "order": 11,
+      "page": 1,
+      "block_id": "p1_b010",
+      "type": "equation",
+      "text": "L_order = alpha * D_col + beta * D_gap (1)"
+    },
+    {
+      "order": 12,
+      "page": 1,
+      "block_id": "p1_b011",
+      "type": "body_paragraph",
+      "text": "Here alpha = 0.75 and beta = 0.25 balance column fidelity against cross-page flow (2024). Furthermore, cross-page paragraphs begin here and"
+    },
+    {
+      "order": 13,
+      "page": 1,
+      "block_id": "p1_b012",
+      "type": "footnote",
+      "text": "* Corresponding author: alice.zhang@zzu.edu.cn"
+    },
+    {
+      "order": 14,
+      "page": 2,
+      "block_id": "p2_b000",
+      "type": "body_paragraph",
+      "text": "continue seamlessly onto the top of page two."
+    },
+    {
+      "order": 15,
+      "page": 2,
+      "block_id": "p2_b001",
+      "type": "section_heading",
+      "text": "3. Experimental Protocol"
+    },
+    {
+      "order": 16,
+      "page": 2,
+      "block_id": "p2_b002",
+      "type": "body_paragraph",
+      "text": "Figure 1 illustrates our layout benchmark."
+    },
+    {
+      "order": 17,
+      "page": 2,
+      "block_id": "p2_b003",
+      "type": "body_paragraph",
+      "text": "Right top block verifies zero column mixing above the spanning figure boundary."
+    },
+    {
+      "order": 18,
+      "page": 2,
+      "block_id": "p2_b004",
+      "type": "figure_caption",
+      "text": "Figure 1: Spanning workflow diagram comparing raw column interleaving versus XY-cut ordering across pages."
+    },
+    {
+      "order": 19,
+      "page": 2,
+      "block_id": "p2_b005",
+      "type": "section_heading",
+      "text": "4. Conclusion"
+    },
+    {
+      "order": 20,
+      "page": 2,
+      "block_id": "p2_b006",
+      "type": "body_paragraph",
+      "text": "XY-cut preserves exact column boundaries and isolates spanning figures from prose."
+    },
+    {
+      "order": 21,
+      "page": 2,
+      "block_id": "p2_b007",
+      "type": "section_heading",
+      "text": "References"
+    },
+    {
+      "order": 22,
+      "page": 2,
+      "block_id": "p2_b008",
+      "type": "reference_entry",
+      "text": "[1] Smith et al. Layout Analysis. 2024."
+    },
+    {
+      "order": 23,
+      "page": 2,
+      "block_id": "p2_b009",
+      "type": "reference_entry",
+      "text": "[2] Wang et al. Academic PDF Benchmark. 2025."
+    },
+    {
+      "order": 24,
+      "page": 3,
+      "block_id": "p3_b000",
+      "type": "section_heading",
+      "text": "Appendix A: Additional Notes"
+    },
+    {
+      "order": 25,
+      "page": 3,
+      "block_id": "p3_b001",
+      "type": "body_paragraph",
+      "text": "No external pre-extracted layer is provided at evaluation time."
+    }
+  ],
+  "equations": [
+    {
+      "block_id": "p1_b010",
+      "page": 1,
+      "bbox": [
+        324.0,
+        287.34,
+        515.17,
+        301.35
+      ],
+      "equation_number": "1",
+      "text": "L_order = alpha * D_col + beta * D_gap (1)"
+    }
+  ],
+  "figure_captions": [
+    {
+      "block_id": "p2_b004",
+      "page": 2,
+      "bbox": [
+        54.0,
+        221.43,
+        559.23,
+        234.52
+      ],
+      "caption": "Figure 1: Spanning workflow diagram comparing raw column interleaving versus XY-cut ordering across pages."
+    }
+  ],
+  "footnotes": [
+    {
+      "block_id": "p1_b012",
+      "page": 1,
+      "bbox": [
+        54.0,
+        691.8,
+        228.42,
+        702.79
+      ],
+      "text": "* Corresponding author: alice.zhang@zzu.edu.cn"
+    }
+  ],
+  "references": [
+    {
+      "block_id": "p2_b008",
+      "page": 2,
+      "bbox": [
+        324.0,
+        279.39,
+        482.94,
+        292.44
+      ],
+      "text": "[1] Smith et al. Layout Analysis. 2024."
+    },
+    {
+      "block_id": "p2_b009",
+      "page": 2,
+      "bbox": [
+        324.0,
+        295.39,
+        530.98,
+        308.44
+      ],
+      "text": "[2] Wang et al. Academic PDF Benchmark. 2025."
+    }
+  ],
+  "qa_answers": [
+    {
+      "question": "What do alpha and beta equal in Eq. (1)?",
+      "answer": "alpha = 0.75 and beta = 0.25",
+      "page": 1,
+      "block_id": "p1_b011",
+      "quote": "Here alpha = 0.75 and beta = 0.25 balance column fidelity against cross-page flow (2024). Furthermore, cross-page paragraphs begin here and"
+    }
+  ]
+}

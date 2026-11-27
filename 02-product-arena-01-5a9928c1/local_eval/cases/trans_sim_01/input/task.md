@@ -1,0 +1,1 @@
+Translate the paper into Chinese with locked terminology and paragraph-level verification.

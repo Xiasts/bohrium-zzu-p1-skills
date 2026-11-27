@@ -1,0 +1,1 @@
+Inspect the PDF, extract verified facts, and honestly flag any garbled fonts or scanned pages without guessing.

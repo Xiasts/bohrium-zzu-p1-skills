@@ -1,0 +1,15 @@
+{
+  "source_id": "secondary",
+  "paragraphs": [
+    {
+      "paragraph_id": "jats-p2-sec2-1",
+      "section": "Methods",
+      "text": "A Graph Neural Network surrogate screens Cu-Zn alloys at 550 K."
+    },
+    {
+      "paragraph_id": "jats-p2-sec3-1",
+      "section": "Results",
+      "text": "Sample Cu-Zn-01 exhibits 88% Faradaic efficiency using the GNN surrogate."
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns">
+  <key id="label" for="node" attr.name="label" attr.type="string"/>
+  <key id="ntype" for="node" attr.name="entity_type" attr.type="string"/>
+  <key id="sources" for="node" attr.name="source_ids" attr.type="string"/>
+  <key id="rel" for="edge" attr.name="relation" attr.type="string"/>
+  <key id="esrc" for="edge" attr.name="source_id" attr.type="string"/>
+  <graph id="LiteratureKG" edgedefault="directed">
+    <node id="N_GNN_CONCEPT"><data key="label">Graph Neural Network (GNN)</data><data key="ntype">MethodFamily</data><data key="sources">primary,secondary</data></node>
+    <node id="N_P1_GNN_POT"><data key="label">Paper 1 GNN Potential (Si, 300 K)</data><data key="ntype">ModelInstance</data><data key="sources">primary</data></node>
+    <node id="N_P1_SI"><data key="label">Amorphous silicon (Si-test)</data><data key="ntype">Material</data><data key="sources">primary</data></node>
+    <node id="N_P2_CUZN"><data key="label">Sample Cu-Zn-01 (550 K)</data><data key="ntype">Material</data><data key="sources">secondary</data></node>
+    <edge id="E1" source="N_P1_GNN_POT" target="N_P1_SI"><data key="rel">evaluated_on</data><data key="esrc">primary</data></edge>
+    <edge id="E2" source="N_GNN_CONCEPT" target="N_P2_CUZN"><data key="rel">screens</data><data key="esrc">secondary</data></edge>
+  </graph>
+</graphml>

@@ -1,0 +1,15 @@
+{
+  "case_id": "notes-sim-01",
+  "input_file": "D:\\code\\codenew\\poer\\submissions\\03-product-arena-06-6d8cf72b\\local_eval\\cases\\notes_sim_01\\input\\paper.md",
+  "output_contract": {
+    "required_fields": [
+      "case_id",
+      "status",
+      "paper_card",
+      "section_notes",
+      "knowledge_items",
+      "uncertainty",
+      "change_log"
+    ]
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "pdf_path": "D:\\code\\codenew\\poer\\submissions\\01-product-arena-08-3027d350\\local_eval\\cases\\sim_case_03\\input\\paper_degraded.pdf",
+  "file_exists": true,
+  "file_size_bytes": 14574,
+  "capabilities": {
+    "python_modules": {
+      "fitz": true,
+      "pdfplumber": true,
+      "pypdf": true,
+      "PyPDF2": false,
+      "pdfminer": true,
+      "pypdfium2": true,
+      "pytesseract": true,
+      "PIL": true,
+      "lxml": true,
+      "yaml": true
+    },
+    "cli_tools": {
+      "pdftotext": "C:\\Scoop\\shims\\pdftotext.EXE",
+      "pdftoppm": "C:\\Scoop\\shims\\pdftoppm.EXE",
+      "pdfimages": "C:\\Scoop\\shims\\pdfimages.EXE",
+      "pdfinfo": "C:\\Scoop\\shims\\pdfinfo.EXE",
+      "mutool": null,
+      "tesseract": "C:\\Scoop\\shims\\tesseract.EXE",
+      "fc-list": "C:\\Users\\Hp\\AppData\\Roaming\\TinyTeX\\bin\\windows\\fc-list.EXE",
+      "gs": null
+    },
+    "discovered_tool_dirs": [],
+    "recommended_backends": {
+      "text_layout": "fitz",
+      "render": "fitz",
+      "ocr": "pytesseract"
+    },
+    "environment_resources": []
+  },
+  "status": "ok_with_anomalies",
+  "anomalies": [
+    {
+      "type": "scanned_or_empty_text_layer",
+      "severity": "medium",
+      "pages": [
+        2
+      ],
+      "action": "Render flagged pages to PNG and run OCR / visual inspection instead of fabricating missing text."
+    },
+    {
+      "type": "garbled_font_or_missing_cmap",
+      "severity": "high",
+      "pages": [
+        1
+      ],
+      "action": "Do not trust corrupted text spans; crop and inspect visually or run OCR."
+    },
+    {
+      "type": "rotated_pages",
+      "severity": "low",
+      "pages": [
+        3
+      ],
+      "action": "Verify reading orientation on rotated pages."
+    }
+  ],
+  "pages": [
+    {
+      "page": 1,
+      "width": 612.0,
+      "height": 792.0,
+      "rotation": 0,
+      "line_count": 3,
+      "char_count": 163,
+      "image_count": 0,
+      "estimated_columns": 1,
+      "text_health": {
+        "char_count": 163,
+        "garbled_count": 25,
+        "garbled_ratio": 0.1534,
+        "cid_hits": 5,
+        "pua_hits": 0,
+        "replacement_hits": 0,
+        "ctrl_hits": 0
+      },
+      "flags": [
+        "garbled_font_or_cmap"
+      ]
+    },
+    {
+      "page": 2,
+      "width": 612.0,
+      "height": 792.0,
+      "rotation": 0,
+      "line_count": 0,
+      "char_count": 0,
+      "image_count": 1,
+      "estimated_columns": 1,
+      "text_health": {
+        "char_count": 0,
+        "garbled_count": 0,
+        "garbled_ratio": 0.0,
+        "cid_hits": 0,
+        "pua_hits": 0,
+        "replacement_hits": 0,
+        "ctrl_hits": 0
+      },
+      "flags": [
+        "low_text_or_scanned"
+      ]
+    },
+    {
+      "page": 3,
+      "width": 792.0,
+      "height": 612.0,
+      "rotation": 90,
+      "line_count": 1,
+      "char_count": 30,
+      "image_count": 0,
+      "estimated_columns": 1,
+      "text_health": {
+        "char_count": 30,
+        "garbled_count": 0,
+        "garbled_ratio": 0.0,
+        "cid_hits": 0,
+        "pua_hits": 0,
+        "replacement_hits": 0,
+        "ctrl_hits": 0
+      },
+      "flags": [
+        "rotated_90"
+      ]
+    }
+  ],
+  "pdfinfo": {
+    "page_rotations": {
+      "1": 0,
+      "2": 0,
+      "3": 90
+    },
+    "Custom Metadata": "no",
+    "Metadata Stream": "no",
+    "Tagged": "no",
+    "UserProperties": "no",
+    "Suspects": "no",
+    "Form": "none",
+    "JavaScript": "no",
+    "Pages": "3",
+    "Encrypted": "no",
+    "Page    1 size": "612 x 792 pts (letter)",
+    "Page    2 size": "612 x 792 pts (letter)",
+    "Page    3 size": "612 x 792 pts (letter)",
+    "File size": "14574 bytes",
+    "Optimized": "no",
+    "PDF version": "1.4"
+  },
+  "backend_used": {
+    "backend": "fitz",
+    "metadata": {
+      "format": "PDF 1.4"
+    }
+  },
+  "total_pages": 3,
+  "summary": {
+    "total_pages": 3,
+    "multi_column_pages": [],
+    "scanned_pages": [
+      2
+    ],
+    "blank_or_vector_pages": [],
+    "garbled_pages": [
+      1
+    ],
+    "rotated_pages": [
+      3
+    ]
+  }
+}

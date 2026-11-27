@@ -1,0 +1,62 @@
+{
+  "case_id": "intro-sim-01",
+  "status": "success",
+  "introduction_text": "Multi-column academic PDFs require accurate reading-order reconstruction without interleaving columns or leaking headers [R1].",
+  "related_work_text": "Prior methods split into two lines: geometric heuristics [R1], which degrade on spanning captions, and vision-language models [R2], which incur prohibitive GPU latency under CPU container budgets.",
+  "related_work_groups": [
+    {
+      "group_name": "Geometric Rule Parsers",
+      "ref_ids": [
+        "R1"
+      ],
+      "comparison_dimensions": [
+        "CPU runtime",
+        "spanning-block handling"
+      ],
+      "shared_limitations": [
+        "Fail on mid-page spanning captions"
+      ]
+    },
+    {
+      "group_name": "Vision-Language Document Models",
+      "ref_ids": [
+        "R2"
+      ],
+      "comparison_dimensions": [
+        "GPU requirement",
+        "latency"
+      ],
+      "shared_limitations": [
+        "Exceed tight CPU budgets"
+      ]
+    }
+  ],
+  "research_gaps": [
+    {
+      "gap_id": "G1",
+      "description": "No CPU-lightweight layout parser resolves mid-page spanning blocks cleanly.",
+      "derived_from_refs": [
+        "R1",
+        "R2"
+      ]
+    }
+  ],
+  "contributions": [
+    {
+      "claim": "We propose a spanning-aware XY-cut parser reaching 1.00 pairwise order accuracy in 0.26s on CPU.",
+      "evidence_ids": [
+        "E1"
+      ]
+    }
+  ],
+  "uncertainty": [
+    {
+      "item": "Evaluation on non-Latin three-column layouts",
+      "reason": "Not yet covered by E1"
+    }
+  ],
+  "change_log": [
+    "Indexed 2 refs + 1 internal evidence item.",
+    "Audited via intro_auditor.py (0 errors, 0 warnings)."
+  ]
+}

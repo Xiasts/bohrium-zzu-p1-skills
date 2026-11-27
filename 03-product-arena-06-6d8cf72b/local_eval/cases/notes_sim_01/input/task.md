@@ -1,0 +1,1 @@
+Produce section-aligned structured notes, paper card, and knowledge items with verbatim paragraph anchors.

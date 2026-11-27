@@ -1,0 +1,38 @@
+{
+  "status": "ok",
+  "source_file": "D:\\code\\codenew\\poer\\submissions\\06-product-arena-02-7051d92d\\local_eval\\cases\\polish_sim_01\\input\\draft.md",
+  "total_paragraphs": 1,
+  "total_sentences": 2,
+  "sentences": [
+    {
+      "sent_id": "S001",
+      "para_index": 1,
+      "text": "These results suggests that our graph net may reduce MAE by 14.5% under low-temperature settings [1].",
+      "numbers": [
+        "14.5%"
+      ],
+      "citations": [
+        "[1]"
+      ],
+      "hedges": [
+        "suggests",
+        "may"
+      ],
+      "hype_hits": []
+    },
+    {
+      "sent_id": "S002",
+      "para_index": 1,
+      "text": "In Fig. 2, we observes a lot of noise when batch size equals 8.",
+      "numbers": [
+        "2",
+        "8"
+      ],
+      "citations": [],
+      "hedges": [],
+      "hype_hits": [
+        "a lot of"
+      ]
+    }
+  ]
+}

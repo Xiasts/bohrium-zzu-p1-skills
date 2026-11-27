@@ -1,0 +1,102 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [ 8 0 R 10 0 R ] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >>
+endobj
+7 0 obj
+<< /Length 1283 >>
+stream
+BT /F1 8.50 Tf 54.00 757.20 Td (Table Benchmark Technical Report) Tj ET
+BT /F2 10.00 Tf 54.00 719.00 Td (Table 1: Performance comparison of PDF extraction pipelines on simulated splits.) Tj ET
+1.20 w 54.00 708.00 m 540.00 708.00 l S
+BT /F2 9.50 Tf 60.00 694.40 Td (Pipeline) Tj ET
+BT /F2 9.50 Tf 220.00 694.40 Td (Order_Acc) Tj ET
+BT /F2 9.50 Tf 330.00 694.40 Td (Table_F1) Tj ET
+BT /F2 9.50 Tf 440.00 694.40 Td (Latency_s) Tj ET
+0.70 w 54.00 686.00 m 540.00 686.00 l S
+BT /F1 9.50 Tf 60.00 670.40 Td (Raw_Dump) Tj ET
+BT /F1 9.50 Tf 220.00 670.40 Td (61.2%) Tj ET
+BT /F1 9.50 Tf 330.00 670.40 Td (0.45) Tj ET
+BT /F1 9.50 Tf 440.00 670.40 Td (0.21) Tj ET
+BT /F1 9.50 Tf 60.00 652.40 Td (Heuristics_v1) Tj ET
+BT /F1 9.50 Tf 220.00 652.40 Td (82.5%) Tj ET
+BT /F1 9.50 Tf 330.00 652.40 Td (0.74) Tj ET
+BT /F1 9.50 Tf 440.00 652.40 Td (0.55) Tj ET
+BT /F1 9.50 Tf 60.00 634.40 Td (XYCut_Skill) Tj ET
+BT /F1 9.50 Tf 220.00 634.40 Td (97.4%) Tj ET
+BT /F1 9.50 Tf 330.00 634.40 Td (0.93) Tj ET
+BT /F1 9.50 Tf 440.00 634.40 Td (0.62) Tj ET
+1.20 w 54.00 622.00 m 540.00 622.00 l S
+BT /F1 8.50 Tf 54.00 607.20 Td (Note: All metrics evaluated on synthetic three-line academic tables.) Tj ET
+BT /F1 10.00 Tf 54.00 580.00 Td (Section 2 discusses why three-line tables lack vertical borders.) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612.0 792.0] /Resources 6 0 R /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 1276 >>
+stream
+BT /F1 8.50 Tf 54.00 757.20 Td (Table Benchmark Technical Report) Tj ET
+BT /F2 10.00 Tf 54.00 719.00 Td (Table 1 \(continued\): Extended ablation results across font backends.) Tj ET
+1.20 w 54.00 708.00 m 540.00 708.00 l S
+BT /F2 9.50 Tf 60.00 694.40 Td (Pipeline) Tj ET
+BT /F2 9.50 Tf 220.00 694.40 Td (Order_Acc) Tj ET
+BT /F2 9.50 Tf 330.00 694.40 Td (Table_F1) Tj ET
+BT /F2 9.50 Tf 440.00 694.40 Td (Latency_s) Tj ET
+0.70 w 54.00 686.00 m 540.00 686.00 l S
+BT /F1 9.50 Tf 60.00 670.40 Td (XYCut+Crop) Tj ET
+BT /F1 9.50 Tf 220.00 670.40 Td (98.1%) Tj ET
+BT /F1 9.50 Tf 330.00 670.40 Td (0.96) Tj ET
+BT /F1 9.50 Tf 440.00 670.40 Td (1.10) Tj ET
+BT /F1 9.50 Tf 60.00 652.40 Td (Oracle_Upper) Tj ET
+BT /F1 9.50 Tf 220.00 652.40 Td (99.5%) Tj ET
+BT /F1 9.50 Tf 330.00 652.40 Td (0.99) Tj ET
+BT /F1 9.50 Tf 440.00 652.40 Td (2.30) Tj ET
+1.20 w 54.00 640.00 m 540.00 640.00 l S
+1.00 w 54.00 582.00 m 420.00 582.00 l S
+BT /F2 9.50 Tf 60.00 566.40 Td (Backend) Tj ET
+BT /F2 9.50 Tf 240.00 566.40 Td (Status) Tj ET
+0.70 w 54.00 558.00 m 420.00 558.00 l S
+BT /F1 9.50 Tf 60.00 542.40 Td (Poppler_BBox) Tj ET
+BT /F1 9.50 Tf 240.00 542.40 Td (Active) Tj ET
+1.00 w 54.00 534.00 m 420.00 534.00 l S
+BT /F2 9.50 Tf 54.00 516.40 Td (Table 2: Bottom-captioned backend status summary.) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612.0 792.0] /Resources 6 0 R /Contents 9 0 R >>
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000130 00000 n 
+0000000227 00000 n 
+0000000329 00000 n 
+0000000428 00000 n 
+0000000491 00000 n 
+0000001825 00000 n 
+0000001933 00000 n 
+0000003260 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R >>
+startxref
+3369
+%%EOF

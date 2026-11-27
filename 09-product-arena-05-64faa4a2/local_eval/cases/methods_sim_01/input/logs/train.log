@@ -1,0 +1,2 @@
+Split train 80% / val 10% / test 10%
+Epoch 50 val_mae=0.0145

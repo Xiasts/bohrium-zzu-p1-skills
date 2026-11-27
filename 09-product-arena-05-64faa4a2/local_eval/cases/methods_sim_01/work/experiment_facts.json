@@ -1,0 +1,67 @@
+{
+  "status": "ok",
+  "files_scanned": [
+    "configs/train.yaml",
+    "logs/train.log",
+    "requirements.txt"
+  ],
+  "parameters": [
+    {
+      "name": "lr",
+      "value": 0.0003,
+      "source_file": "configs/train.yaml",
+      "line": null
+    },
+    {
+      "name": "batch_size",
+      "value": 32,
+      "source_file": "configs/train.yaml",
+      "line": null
+    },
+    {
+      "name": "epochs",
+      "value": 50,
+      "source_file": "configs/train.yaml",
+      "line": null
+    },
+    {
+      "name": "seed",
+      "value": 42,
+      "source_file": "configs/train.yaml",
+      "line": null
+    }
+  ],
+  "seeds": [
+    {
+      "seed": "42",
+      "source_file": "configs/train.yaml",
+      "line": 4
+    }
+  ],
+  "dependencies": [
+    {
+      "package": "torch==2.3.1",
+      "source_file": "requirements.txt"
+    },
+    {
+      "package": "numpy==1.26.4",
+      "source_file": "requirements.txt"
+    }
+  ],
+  "metrics_observed": [
+    {
+      "metric": "val_mae",
+      "value": "0.0145",
+      "source_file": "logs/train.log",
+      "line": 2
+    }
+  ],
+  "splits_observed": [
+    {
+      "snippet": "train 80% / val 10% / test 10%",
+      "source_file": "logs/train.log",
+      "line": 1
+    }
+  ],
+  "parameter_conflicts": []
+}

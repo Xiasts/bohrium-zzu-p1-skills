@@ -1,0 +1,31 @@
+{
+  "case_id": "intro-sim-01",
+  "status": "success",
+  "introduction_text": "In recent years, PDF parsing has attracted widespread attention [R99].",
+  "related_work_text": "Smith [R1] used rules and Lee [R2] used VLMs.",
+  "related_work_groups": [
+    {
+      "group_name": "All Papers",
+      "ref_ids": [
+        "R1",
+        "R2"
+      ]
+    }
+  ],
+  "research_gaps": [
+    {
+      "gap_id": "G1",
+      "description": "Needs better accuracy"
+    }
+  ],
+  "contributions": [
+    {
+      "claim": "Our method solves everything",
+      "evidence_ids": []
+    }
+  ],
+  "uncertainty": [],
+  "change_log": [
+    "Baseline simulation"
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "case_id": "nanopub-sim-01",
+  "status": "success",
+  "nanopublications": [
+    {
+      "nanopub_id": "NP-001",
+      "assertion": {
+        "subject": "Catalyst-X",
+        "relation": "decreases",
+        "object": "activation energy by 0.25 eV",
+        "qualifiers": "At 450 K under N2 flow",
+        "statement": "Catalyst-X decreases activation energy by 0.25 eV at 450 K under N2 flow."
+      },
+      "provenance": {
+        "para_id": "P003",
+        "page": 1,
+        "section": "3. Results",
+        "evidence_quote": "At 450 K under N2 flow, Catalyst-X reduces activation energy by 0.25 eV",
+        "evidence_type": "direct_measurement",
+        "confidence": "high"
+      },
+      "pubinfo": {
+        "paper_id": "nanopub-sim-01",
+        "doi": "unreported",
+        "title": "Catalyst-X Performance Study",
+        "year": "unreported"
+      }
+    },
+    {
+      "nanopub_id": "NP-002",
+      "assertion": {
+        "subject": "Catalyst-X",
+        "relation": "improves",
+        "object": "selectivity to 94.2%",
+        "qualifiers": "At 450 K under N2 flow",
+        "statement": "Catalyst-X improves selectivity to 94.2% at 450 K under N2 flow."
+      },
+      "provenance": {
+        "para_id": "P003",
+        "page": 1,
+        "section": "3. Results",
+        "evidence_quote": "improves selectivity to 94.2% [1]",
+        "evidence_type": "direct_measurement",
+        "confidence": "high"
+      },
+      "pubinfo": {
+        "paper_id": "nanopub-sim-01",
+        "doi": "unreported",
+        "title": "Catalyst-X Performance Study",
+        "year": "unreported"
+      }
+    },
+    {
+      "nanopub_id": "NP-003",
+      "assertion": {
+        "subject": "Catalyst-Y",
+        "relation": "reports_value",
+        "object": "81.0% selectivity",
+        "qualifiers": "cited prior work [2]",
+        "statement": "Catalyst-Y achieved 81.0% selectivity in prior work [2]."
+      },
+      "provenance": {
+        "para_id": "P003",
+        "page": 1,
+        "section": "3. Results",
+        "evidence_quote": "Previous work reported 81.0% selectivity using Catalyst-Y [2]",
+        "evidence_type": "cited_work",
+        "confidence": "medium"
+      },
+      "pubinfo": {
+        "paper_id": "nanopub-sim-01",
+        "doi": "unreported",
+        "title": "Catalyst-X Performance Study",
+        "year": "unreported"
+      }
+    }
+  ],
+  "uncertainty": [
+    {
+      "item": "DOI and publication year",
+      "reason": "Unreported in excerpt"
+    }
+  ],
+  "change_log": [
+    "Extracted candidates via prepare_assertions.py",
+    "Split compound claims atomically and exported TriG."
+  ]
+}

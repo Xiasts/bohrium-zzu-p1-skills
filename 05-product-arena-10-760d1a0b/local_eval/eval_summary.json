@@ -1,0 +1,49 @@
+{
+  "corpus_counts": {
+    "primary": 2,
+    "secondary": 2
+  },
+  "baseline_audit": {
+    "valid": false,
+    "error_count": 6,
+    "warning_count": 0,
+    "nodes": 1,
+    "edges": 0,
+    "sources_represented": [
+      "secondary"
+    ],
+    "evidence_checked": 1,
+    "executed_queries": 1,
+    "errors": [
+      "Missing output_contract field: 'non_merge_conflicts'",
+      "node:N1.evidence[0]: fabricated PDF page 1 reference over JATS paragraph_id 'jats-p2-sec2-1'.",
+      "node:N1.evidence[0]: Paper 1 root DOI '10.1000/paper1.demo' leaked onto source 'secondary'!",
+      "Multi-paper corpus has 2 sources, but graph evidence only cites ['secondary'].",
+      "Missing non-empty 'non_merge_conflicts' documenting cross-paper distinct objects not merged.",
+      "At least 3 executed queries required in 'executed_queries'; found 1."
+    ],
+    "warnings": []
+  },
+  "with_skill_audit": {
+    "valid": true,
+    "error_count": 0,
+    "warning_count": 0,
+    "nodes": 4,
+    "edges": 2,
+    "sources_represented": [
+      "primary",
+      "secondary"
+    ],
+    "evidence_checked": 7,
+    "executed_queries": 3,
+    "errors": [],
+    "warnings": []
+  },
+  "query_statuses": [
+    "cross_paper_evidence",
+    "found",
+    "not_established_in_graph"
+  ],
+  "graphml_bytes": 1436,
+  "all_checks_passed": true
+}

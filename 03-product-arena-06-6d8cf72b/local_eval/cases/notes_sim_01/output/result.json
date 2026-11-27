@@ -1,0 +1,115 @@
+{
+  "case_id": "notes-sim-01",
+  "status": "success",
+  "paper_card": {
+    "research_question": {
+      "summary": "How to scale molecular graph attention beyond O(N^2) 512-atom limits.",
+      "anchors": [
+        {
+          "para_id": "P004",
+          "quote": "Standard graph transformers incur O(N^2) memory, limiting inputs to 512 atoms."
+        }
+      ]
+    },
+    "data": {
+      "summary": "QM9 molecular benchmark (crystalline domain).",
+      "anchors": [
+        {
+          "para_id": "P008",
+          "quote": "On QM9, SparseMol achieves MAE = 0.012 eV"
+        }
+      ]
+    },
+    "methods_and_conditions": {
+      "summary": "SparseMol linear-complexity attention with k-NN radius r = 5.0 A, periodic boundary conditions, 300 K.",
+      "anchors": [
+        {
+          "para_id": "P006",
+          "quote": "k-nearest neighbor radius cutoff r = 5.0 A under periodic boundary conditions at 300 K."
+        }
+      ]
+    },
+    "key_findings": {
+      "summary": "MAE = 0.012 eV on QM9 vs 0.019 eV baseline (36.8% reduction).",
+      "anchors": [
+        {
+          "para_id": "P008",
+          "quote": "SparseMol achieves MAE = 0.012 eV, outperforming baseline (0.019 eV) by 36.8%."
+        }
+      ]
+    },
+    "limitations": {
+      "summary": "Degrades for r < 3.0 A or disordered amorphous polymers outside crystalline training domain.",
+      "anchors": [
+        {
+          "para_id": "P010",
+          "quote": "Performance degrades when r < 3.0 A or on disordered amorphous polymers outside the crystalline training domain."
+        }
+      ]
+    }
+  },
+  "section_notes": [
+    {
+      "section": "1. Introduction",
+      "summary": "Identifies O(N^2) memory bottleneck limiting inputs to 512 atoms.",
+      "anchors": [
+        {
+          "para_id": "P004",
+          "quote": "limiting inputs to 512 atoms."
+        }
+      ]
+    },
+    {
+      "section": "2. Methods",
+      "summary": "Defines k-NN cutoff r = 5.0 A under PBC at 300 K.",
+      "anchors": [
+        {
+          "para_id": "P006",
+          "quote": "cutoff r = 5.0 A under periodic boundary conditions at 300 K."
+        }
+      ]
+    },
+    {
+      "section": "3. Results",
+      "summary": "Reports QM9 MAE 0.012 eV (36.8% improvement over 0.019 eV).",
+      "anchors": [
+        {
+          "para_id": "P008",
+          "quote": "MAE = 0.012 eV, outperforming baseline (0.019 eV) by 36.8%."
+        }
+      ]
+    },
+    {
+      "section": "4. Limitations",
+      "summary": "Specifies failure regimes (r < 3.0 A; amorphous polymers).",
+      "anchors": [
+        {
+          "para_id": "P010",
+          "quote": "disordered amorphous polymers outside the crystalline training domain."
+        }
+      ]
+    }
+  ],
+  "knowledge_items": [
+    {
+      "item_id": "K1",
+      "concept": "SparseMol",
+      "aliases": [
+        "linear-complexity attention layer"
+      ],
+      "claim": "Reduces QM9 MAE to 0.012 eV at r=5.0 A, 300 K",
+      "para_id": "P008",
+      "quote": "SparseMol achieves MAE = 0.012 eV"
+    }
+  ],
+  "uncertainty": [
+    {
+      "item": "Exact dataset split sizes and training epochs",
+      "reason": "Not reported in excerpt"
+    }
+  ],
+  "change_log": [
+    "Built section skeleton via build_note_skeleton.py (4 sections, 10 paragraphs).",
+    "Verified all anchors and section coverage via verify_notes.py (0 errors, 0 warnings)."
+  ]
+}

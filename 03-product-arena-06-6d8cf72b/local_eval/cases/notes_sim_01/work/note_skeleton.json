@@ -1,0 +1,144 @@
+{
+  "status": "ok",
+  "source_file": "D:\\code\\codenew\\poer\\submissions\\03-product-arena-06-6d8cf72b\\local_eval\\cases\\notes_sim_01\\input\\paper.md",
+  "backend": "plain_text",
+  "anomalies": [],
+  "total_paragraphs": 10,
+  "section_outline": [
+    {
+      "section": "Front Matter",
+      "para_ids": [
+        "P001",
+        "P002"
+      ],
+      "paragraph_count": 2
+    },
+    {
+      "section": "1. Introduction",
+      "para_ids": [
+        "P004"
+      ],
+      "paragraph_count": 1
+    },
+    {
+      "section": "2. Methods",
+      "para_ids": [
+        "P006"
+      ],
+      "paragraph_count": 1
+    },
+    {
+      "section": "3. Results",
+      "para_ids": [
+        "P008"
+      ],
+      "paragraph_count": 1
+    },
+    {
+      "section": "4. Limitations",
+      "para_ids": [
+        "P010"
+      ],
+      "paragraph_count": 1
+    }
+  ],
+  "limitation_candidate_para_ids": [
+    "P010"
+  ],
+  "quantitative_candidate_para_ids": [
+    "P006",
+    "P008"
+  ],
+  "paragraphs": [
+    {
+      "para_id": "P001",
+      "page": null,
+      "section": "Front Matter",
+      "is_heading": false,
+      "has_limitation_cue": false,
+      "has_quantitative_cue": false,
+      "text": "# Efficient Sparse Attention for Long-Context Molecular Graphs"
+    },
+    {
+      "para_id": "P002",
+      "page": null,
+      "section": "Front Matter",
+      "is_heading": false,
+      "has_limitation_cue": false,
+      "has_quantitative_cue": false,
+      "text": "Abstract: We introduce SparseMol, a linear-complexity attention layer for molecular property prediction."
+    },
+    {
+      "para_id": "P003",
+      "page": null,
+      "section": "1. Introduction",
+      "is_heading": true,
+      "has_limitation_cue": false,
+      "has_quantitative_cue": false,
+      "text": "## 1. Introduction"
+    },
+    {
+      "para_id": "P004",
+      "page": null,
+      "section": "1. Introduction",
+      "is_heading": false,
+      "has_limitation_cue": false,
+      "has_quantitative_cue": false,
+      "text": "Standard graph transformers incur O(N^2) memory, limiting inputs to 512 atoms."
+    },
+    {
+      "para_id": "P005",
+      "page": null,
+      "section": "2. Methods",
+      "is_heading": true,
+      "has_limitation_cue": false,
+      "has_quantitative_cue": false,
+      "text": "## 2. Methods"
+    },
+    {
+      "para_id": "P006",
+      "page": null,
+      "section": "2. Methods",
+      "is_heading": false,
+      "has_limitation_cue": false,
+      "has_quantitative_cue": true,
+      "text": "We apply k-nearest neighbor radius cutoff r = 5.0 A under periodic boundary conditions at 300 K."
+    },
+    {
+      "para_id": "P007",
+      "page": null,
+      "section": "3. Results",
+      "is_heading": true,
+      "has_limitation_cue": false,
+      "has_quantitative_cue": false,
+      "text": "## 3. Results"
+    },
+    {
+      "para_id": "P008",
+      "page": null,
+      "section": "3. Results",
+      "is_heading": false,
+      "has_limitation_cue": false,
+      "has_quantitative_cue": true,
+      "text": "On QM9, SparseMol achieves MAE = 0.012 eV, outperforming baseline (0.019 eV) by 36.8%."
+    },
+    {
+      "para_id": "P009",
+      "page": null,
+      "section": "4. Limitations",
+      "is_heading": true,
+      "has_limitation_cue": false,
+      "has_quantitative_cue": false,
+      "text": "## 4. Limitations"
+    },
+    {
+      "para_id": "P010",
+      "page": null,
+      "section": "4. Limitations",
+      "is_heading": false,
+      "has_limitation_cue": true,
+      "has_quantitative_cue": false,
+      "text": "Performance degrades when r < 3.0 A or on disordered amorphous polymers outside the crystalline training domain."
+    }
+  ]
+}

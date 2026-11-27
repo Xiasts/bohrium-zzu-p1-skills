@@ -1,0 +1,20 @@
+{
+  "case_id": "methods-sim-01",
+  "status": "success",
+  "methods_section_text": "We trained for 100 epochs with lr=0.001.",
+  "experiments_section_text": "Achieved great performance on 8x A100 GPUs.",
+  "parameter_table": [
+    {
+      "name": "lr",
+      "value": "0.001",
+      "source_file": "guessed_file.yaml"
+    }
+  ],
+  "reproducibility_checklist": {},
+  "limitations": [],
+  "author_confirmation_needed": [],
+  "uncertainty": [],
+  "change_log": [
+    "Baseline simulation"
+  ]
+}

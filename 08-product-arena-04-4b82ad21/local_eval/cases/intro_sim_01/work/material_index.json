@@ -1,0 +1,37 @@
+{
+  "status": "ok",
+  "source_file": "D:\\code\\codenew\\poer\\submissions\\08-product-arena-04-4b82ad21\\local_eval\\cases\\intro_sim_01\\input\\materials.json",
+  "literature_count": 2,
+  "own_evidence_count": 1,
+  "literature_ids": [
+    "R1",
+    "R2"
+  ],
+  "own_evidence_ids": [
+    "E1"
+  ],
+  "literature": {
+    "R1": {
+      "ref_id": "R1",
+      "authors": "Smith et al.",
+      "year": 2023,
+      "title": "Rule-Based Column Ordering",
+      "route_hint": "Geometric rules",
+      "limitation": "Breaks on mid-page spanning captions"
+    },
+    "R2": {
+      "ref_id": "R2",
+      "authors": "Lee et al.",
+      "year": 2024,
+      "title": "VLM End-to-End Document Parsing",
+      "route_hint": "Vision-language models",
+      "limitation": "High GPU memory and slow inference"
+    }
+  },
+  "own_work": [
+    {
+      "evidence_id": "E1",
+      "description": "Spanning-aware XY-cut achieves 1.00 pairwise order accuracy in 0.26s CPU runtime"
+    }
+  ]
+}

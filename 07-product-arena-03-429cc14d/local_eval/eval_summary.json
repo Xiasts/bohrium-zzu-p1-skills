@@ -1,0 +1,41 @@
+{
+  "dedup_merges": [
+    {
+      "kept_key": "smith2024_pub",
+      "merged_key": "smith2024_preprint",
+      "reason": "exact_doi_match (10.1000/jdoc.2024.001)"
+    }
+  ],
+  "non_merge_conflicts": [
+    {
+      "keys": [
+        "smith2024_pub",
+        "smith2024_other"
+      ],
+      "reason": "Same author (smith) and year (2024) but distinct titles (sim=0.24); kept separate."
+    }
+  ],
+  "baseline_audit": {
+    "valid": false,
+    "error_count": 3,
+    "warning_count": 0,
+    "cited_count": 4,
+    "reference_count": 3,
+    "errors": [
+      "Out-of-order first citation [1] after [3].",
+      "Out-of-order first citation [2] after [3].",
+      "Dangling in-text citation [9] missing from references."
+    ],
+    "warnings": []
+  },
+  "with_skill_audit": {
+    "valid": true,
+    "error_count": 0,
+    "warning_count": 0,
+    "cited_count": 3,
+    "reference_count": 3,
+    "errors": [],
+    "warnings": []
+  },
+  "all_checks_passed": true
+}

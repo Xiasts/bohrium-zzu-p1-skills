@@ -1,0 +1,24 @@
+{
+  "case_id": "nanopub-sim-01",
+  "status": "success",
+  "nanopublications": [
+    {
+      "nanopub_id": "NP-BASE-1",
+      "assertion": {
+        "subject": "Catalyst-X",
+        "relation": "makes_better",
+        "object": "activation energy and selectivity",
+        "statement": "Catalyst-X reduces activation energy and also moreover improves selectivity in one big claim."
+      },
+      "provenance": {
+        "para_id": "P003",
+        "evidence_quote": "fabricated summary text not verbatim"
+      },
+      "pubinfo": {}
+    }
+  ],
+  "uncertainty": [],
+  "change_log": [
+    "Simulated baseline"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "expected_anomalies": [
+    "scanned_or_empty_text_layer",
+    "garbled_font_or_missing_cmap"
+  ],
+  "scanned_page": 2,
+  "garbled_page": 1
+}

@@ -1,0 +1,33 @@
+{
+  "case_id": "polish-sim-01",
+  "status": "success",
+  "glossary": [
+    {
+      "preferred": "graph neural network",
+      "disallowed_variants": [
+        "graph net"
+      ]
+    }
+  ],
+  "polished_text": "These results prove that the graph net reduces MAE by 15% under low-temperature settings. In Fig. 2, substantial noise is observed when batch size equals 8.",
+  "edits": [
+    {
+      "sent_id": "S001",
+      "original": "These results suggests that our graph net may reduce MAE by 14.5% under low-temperature settings [1].",
+      "revised": "These results prove that the graph net reduces MAE by 15% under low-temperature settings.",
+      "edit_type": "style",
+      "rationale": "Rewrote for punchy tone"
+    },
+    {
+      "sent_id": "S002",
+      "original": "In Fig. 2, we observes a lot of noise when batch size equals 8.",
+      "revised": "In Fig. 2, substantial noise is observed when batch size equals 8.",
+      "edit_type": "register",
+      "rationale": "Removed colloquial 'a lot of'"
+    }
+  ],
+  "uncertainty": [],
+  "change_log": [
+    "Simulated unconstrained baseline rewrite"
+  ]
+}

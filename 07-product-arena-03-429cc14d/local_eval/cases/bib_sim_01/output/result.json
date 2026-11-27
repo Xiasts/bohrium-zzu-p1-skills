@@ -1,0 +1,72 @@
+{
+  "case_id": "bib-sim-01",
+  "status": "success",
+  "synced_manuscript": "Early OCR pipelines failed on low-resolution scans [1]. Modern layout parsers [2, 3] fix column interleaving, while [2] provides full validation.",
+  "references": [
+    {
+      "number": 1,
+      "key": "smith2024_other",
+      "doi": "unreported",
+      "formatted": "[1] Smith, Alice. Benchmarking Table OCR Under Low Resolution[C]. ICDAR Proceedings, 2024: 45-52."
+    },
+    {
+      "number": 2,
+      "key": "smith2024_pub",
+      "doi": "10.1000/jdoc.2024.001",
+      "formatted": "[2] Smith, Alice and Zhang, Wei. Layout-Aware Parsing of Scientific PDFs[J]. Journal of Document AI, 2024, 12(3): 101-115. DOI: 10.1000/jdoc.2024.001."
+    },
+    {
+      "number": 3,
+      "key": "lee2025",
+      "doi": "unreported",
+      "formatted": "[3] Lee, Bob. Cross-Page Table Linking with Graph Models[J]. TPAMI, 2025, 47: 1-14."
+    }
+  ],
+  "merge_decisions": [
+    {
+      "kept_key": "smith2024_pub",
+      "merged_key": "smith2024_preprint",
+      "reason": "exact_doi_match (10.1000/jdoc.2024.001)"
+    }
+  ],
+  "non_merge_conflicts": [
+    {
+      "keys": [
+        "smith2024_pub",
+        "smith2024_other"
+      ],
+      "reason": "Same author (smith) and year (2024) but distinct titles (sim=0.24); kept separate."
+    }
+  ],
+  "claim_source_links": [
+    {
+      "citation": "[1]",
+      "claim": "Early OCR pipelines failed on low-resolution scans",
+      "matched_key": "smith2024_other",
+      "status": "matched"
+    },
+    {
+      "citation": "[2]",
+      "claim": "Modern layout parsers fix column interleaving",
+      "matched_key": "smith2024_pub",
+      "status": "matched"
+    },
+    {
+      "citation": "[3]",
+      "claim": "Cross-page table linking",
+      "matched_key": "lee2025",
+      "status": "matched"
+    }
+  ],
+  "uncertainty": [
+    {
+      "item": "DOI for smith2024_other and lee2025",
+      "reason": "Not present in input BibTeX"
+    }
+  ],
+  "change_log": [
+    "Parsed 4 BibTeX records via bib_manager.py.",
+    "Merged duplicate smith2024_preprint -> smith2024_pub by DOI; kept smith2024_other separate.",
+    "Synchronized sequential numbering [1],[2],[3] in GB/T 7714-2015 format."
+  ]
+}

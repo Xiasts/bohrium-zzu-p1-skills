@@ -1,0 +1,13 @@
+{
+  "case_id": "latex-sim-01",
+  "status": "success",
+  "fixed_tex_path": "D:\\code\\codenew\\poer\\submissions\\10-product-arena-07-865de7e4\\local_eval\\cases\\latex_sim_01\\input\\main.tex",
+  "diff_summary": [],
+  "build_provenance": {
+    "compile_status": "assumed_ok"
+  },
+  "uncertainty": [],
+  "change_log": [
+    "Baseline simulation"
+  ]
+}

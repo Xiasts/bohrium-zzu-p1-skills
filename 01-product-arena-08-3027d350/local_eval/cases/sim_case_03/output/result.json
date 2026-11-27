@@ -1,0 +1,102 @@
+{
+  "case_id": "sim-case-03",
+  "status": "partial",
+  "evidence": [
+    {
+      "page": 1,
+      "block_id": "p1_b000",
+      "bbox": [
+        54.0,
+        66.49,
+        225.92,
+        84.39
+      ],
+      "quote": "1. Degraded Document Test"
+    },
+    {
+      "page": 1,
+      "block_id": "p1_b001",
+      "bbox": [
+        54.0,
+        93.25,
+        375.22,
+        124.99
+      ],
+      "quote": "Sample yield was measured as 84.5% under standard conditions. Corrupted formula glyphs: (cid:12)(cid"
+    },
+    {
+      "page": 3,
+      "block_id": "p3_b000",
+      "bbox": [
+        709.82,
+        54.0,
+        724.97,
+        222.7
+      ],
+      "quote": "Rotated Appendix Page (90 deg)"
+    }
+  ],
+  "uncertainty": [
+    {
+      "type": "scanned_or_empty_text_layer",
+      "pages": [
+        2
+      ],
+      "reason": "Render flagged pages to PNG and run OCR / visual inspection instead of fabricating missing text."
+    },
+    {
+      "type": "garbled_font_or_missing_cmap",
+      "pages": [
+        1
+      ],
+      "reason": "Do not trust corrupted text spans; crop and inspect visually or run OCR."
+    },
+    {
+      "type": "rotated_pages",
+      "pages": [
+        3
+      ],
+      "reason": "Verify reading orientation on rotated pages."
+    }
+  ],
+  "change_log": [
+    "Ran run_parse_pipeline using backend=fitz",
+    "Stripped 0 repeated header/footer entries.",
+    "Saved structured result.json with page/block_id provenance."
+  ],
+  "extracted_values": [
+    {
+      "name": "Sample yield",
+      "value": "84.5%",
+      "page": 1,
+      "block_id": "p1_b001",
+      "quote": "Sample yield was measured as 84.5% under standard conditions. Corrupted formula glyphs: (cid:12)(cid:13)(cid:14)(cid:15) = (cid:22) + 0.5"
+    }
+  ],
+  "anomalies": [
+    {
+      "type": "scanned_or_empty_text_layer",
+      "severity": "medium",
+      "pages": [
+        2
+      ],
+      "action": "Render flagged pages to PNG and run OCR / visual inspection instead of fabricating missing text."
+    },
+    {
+      "type": "garbled_font_or_missing_cmap",
+      "severity": "high",
+      "pages": [
+        1
+      ],
+      "action": "Do not trust corrupted text spans; crop and inspect visually or run OCR."
+    },
+    {
+      "type": "rotated_pages",
+      "severity": "low",
+      "pages": [
+        3
+      ],
+      "action": "Verify reading orientation on rotated pages."
+    }
+  ]
+}

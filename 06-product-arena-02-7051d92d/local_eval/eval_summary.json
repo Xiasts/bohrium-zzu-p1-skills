@@ -1,0 +1,70 @@
+{
+  "baseline_audit": {
+    "valid": false,
+    "error_count": 2,
+    "warning_count": 0,
+    "edits_checked": 2,
+    "mean_minimal_edit_similarity": 0.783,
+    "conservation_issues": [
+      {
+        "sent_id": "S001",
+        "issue": "number_mismatch",
+        "missing": [
+          "14.5%"
+        ],
+        "added": [
+          "15%"
+        ]
+      },
+      {
+        "sent_id": "S001",
+        "issue": "citation_dropped",
+        "missing": [
+          "[1]"
+        ]
+      },
+      {
+        "sent_id": "S001",
+        "issue": "hedging_weakened_or_removed",
+        "orig_hedges": [
+          "suggests",
+          "may"
+        ],
+        "rev_hedges": []
+      },
+      {
+        "sent_id": "S001",
+        "issue": "epistemic_overclaim_added",
+        "added_strong": [
+          "prove"
+        ]
+      }
+    ],
+    "terminology_mismatches": [
+      {
+        "preferred": "graph neural network",
+        "forbidden_variant_found": "graph net"
+      }
+    ],
+    "hype_remaining": [],
+    "errors": [
+      "4 meaning/fact conservation violations detected.",
+      "1 inconsistent terminology variants found in polished_text."
+    ],
+    "warnings": []
+  },
+  "with_skill_audit": {
+    "valid": true,
+    "error_count": 0,
+    "warning_count": 0,
+    "edits_checked": 2,
+    "mean_minimal_edit_similarity": 0.7615,
+    "conservation_issues": [],
+    "terminology_mismatches": [],
+    "hype_remaining": [],
+    "errors": [],
+    "warnings": []
+  },
+  "missing_file_status": "missing_file",
+  "all_checks_passed": true
+}

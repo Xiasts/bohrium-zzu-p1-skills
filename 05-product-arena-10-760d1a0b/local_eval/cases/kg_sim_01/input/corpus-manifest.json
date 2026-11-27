@@ -1,0 +1,22 @@
+{
+  "papers": [
+    {
+      "source_id": "primary",
+      "doi": "10.1000/paper1.demo",
+      "title": "Paper 1: Neural Potentials for Si",
+      "authors": [
+        "A. Chen"
+      ],
+      "license": "CC-BY-4.0"
+    },
+    {
+      "source_id": "secondary",
+      "doi": "10.2000/paper2.demo",
+      "title": "Paper 2: Cu-Catalyzed CO2 Reduction",
+      "authors": [
+        "B. Wang"
+      ],
+      "license": "CC-BY-4.0"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "candidates_detected": 2,
+  "baseline_audit": {
+    "valid": false,
+    "error_count": 3,
+    "warning_count": 1,
+    "nanopub_count": 1,
+    "overbroad_candidates": [
+      "NP-BASE-1"
+    ],
+    "duplicate_candidates": [],
+    "errors": [
+      "NP-BASE-1: relation 'makes_better' not in controlled vocabulary ['causes', 'contradicts', 'correlates_with', 'decreases', 'fails_under', 'improves', 'increases', 'inhibits', 'measured_on', 'outperforms', 'reports_value', 'requires', 'supports', 'uses']",
+      "NP-BASE-1: evidence_quote does not appear verbatim in P003.",
+      "NP-BASE-1: pubinfo missing source paper identifier (paper_id/title/doi)."
+    ],
+    "warnings": [
+      "NP-BASE-1: statement may bundle multiple atomic claims (13 words)."
+    ]
+  },
+  "with_skill_audit": {
+    "valid": true,
+    "error_count": 0,
+    "warning_count": 0,
+    "nanopub_count": 3,
+    "overbroad_candidates": [],
+    "duplicate_candidates": [],
+    "errors": [],
+    "warnings": []
+  },
+  "trig_exported_bytes": 2027,
+  "missing_file_status": "missing_file",
+  "all_checks_passed": true
+}

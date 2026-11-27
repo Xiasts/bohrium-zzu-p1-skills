@@ -1,0 +1,111 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [ 8 0 R 10 0 R 12 0 R ] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >>
+endobj
+7 0 obj
+<< /Length 2080 >>
+stream
+BT /F1 8.50 Tf 54.00 757.20 Td (Journal of Layout Parsing Benchmarks, Vol. 12 \(2026\)) Tj ET
+BT /F1 8.50 Tf 520.00 757.20 Td (Page 1) Tj ET
+BT /F1 9.00 Tf 54.00 738.80 Td (Preprint: Submitted to ZZU Arena Track 2026) Tj ET
+BT /F2 16.00 Tf 54.00 713.20 Td (Layout-Aware Reading Order Reconstruction for Scientific Papers) Tj ET
+BT /F1 10.00 Tf 54.00 690.00 Td (Alice Zhang1, Bob Li2 ó 1School of Computer Science, ZZU; 2AI Lab) Tj ET
+BT /F1 10.00 Tf 54.00 664.00 Td (Abstract: Scientific PDFs frequently place multi-column text alongside full-width banners and) Tj ET
+BT /F1 10.00 Tf 54.00 650.00 Td (running headers. Naive text dumpers interleave left and right columns, breaking semantic coherence.) Tj ET
+0.70 w 54.00 640.00 m 558.00 640.00 l S
+BT /F2 12.00 Tf 54.00 612.40 Td (1. Introduction) Tj ET
+BT /F1 10.00 Tf 54.00 592.00 Td (Modern literature pipelines require accurate) Tj ET
+BT /F1 10.00 Tf 54.00 578.00 Td (extraction of multi-column prose without inter-) Tj ET
+BT /F1 10.00 Tf 54.00 564.00 Td (leaving lines across column gutters.) Tj ET
+BT /F1 10.00 Tf 54.00 540.00 Td (In particular, left-column sentences often wrap) Tj ET
+BT /F1 10.00 Tf 54.00 526.00 Td (directly into the top of the right column on the) Tj ET
+0.50 w 54.00 106.00 m 200.00 106.00 l S
+BT /F1 8.00 Tf 54.00 91.60 Td (* Corresponding author: alice.zhang@zzu.edu.cn) Tj ET
+BT /F1 10.00 Tf 324.00 592.00 Td (same page before continuing across pages.) Tj ET
+BT /F2 12.00 Tf 324.00 558.40 Td (2. Mathematical Formulation) Tj ET
+BT /F2 11.00 Tf 324.00 537.20 Td (2.1 Loss Decomposition) Tj ET
+BT /F1 10.00 Tf 324.00 518.00 Td (We define the reading-order loss over blocks:) Tj ET
+BT /F3 10.50 Tf 324.00 493.60 Td (L_order = alpha * D_col + beta * D_gap   \(1\)) Tj ET
+BT /F1 10.00 Tf 324.00 468.00 Td (Here alpha = 0.75 and beta = 0.25 balance) Tj ET
+BT /F1 10.00 Tf 324.00 454.00 Td (column fidelity against cross-page flow \(2024\).) Tj ET
+BT /F1 10.00 Tf 324.00 430.00 Td (Furthermore, cross-page paragraphs begin here and) Tj ET
+BT /F1 8.00 Tf 54.00 35.60 Td (Copyright 2026 ZZU Demo Press) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612.0 792.0] /Resources 6 0 R /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 1266 >>
+stream
+BT /F1 8.50 Tf 54.00 757.20 Td (Journal of Layout Parsing Benchmarks, Vol. 12 \(2026\)) Tj ET
+BT /F1 8.50 Tf 520.00 757.20 Td (Page 2) Tj ET
+BT /F1 10.00 Tf 54.00 712.00 Td (continue seamlessly onto the top of page two.) Tj ET
+BT /F2 12.00 Tf 54.00 684.40 Td (3. Experimental Protocol) Tj ET
+BT /F1 10.00 Tf 54.00 664.00 Td (Figure 1 illustrates our layout benchmark.) Tj ET
+BT /F1 10.00 Tf 324.00 686.00 Td (Right top block verifies zero column mixing) Tj ET
+BT /F1 10.00 Tf 324.00 672.00 Td (above the spanning figure boundary.) Tj ET
+0.80 w 54.00 647.00 m 558.00 647.00 l S
+0.80 w 54.00 577.00 m 558.00 577.00 l S
+BT /F2 9.50 Tf 54.00 560.40 Td (Figure 1: Spanning workflow diagram comparing raw column interleaving versus XY-cut ordering across pages.) Tj ET
+BT /F2 12.00 Tf 54.00 522.40 Td (4. Conclusion) Tj ET
+BT /F1 10.00 Tf 54.00 502.00 Td (XY-cut preserves exact column boundaries and) Tj ET
+BT /F1 10.00 Tf 54.00 488.00 Td (isolates spanning figures from prose.) Tj ET
+BT /F2 12.00 Tf 324.00 522.40 Td (References) Tj ET
+BT /F1 9.50 Tf 324.00 502.40 Td ([1] Smith et al. Layout Analysis. 2024.) Tj ET
+BT /F1 9.50 Tf 324.00 486.40 Td ([2] Wang et al. Academic PDF Benchmark. 2025.) Tj ET
+BT /F1 8.00 Tf 54.00 35.60 Td (Copyright 2026 ZZU Demo Press) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612.0 792.0] /Resources 6 0 R /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Length 382 >>
+stream
+BT /F1 8.50 Tf 54.00 757.20 Td (Journal of Layout Parsing Benchmarks, Vol. 12 \(2026\)) Tj ET
+BT /F1 8.50 Tf 520.00 757.20 Td (Page 3) Tj ET
+BT /F2 12.00 Tf 54.00 710.40 Td (Appendix A: Additional Notes) Tj ET
+BT /F1 10.00 Tf 54.00 690.00 Td (No external pre-extracted layer is provided at evaluation time.) Tj ET
+BT /F1 8.00 Tf 54.00 35.60 Td (Copyright 2026 ZZU Demo Press) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612.0 792.0] /Resources 6 0 R /Contents 11 0 R >>
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000137 00000 n 
+0000000234 00000 n 
+0000000336 00000 n 
+0000000435 00000 n 
+0000000498 00000 n 
+0000002629 00000 n 
+0000002737 00000 n 
+0000004054 00000 n 
+0000004163 00000 n 
+0000004596 00000 n 
+trailer
+<< /Size 13 /Root 1 0 R >>
+startxref
+4706
+%%EOF

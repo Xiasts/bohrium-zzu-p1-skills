@@ -1,0 +1,88 @@
+{
+  "status": "ok",
+  "source_file": "D:\\code\\codenew\\poer\\submissions\\02-product-arena-01-5a9928c1\\local_eval\\cases\\trans_sim_01\\input\\paper.md",
+  "backend": "plain_text",
+  "anomalies": [],
+  "total_paragraphs": 6,
+  "total_words": 100,
+  "chunks": [
+    {
+      "chunk_id": "C01",
+      "para_ids": [
+        "P001",
+        "P002",
+        "P003",
+        "P004",
+        "P005",
+        "P006"
+      ],
+      "word_count": 100
+    }
+  ],
+  "candidate_terms": [
+    {
+      "term": "We propose a Graph Neural Network",
+      "abbreviation": "GNN",
+      "first_seen": "P002",
+      "occurrences": 3,
+      "kind": "defined_abbreviation"
+    },
+    {
+      "term": "GNN reduces Root Mean Square Error",
+      "abbreviation": "RMSE",
+      "first_seen": "P002",
+      "occurrences": 2,
+      "kind": "defined_abbreviation"
+    }
+  ],
+  "paragraphs": [
+    {
+      "para_id": "P001",
+      "page": null,
+      "bbox": null,
+      "section": "Title: Graph Neural Networks for Catalyst Discovery",
+      "word_count": 8,
+      "text": "# Title: Graph Neural Networks for Catalyst Discovery"
+    },
+    {
+      "para_id": "P002",
+      "page": null,
+      "bbox": null,
+      "section": "Title: Graph Neural Networks for Catalyst Discovery",
+      "word_count": 31,
+      "text": "Abstract: We propose a Graph Neural Network (GNN) framework for predicting adsorption energies. The GNN reduces Root Mean Square Error (RMSE) to 0.14 eV, representing a 28.4% improvement over baseline [1]."
+    },
+    {
+      "para_id": "P003",
+      "page": null,
+      "bbox": null,
+      "section": "1. Introduction",
+      "word_count": 3,
+      "text": "## 1. Introduction"
+    },
+    {
+      "para_id": "P004",
+      "page": null,
+      "bbox": null,
+      "section": "1. Introduction",
+      "word_count": 32,
+      "text": "Traditional DFT pipelines do not scale to 10000 candidate alloys without surrogate screening [2]. As illustrated in Fig. 1, our GNN requires only atomic coordinates and does not rely on hand-crafted descriptors."
+    },
+    {
+      "para_id": "P005",
+      "page": null,
+      "bbox": null,
+      "section": "2. Results",
+      "word_count": 3,
+      "text": "## 2. Results"
+    },
+    {
+      "para_id": "P006",
+      "page": null,
+      "bbox": null,
+      "section": "2. Results",
+      "word_count": 23,
+      "text": "Table 1 shows that RMSE stays below 0.15 eV across all 3 test splits [1]. However, accuracy decreases when coordination numbers are omitted."
+    }
+  ]
+}

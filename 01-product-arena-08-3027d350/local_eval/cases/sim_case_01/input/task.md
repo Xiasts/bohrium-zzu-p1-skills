@@ -1,0 +1,1 @@
+Parse the attached two-column PDF in strict reading order, strip repeated headers/footers, extract title, sections, equation (1), Figure 1 caption, footnote, references, and verify what alpha and beta equal in Eq. (1). Report page and block provenance.

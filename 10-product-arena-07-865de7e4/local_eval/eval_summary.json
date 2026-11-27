@@ -1,0 +1,40 @@
+{
+  "broken_diag": {
+    "errors": 5,
+    "warnings": 1,
+    "codes": [
+      "TABULAR_COL_OVERFLOW",
+      "TABULAR_COL_OVERFLOW",
+      "MISSING_PACKAGE_BOOKTABS",
+      "MISSING_PACKAGE_AMSMATH",
+      "PACKAGE_ORDER_HYPERREF_CLEVEREF",
+      "UNDEFINED_CITE"
+    ]
+  },
+  "fixed_diag": {
+    "errors": 0,
+    "warnings": 0
+  },
+  "compile_probe": "compiled",
+  "compile_engine": "pdflatex",
+  "preview_pngs_count": 1,
+  "compile_warnings_count": 0,
+  "xelatex_probe": "compiled",
+  "baseline_audit": {
+    "valid": false,
+    "error_count": 1,
+    "warning_count": 0,
+    "errors": [
+      "Delivered TeX D:\\code\\codenew\\poer\\submissions\\10-product-arena-07-865de7e4\\local_eval\\cases\\latex_sim_01\\input\\main.tex still has 5 static errors: [{'severity': 'error', 'code': 'TABULAR_COL_OVERFLOW', 'file': 'main.tex', 'line': 13, 'detail': 'Row has 3 columns (& count=2), but spec declares 2.'}, {'severity': 'error', 'code': 'TABULAR_COL_OVERFLOW', 'file': 'main.tex', 'line': 15, 'detail': 'Row has 3 columns (& count=2), but spec declares 2.'}, {'severity': 'error', 'code': 'MISSING_PACKAGE_BOOKTABS', 'file': 'main.tex', 'line': 1, 'detail': 'Uses \\\\toprule/\\\\midrule/\\\\bottomrule without \\\\usepackage{booktabs}.'}, {'severity': 'error', 'code': 'MISSING_PACKAGE_AMSMATH', 'file': 'main.tex', 'line': 1, 'detail': 'Uses align/cases/matrix environment without \\\\usepackage{amsmath} or mathtools.'}, {'severity': 'warning', 'code': 'PACKAGE_ORDER_HYPERREF_CLEVEREF', 'file': 'main.tex', 'line': 1, 'detail': 'cleveref should normally be loaded AFTER hyperref.'}, {'severity': 'error', 'code': 'UNDEFINED_CITE', 'file': 'main.tex', 'line': 9, 'detail': '\\\\cite{missing2025} not found in .bib files.'}]"
+    ],
+    "warnings": []
+  },
+  "with_skill_audit": {
+    "valid": true,
+    "error_count": 0,
+    "warning_count": 0,
+    "errors": [],
+    "warnings": []
+  },
+  "all_checks_passed": true
+}

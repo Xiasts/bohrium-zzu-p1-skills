@@ -1,0 +1,779 @@
+{
+  "pdf_path": "D:\\code\\codenew\\poer\\submissions\\01-product-arena-08-3027d350\\local_eval\\cases\\sim_case_01\\input\\paper_two_col.pdf",
+  "backend": {
+    "backend": "fitz",
+    "metadata": {
+      "format": "PDF 1.4"
+    }
+  },
+  "total_pages": 3,
+  "statistics": {
+    "total_blocks": 25,
+    "body_paragraphs": 10,
+    "sections": 7,
+    "figure_captions": 1,
+    "table_captions": 0,
+    "equations": 1,
+    "footnotes": 1,
+    "references": 2,
+    "headers_footers_stripped": 9,
+    "cross_column_or_page_continuations": 2
+  },
+  "metadata_extracted": {
+    "title": "Layout-Aware Reading Order Reconstruction for Scientific Papers",
+    "authors_affiliations": [
+      "Alice Zhang1, Bob Li2 — 1School of Computer Science, ZZU; 2AI Lab"
+    ],
+    "abstract": "Abstract: Scientific PDFs frequently place multi-column text alongside full-width banners and running headers. Naive text dumpers interleave left and right columns, breaking semantic coherence."
+  },
+  "sections": [
+    {
+      "heading": "1. Introduction",
+      "level": 1,
+      "parent_block_id": null,
+      "page": 1,
+      "bbox": [
+        54.0,
+        166.76,
+        137.34,
+        183.28
+      ],
+      "block_id": "p1_b004"
+    },
+    {
+      "heading": "2. Mathematical Formulation",
+      "level": 1,
+      "parent_block_id": null,
+      "page": 1,
+      "bbox": [
+        324.0,
+        220.76,
+        486.04,
+        237.28
+      ],
+      "block_id": "p1_b007"
+    },
+    {
+      "heading": "2.1 Loss Decomposition",
+      "level": 2,
+      "parent_block_id": "p1_b007",
+      "page": 1,
+      "bbox": [
+        324.0,
+        243.03,
+        450.53,
+        258.18
+      ],
+      "block_id": "p1_b008"
+    },
+    {
+      "heading": "3. Experimental Protocol",
+      "level": 1,
+      "parent_block_id": null,
+      "page": 2,
+      "bbox": [
+        54.0,
+        94.76,
+        194.71,
+        111.28
+      ],
+      "block_id": "p2_b001"
+    },
+    {
+      "heading": "4. Conclusion",
+      "level": 1,
+      "parent_block_id": null,
+      "page": 2,
+      "bbox": [
+        54.0,
+        256.76,
+        132.68,
+        273.28
+      ],
+      "block_id": "p2_b005"
+    },
+    {
+      "heading": "References",
+      "level": 1,
+      "parent_block_id": null,
+      "page": 2,
+      "bbox": [
+        324.0,
+        256.76,
+        388.69,
+        273.28
+      ],
+      "block_id": "p2_b007"
+    },
+    {
+      "heading": "Appendix A: Additional Notes",
+      "level": 1,
+      "parent_block_id": null,
+      "page": 3,
+      "bbox": [
+        54.0,
+        68.76,
+        223.34,
+        85.28
+      ],
+      "block_id": "p3_b000"
+    }
+  ],
+  "blocks": [
+    {
+      "block_id": "p1_b000",
+      "reading_order": 1,
+      "page": 1,
+      "column": 0,
+      "bbox": [
+        54.0,
+        43.53,
+        235.07,
+        55.89
+      ],
+      "type": "body_paragraph",
+      "section": "Front Matter",
+      "text": "Preprint: Submitted to ZZU Arena Track 2026",
+      "line_count": 1,
+      "avg_font_size": 9.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p1_b001",
+      "reading_order": 2,
+      "page": 1,
+      "column": 0,
+      "bbox": [
+        54.0,
+        61.68,
+        556.34,
+        83.71
+      ],
+      "type": "title",
+      "section": "Front Matter",
+      "text": "Layout-Aware Reading Order Reconstruction for Scientific Papers",
+      "line_count": 1,
+      "avg_font_size": 16.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p1_b002",
+      "reading_order": 3,
+      "page": 1,
+      "column": 0,
+      "bbox": [
+        54.0,
+        91.25,
+        364.7,
+        104.99
+      ],
+      "type": "authors_affiliations",
+      "section": "Front Matter",
+      "text": "Alice Zhang1, Bob Li2 — 1School of Computer Science, ZZU; 2AI Lab",
+      "line_count": 1,
+      "avg_font_size": 10.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p1_b003",
+      "reading_order": 4,
+      "page": 1,
+      "column": 0,
+      "bbox": [
+        54.0,
+        117.25,
+        500.86,
+        144.99
+      ],
+      "type": "abstract",
+      "section": "Abstract",
+      "text": "Abstract: Scientific PDFs frequently place multi-column text alongside full-width banners and running headers. Naive text dumpers interleave left and right columns, breaking semantic coherence.",
+      "line_count": 2,
+      "avg_font_size": 10.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p1_b004",
+      "reading_order": 5,
+      "page": 1,
+      "column": 1,
+      "bbox": [
+        54.0,
+        166.76,
+        137.34,
+        183.28
+      ],
+      "type": "section_heading",
+      "section": "1. Introduction",
+      "text": "1. Introduction",
+      "line_count": 1,
+      "avg_font_size": 12.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p1_b005",
+      "reading_order": 6,
+      "page": 1,
+      "column": 1,
+      "bbox": [
+        54.0,
+        189.25,
+        258.53,
+        268.99
+      ],
+      "type": "body_paragraph",
+      "section": "1. Introduction",
+      "text": "Modern literature pipelines require accurate extraction of multi-column prose without interleaving lines across column gutters. In particular, left-column sentences often wrap directly into the top of the right column on the",
+      "line_count": 5,
+      "avg_font_size": 10.0,
+      "hyphenation_repaired": true,
+      "garbled_ratio": 0.0,
+      "continues_to": "p1_b006"
+    },
+    {
+      "block_id": "p1_b006",
+      "reading_order": 7,
+      "page": 1,
+      "column": 2,
+      "bbox": [
+        324.0,
+        189.25,
+        517.99,
+        202.99
+      ],
+      "type": "body_paragraph",
+      "section": "1. Introduction",
+      "text": "same page before continuing across pages.",
+      "line_count": 1,
+      "avg_font_size": 10.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0,
+      "continued_from": "p1_b005"
+    },
+    {
+      "block_id": "p1_b007",
+      "reading_order": 8,
+      "page": 1,
+      "column": 2,
+      "bbox": [
+        324.0,
+        220.76,
+        486.04,
+        237.28
+      ],
+      "type": "section_heading",
+      "section": "2. Mathematical Formulation",
+      "text": "2. Mathematical Formulation",
+      "line_count": 1,
+      "avg_font_size": 12.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p1_b008",
+      "reading_order": 9,
+      "page": 1,
+      "column": 2,
+      "bbox": [
+        324.0,
+        243.03,
+        450.53,
+        258.18
+      ],
+      "type": "section_heading",
+      "section": "2.1 Loss Decomposition",
+      "text": "2.1 Loss Decomposition",
+      "line_count": 1,
+      "avg_font_size": 11.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p1_b009",
+      "reading_order": 10,
+      "page": 1,
+      "column": 2,
+      "bbox": [
+        324.0,
+        263.25,
+        525.19,
+        276.99
+      ],
+      "type": "body_paragraph",
+      "section": "2.1 Loss Decomposition",
+      "text": "We define the reading-order loss over blocks:",
+      "line_count": 1,
+      "avg_font_size": 10.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p1_b010",
+      "reading_order": 11,
+      "page": 1,
+      "column": 2,
+      "bbox": [
+        324.0,
+        287.34,
+        515.17,
+        301.35
+      ],
+      "type": "equation",
+      "section": "2.1 Loss Decomposition",
+      "text": "L_order = alpha * D_col + beta * D_gap (1)",
+      "line_count": 1,
+      "avg_font_size": 10.5,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p1_b011",
+      "reading_order": 12,
+      "page": 1,
+      "column": 2,
+      "bbox": [
+        324.0,
+        313.25,
+        556.88,
+        364.99
+      ],
+      "type": "body_paragraph",
+      "section": "2.1 Loss Decomposition",
+      "text": "Here alpha = 0.75 and beta = 0.25 balance column fidelity against cross-page flow (2024). Furthermore, cross-page paragraphs begin here and",
+      "line_count": 3,
+      "avg_font_size": 10.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0,
+      "continues_to": "p2_b000"
+    },
+    {
+      "block_id": "p1_b012",
+      "reading_order": 13,
+      "page": 1,
+      "column": 0,
+      "bbox": [
+        54.0,
+        691.8,
+        228.42,
+        702.79
+      ],
+      "type": "footnote",
+      "section": "2.1 Loss Decomposition",
+      "text": "* Corresponding author: alice.zhang@zzu.edu.cn",
+      "line_count": 1,
+      "avg_font_size": 8.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p2_b000",
+      "reading_order": 14,
+      "page": 2,
+      "column": 1,
+      "bbox": [
+        54.0,
+        69.25,
+        256.89,
+        82.99
+      ],
+      "type": "body_paragraph",
+      "section": "2.1 Loss Decomposition",
+      "text": "continue seamlessly onto the top of page two.",
+      "line_count": 1,
+      "avg_font_size": 10.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0,
+      "continued_from": "p1_b011"
+    },
+    {
+      "block_id": "p2_b001",
+      "reading_order": 15,
+      "page": 2,
+      "column": 1,
+      "bbox": [
+        54.0,
+        94.76,
+        194.71,
+        111.28
+      ],
+      "type": "section_heading",
+      "section": "3. Experimental Protocol",
+      "text": "3. Experimental Protocol",
+      "line_count": 1,
+      "avg_font_size": 12.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p2_b002",
+      "reading_order": 16,
+      "page": 2,
+      "column": 1,
+      "bbox": [
+        54.0,
+        117.25,
+        237.4,
+        130.99
+      ],
+      "type": "body_paragraph",
+      "section": "3. Experimental Protocol",
+      "text": "Figure 1 illustrates our layout benchmark.",
+      "line_count": 1,
+      "avg_font_size": 10.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p2_b003",
+      "reading_order": 17,
+      "page": 2,
+      "column": 2,
+      "bbox": [
+        324.0,
+        95.25,
+        513.5,
+        122.99
+      ],
+      "type": "body_paragraph",
+      "section": "3. Experimental Protocol",
+      "text": "Right top block verifies zero column mixing above the spanning figure boundary.",
+      "line_count": 2,
+      "avg_font_size": 10.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p2_b004",
+      "reading_order": 18,
+      "page": 2,
+      "column": 0,
+      "bbox": [
+        54.0,
+        221.43,
+        559.23,
+        234.52
+      ],
+      "type": "figure_caption",
+      "section": "3. Experimental Protocol",
+      "text": "Figure 1: Spanning workflow diagram comparing raw column interleaving versus XY-cut ordering across pages.",
+      "line_count": 1,
+      "avg_font_size": 9.5,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p2_b005",
+      "reading_order": 19,
+      "page": 2,
+      "column": 1,
+      "bbox": [
+        54.0,
+        256.76,
+        132.68,
+        273.28
+      ],
+      "type": "section_heading",
+      "section": "4. Conclusion",
+      "text": "4. Conclusion",
+      "line_count": 1,
+      "avg_font_size": 12.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p2_b006",
+      "reading_order": 20,
+      "page": 2,
+      "column": 1,
+      "bbox": [
+        54.0,
+        279.25,
+        264.09,
+        306.99
+      ],
+      "type": "body_paragraph",
+      "section": "4. Conclusion",
+      "text": "XY-cut preserves exact column boundaries and isolates spanning figures from prose.",
+      "line_count": 2,
+      "avg_font_size": 10.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p2_b007",
+      "reading_order": 21,
+      "page": 2,
+      "column": 2,
+      "bbox": [
+        324.0,
+        256.76,
+        388.69,
+        273.28
+      ],
+      "type": "section_heading",
+      "section": "References",
+      "text": "References",
+      "line_count": 1,
+      "avg_font_size": 12.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p2_b008",
+      "reading_order": 22,
+      "page": 2,
+      "column": 2,
+      "bbox": [
+        324.0,
+        279.39,
+        482.94,
+        292.44
+      ],
+      "type": "reference_entry",
+      "section": "References",
+      "text": "[1] Smith et al. Layout Analysis. 2024.",
+      "line_count": 1,
+      "avg_font_size": 9.5,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p2_b009",
+      "reading_order": 23,
+      "page": 2,
+      "column": 2,
+      "bbox": [
+        324.0,
+        295.39,
+        530.98,
+        308.44
+      ],
+      "type": "reference_entry",
+      "section": "References",
+      "text": "[2] Wang et al. Academic PDF Benchmark. 2025.",
+      "line_count": 1,
+      "avg_font_size": 9.5,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p3_b000",
+      "reading_order": 24,
+      "page": 3,
+      "column": 0,
+      "bbox": [
+        54.0,
+        68.76,
+        223.34,
+        85.28
+      ],
+      "type": "section_heading",
+      "section": "Appendix A: Additional Notes",
+      "text": "Appendix A: Additional Notes",
+      "line_count": 1,
+      "avg_font_size": 12.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p3_b001",
+      "reading_order": 25,
+      "page": 3,
+      "column": 0,
+      "bbox": [
+        54.0,
+        91.25,
+        326.33,
+        104.99
+      ],
+      "type": "body_paragraph",
+      "section": "Appendix A: Additional Notes",
+      "text": "No external pre-extracted layer is provided at evaluation time.",
+      "line_count": 1,
+      "avg_font_size": 10.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    }
+  ],
+  "figure_captions": [
+    {
+      "block_id": "p2_b004",
+      "page": 2,
+      "bbox": [
+        54.0,
+        221.43,
+        559.23,
+        234.52
+      ],
+      "caption": "Figure 1: Spanning workflow diagram comparing raw column interleaving versus XY-cut ordering across pages."
+    }
+  ],
+  "table_captions": [],
+  "equations": [
+    {
+      "block_id": "p1_b010",
+      "page": 1,
+      "bbox": [
+        324.0,
+        287.34,
+        515.17,
+        301.35
+      ],
+      "equation_number": "1",
+      "text": "L_order = alpha * D_col + beta * D_gap (1)"
+    }
+  ],
+  "footnotes": [
+    {
+      "block_id": "p1_b012",
+      "page": 1,
+      "bbox": [
+        54.0,
+        691.8,
+        228.42,
+        702.79
+      ],
+      "text": "* Corresponding author: alice.zhang@zzu.edu.cn"
+    }
+  ],
+  "references": [
+    {
+      "block_id": "p2_b008",
+      "page": 2,
+      "bbox": [
+        324.0,
+        279.39,
+        482.94,
+        292.44
+      ],
+      "text": "[1] Smith et al. Layout Analysis. 2024."
+    },
+    {
+      "block_id": "p2_b009",
+      "page": 2,
+      "bbox": [
+        324.0,
+        295.39,
+        530.98,
+        308.44
+      ],
+      "text": "[2] Wang et al. Academic PDF Benchmark. 2025."
+    }
+  ],
+  "headers_footers": [
+    {
+      "page": 1,
+      "kind": "header",
+      "bbox": [
+        54.0,
+        25.66,
+        258.09,
+        37.34
+      ],
+      "text": "Journal of Layout Parsing Benchmarks, Vol. 12 (2026)"
+    },
+    {
+      "page": 1,
+      "kind": "header",
+      "bbox": [
+        520.0,
+        25.66,
+        546.94,
+        37.34
+      ],
+      "text": "Page 1"
+    },
+    {
+      "page": 1,
+      "kind": "footer",
+      "bbox": [
+        54.0,
+        747.8,
+        172.26,
+        758.79
+      ],
+      "text": "Copyright 2026 ZZU Demo Press"
+    },
+    {
+      "page": 2,
+      "kind": "header",
+      "bbox": [
+        54.0,
+        25.66,
+        258.09,
+        37.34
+      ],
+      "text": "Journal of Layout Parsing Benchmarks, Vol. 12 (2026)"
+    },
+    {
+      "page": 2,
+      "kind": "header",
+      "bbox": [
+        520.0,
+        25.66,
+        546.94,
+        37.34
+      ],
+      "text": "Page 2"
+    },
+    {
+      "page": 2,
+      "kind": "footer",
+      "bbox": [
+        54.0,
+        747.8,
+        172.26,
+        758.79
+      ],
+      "text": "Copyright 2026 ZZU Demo Press"
+    },
+    {
+      "page": 3,
+      "kind": "header",
+      "bbox": [
+        54.0,
+        25.66,
+        258.09,
+        37.34
+      ],
+      "text": "Journal of Layout Parsing Benchmarks, Vol. 12 (2026)"
+    },
+    {
+      "page": 3,
+      "kind": "header",
+      "bbox": [
+        520.0,
+        25.66,
+        546.94,
+        37.34
+      ],
+      "text": "Page 3"
+    },
+    {
+      "page": 3,
+      "kind": "footer",
+      "bbox": [
+        54.0,
+        747.8,
+        172.26,
+        758.79
+      ],
+      "text": "Copyright 2026 ZZU Demo Press"
+    }
+  ],
+  "continuations": [
+    {
+      "from": "p1_b005",
+      "to": "p1_b006"
+    },
+    {
+      "from": "p1_b011",
+      "to": "p2_b000"
+    }
+  ]
+}

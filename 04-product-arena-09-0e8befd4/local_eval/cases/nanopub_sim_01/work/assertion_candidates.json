@@ -1,0 +1,57 @@
+{
+  "status": "ok",
+  "source_file": "D:\\code\\codenew\\poer\\submissions\\04-product-arena-09-0e8befd4\\local_eval\\cases\\nanopub_sim_01\\input\\paper.md",
+  "total_paragraphs": 3,
+  "candidate_count": 2,
+  "paragraphs": [
+    {
+      "para_id": "P001",
+      "page": null,
+      "section": "Catalyst-X Performance Study",
+      "text": "# Catalyst-X Performance Study"
+    },
+    {
+      "para_id": "P002",
+      "page": null,
+      "section": "3. Results",
+      "text": "## 3. Results"
+    },
+    {
+      "para_id": "P003",
+      "page": null,
+      "section": "3. Results",
+      "text": "At 450 K under N2 flow, Catalyst-X reduces activation energy by 0.25 eV and improves selectivity to 94.2% [1]. Previous work reported 81.0% selectivity using Catalyst-Y [2]."
+    }
+  ],
+  "candidates": [
+    {
+      "candidate_id": "P003_S1",
+      "para_id": "P003",
+      "page": null,
+      "section": "3. Results",
+      "sentence": "At 450 K under N2 flow, Catalyst-X reduces activation energy by 0.25 eV and improves selectivity to 94.2% [1].",
+      "suggested_relations": [
+        "improves",
+        "decreases"
+      ],
+      "detected_conditions": [
+        "At 450 K under N2 flow"
+      ],
+      "evidence_type_hint": "cited_or_tentative"
+    },
+    {
+      "candidate_id": "P003_S2",
+      "para_id": "P003",
+      "page": null,
+      "section": "3. Results",
+      "sentence": "Previous work reported 81.0% selectivity using Catalyst-Y [2].",
+      "suggested_relations": [
+        "reports_value"
+      ],
+      "detected_conditions": [
+        "using Catalyst-Y [2]"
+      ],
+      "evidence_type_hint": "cited_or_tentative"
+    }
+  ]
+}

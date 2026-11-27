@@ -1,0 +1,110 @@
+{
+  "pdf_path": "D:\\code\\codenew\\poer\\submissions\\01-product-arena-08-3027d350\\local_eval\\cases\\sim_case_03\\input\\paper_degraded.pdf",
+  "backend": {
+    "backend": "fitz",
+    "metadata": {
+      "format": "PDF 1.4"
+    }
+  },
+  "total_pages": 3,
+  "statistics": {
+    "total_blocks": 3,
+    "body_paragraphs": 0,
+    "sections": 1,
+    "figure_captions": 0,
+    "table_captions": 0,
+    "equations": 0,
+    "footnotes": 0,
+    "references": 0,
+    "headers_footers_stripped": 0,
+    "cross_column_or_page_continuations": 0
+  },
+  "metadata_extracted": {
+    "title": "1. Degraded Document Test",
+    "authors_affiliations": [
+      "Sample yield was measured as 84.5% under standard conditions. Corrupted formula glyphs: (cid:12)(cid:13)(cid:14)(cid:15) = (cid:22) + 0.5"
+    ],
+    "abstract": null
+  },
+  "sections": [
+    {
+      "heading": "Rotated Appendix Page (90 deg)",
+      "level": 1,
+      "parent_block_id": null,
+      "page": 3,
+      "bbox": [
+        709.82,
+        54.0,
+        724.97,
+        222.7
+      ],
+      "block_id": "p3_b000"
+    }
+  ],
+  "blocks": [
+    {
+      "block_id": "p1_b000",
+      "reading_order": 1,
+      "page": 1,
+      "column": 0,
+      "bbox": [
+        54.0,
+        66.49,
+        225.92,
+        84.39
+      ],
+      "type": "title",
+      "section": "Front Matter",
+      "text": "1. Degraded Document Test",
+      "line_count": 1,
+      "avg_font_size": 13.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p1_b001",
+      "reading_order": 2,
+      "page": 1,
+      "column": 0,
+      "bbox": [
+        54.0,
+        93.25,
+        375.22,
+        124.99
+      ],
+      "type": "authors_affiliations",
+      "section": "Front Matter",
+      "text": "Sample yield was measured as 84.5% under standard conditions. Corrupted formula glyphs: (cid:12)(cid:13)(cid:14)(cid:15) = (cid:22) + 0.5",
+      "line_count": 2,
+      "avg_font_size": 10.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.1825
+    },
+    {
+      "block_id": "p3_b000",
+      "reading_order": 3,
+      "page": 3,
+      "column": 0,
+      "bbox": [
+        709.82,
+        54.0,
+        724.97,
+        222.7
+      ],
+      "type": "section_heading",
+      "section": "Rotated Appendix Page (90 deg)",
+      "text": "Rotated Appendix Page (90 deg)",
+      "line_count": 1,
+      "avg_font_size": 11.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    }
+  ],
+  "figure_captions": [],
+  "table_captions": [],
+  "equations": [],
+  "footnotes": [],
+  "references": [],
+  "headers_footers": [],
+  "continuations": []
+}

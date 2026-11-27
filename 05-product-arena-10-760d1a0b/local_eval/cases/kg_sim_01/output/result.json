@@ -1,0 +1,253 @@
+{
+  "case_id": "kg-sim-01",
+  "status": "success",
+  "knowledge_graph": {
+    "nodes": [
+      {
+        "node_id": "N_GNN_CONCEPT",
+        "label": "Graph Neural Network (GNN)",
+        "entity_type": "MethodFamily",
+        "aliases": [
+          "GNN"
+        ],
+        "evidence": [
+          {
+            "source_id": "primary",
+            "paragraph_id": "jats-p1-sec2-1",
+            "quote": "Graph Neural Network (GNN) potential"
+          },
+          {
+            "source_id": "secondary",
+            "paragraph_id": "jats-p2-sec2-1",
+            "quote": "Graph Neural Network surrogate"
+          }
+        ]
+      },
+      {
+        "node_id": "N_P1_GNN_POT",
+        "label": "Paper 1 GNN Potential (Si, 300 K)",
+        "entity_type": "ModelInstance",
+        "evidence": [
+          {
+            "source_id": "primary",
+            "paragraph_id": "jats-p1-sec2-1",
+            "quote": "We train a Graph Neural Network (GNN) potential on amorphous silicon at 300 K."
+          }
+        ]
+      },
+      {
+        "node_id": "N_P1_SI",
+        "label": "Amorphous silicon (Si-test)",
+        "entity_type": "Material",
+        "evidence": [
+          {
+            "source_id": "primary",
+            "paragraph_id": "jats-p1-sec3-1",
+            "quote": "1.8 meV/atom energy RMSE on the Si-test dataset."
+          }
+        ]
+      },
+      {
+        "node_id": "N_P2_CUZN",
+        "label": "Sample Cu-Zn-01 (550 K)",
+        "entity_type": "Material",
+        "evidence": [
+          {
+            "source_id": "secondary",
+            "paragraph_id": "jats-p2-sec3-1",
+            "quote": "Sample Cu-Zn-01 exhibits 88% Faradaic efficiency"
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "edge_id": "E1",
+        "source": "N_P1_GNN_POT",
+        "relation": "evaluated_on",
+        "target": "N_P1_SI",
+        "conditions": "300 K; metric=1.8 meV/atom RMSE",
+        "evidence": [
+          {
+            "source_id": "primary",
+            "paragraph_id": "jats-p1-sec3-1",
+            "quote": "The GNN potential achieves 1.8 meV/atom energy RMSE on the Si-test dataset."
+          }
+        ]
+      },
+      {
+        "edge_id": "E2",
+        "source": "N_GNN_CONCEPT",
+        "relation": "screens",
+        "target": "N_P2_CUZN",
+        "conditions": "550 K; Faradaic efficiency=88%",
+        "evidence": [
+          {
+            "source_id": "secondary",
+            "paragraph_id": "jats-p2-sec3-1",
+            "quote": "Sample Cu-Zn-01 exhibits 88% Faradaic efficiency using the GNN surrogate."
+          }
+        ]
+      }
+    ]
+  },
+  "merge_decisions": [
+    {
+      "merged_node": "N_GNN_CONCEPT",
+      "rationale": "Shared conceptual method family label; model instances kept distinct."
+    }
+  ],
+  "non_merge_conflicts": [
+    {
+      "entities": [
+        "N_P1_GNN_POT (300 K Si)",
+        "Paper 2 GNN surrogate (550 K Cu-Zn)"
+      ],
+      "reason": "Shared GNN terminology does not imply identical model weights, training data, or operating temperature."
+    }
+  ],
+  "executed_queries": [
+    {
+      "query_id": "Q1",
+      "question": "Which papers use Graph Neural Network methods?",
+      "type": "cross_paper_contrast",
+      "answer_status": "cross_paper_evidence",
+      "sources_covered": [
+        "primary",
+        "secondary"
+      ],
+      "matched_nodes": [
+        {
+          "node_id": "N_GNN_CONCEPT",
+          "label": "Graph Neural Network (GNN)",
+          "entity_type": "MethodFamily",
+          "aliases": [
+            "GNN"
+          ],
+          "evidence": [
+            {
+              "source_id": "primary",
+              "paragraph_id": "jats-p1-sec2-1",
+              "quote": "Graph Neural Network (GNN) potential"
+            },
+            {
+              "source_id": "secondary",
+              "paragraph_id": "jats-p2-sec2-1",
+              "quote": "Graph Neural Network surrogate"
+            }
+          ]
+        },
+        {
+          "node_id": "N_P1_GNN_POT",
+          "label": "Paper 1 GNN Potential (Si, 300 K)",
+          "entity_type": "ModelInstance",
+          "evidence": [
+            {
+              "source_id": "primary",
+              "paragraph_id": "jats-p1-sec2-1",
+              "quote": "We train a Graph Neural Network (GNN) potential on amorphous silicon at 300 K."
+            }
+          ]
+        }
+      ],
+      "matched_edges": [
+        {
+          "edge_id": "E1",
+          "source": "N_P1_GNN_POT",
+          "relation": "evaluated_on",
+          "target": "N_P1_SI",
+          "conditions": "300 K; metric=1.8 meV/atom RMSE",
+          "evidence": [
+            {
+              "source_id": "primary",
+              "paragraph_id": "jats-p1-sec3-1",
+              "quote": "The GNN potential achieves 1.8 meV/atom energy RMSE on the Si-test dataset."
+            }
+          ]
+        },
+        {
+          "edge_id": "E2",
+          "source": "N_GNN_CONCEPT",
+          "relation": "screens",
+          "target": "N_P2_CUZN",
+          "conditions": "550 K; Faradaic efficiency=88%",
+          "evidence": [
+            {
+              "source_id": "secondary",
+              "paragraph_id": "jats-p2-sec3-1",
+              "quote": "Sample Cu-Zn-01 exhibits 88% Faradaic efficiency using the GNN surrogate."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "query_id": "Q2",
+      "question": "What model and metric are associated with amorphous silicon?",
+      "type": "entity_neighborhood",
+      "answer_status": "found",
+      "matched_nodes": [
+        {
+          "node_id": "N_P1_GNN_POT",
+          "label": "Paper 1 GNN Potential (Si, 300 K)",
+          "entity_type": "ModelInstance",
+          "evidence": [
+            {
+              "source_id": "primary",
+              "paragraph_id": "jats-p1-sec2-1",
+              "quote": "We train a Graph Neural Network (GNN) potential on amorphous silicon at 300 K."
+            }
+          ]
+        },
+        {
+          "node_id": "N_P1_SI",
+          "label": "Amorphous silicon (Si-test)",
+          "entity_type": "Material",
+          "evidence": [
+            {
+              "source_id": "primary",
+              "paragraph_id": "jats-p1-sec3-1",
+              "quote": "1.8 meV/atom energy RMSE on the Si-test dataset."
+            }
+          ]
+        }
+      ],
+      "matched_edges": [
+        {
+          "edge_id": "E1",
+          "source": "N_P1_GNN_POT",
+          "relation": "evaluated_on",
+          "target": "N_P1_SI",
+          "conditions": "300 K; metric=1.8 meV/atom RMSE",
+          "evidence": [
+            {
+              "source_id": "primary",
+              "paragraph_id": "jats-p1-sec3-1",
+              "quote": "The GNN potential achieves 1.8 meV/atom energy RMSE on the Si-test dataset."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "query_id": "Q3",
+      "question": "Was Paper 1's GNN potential tested on Cu-Zn-01?",
+      "type": "entity_pair_check",
+      "answer_status": "not_established_in_graph",
+      "matched_nodes": [],
+      "matched_edges": [],
+      "note": "No direct evidence-backed edge connects these objects in the corpus."
+    }
+  ],
+  "uncertainty": [
+    {
+      "item": "Training split size of Si-test and Cu-Zn-01 sample mass",
+      "reason": "Not reported in input paragraphs."
+    }
+  ],
+  "change_log": [
+    "Indexed primary and secondary materials cleanly via kg_engine.py.",
+    "Executed 3 queries and exported GraphML.",
+    "Verified via verify_kg.py (0 errors, 0 warnings)."
+  ]
+}

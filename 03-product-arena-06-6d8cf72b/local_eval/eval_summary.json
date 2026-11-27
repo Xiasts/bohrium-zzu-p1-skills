@@ -1,0 +1,45 @@
+{
+  "skeleton_sections": [
+    "Front Matter",
+    "1. Introduction",
+    "2. Methods",
+    "3. Results",
+    "4. Limitations"
+  ],
+  "limitation_cues": [
+    "P010"
+  ],
+  "quantitative_cues": [
+    "P006",
+    "P008"
+  ],
+  "baseline_audit": {
+    "valid": false,
+    "error_count": 2,
+    "warning_count": 4,
+    "anchors_checked": 0,
+    "errors": [
+      "Section notes omit non-empty source sections: ['2. Methods', '3. Results', '4. Limitations']",
+      "Notes/knowledge items lack source anchors: ['$.section_notes[0]', '$.knowledge_items[0]']"
+    ],
+    "warnings": [
+      "paper_card missing recommended slot: 'data'",
+      "paper_card missing recommended slot: 'methods_and_conditions'",
+      "paper_card missing recommended slot: 'limitations'",
+      "No para_id anchors verified in result."
+    ]
+  },
+  "with_skill_audit": {
+    "valid": true,
+    "error_count": 0,
+    "warning_count": 0,
+    "anchors_checked": 10,
+    "errors": [],
+    "warnings": []
+  },
+  "adversarial": {
+    "missing_file": "missing_file",
+    "bad_errors": 8
+  },
+  "all_checks_passed": true
+}

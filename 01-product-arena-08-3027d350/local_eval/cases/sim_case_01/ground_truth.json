@@ -1,0 +1,27 @@
+{
+  "ordered_markers": [
+    "Layout-Aware Reading Order Reconstruction for Scientific Papers",
+    "1. Introduction",
+    "interleaving",
+    "In particular, left-column sentences often wrap",
+    "same page before continuing across pages.",
+    "2. Mathematical Formulation",
+    "2.1 Loss Decomposition",
+    "L_order = alpha * D_col + beta * D_gap",
+    "Furthermore, cross-page paragraphs begin here and",
+    "continue seamlessly onto the top of page two.",
+    "3. Experimental Protocol",
+    "Figure 1 illustrates our layout benchmark.",
+    "Right top block verifies zero column mixing",
+    "Figure 1: Spanning workflow diagram",
+    "4. Conclusion",
+    "References",
+    "[1] Smith et al.",
+    "Appendix A: Additional Notes"
+  ],
+  "stripped_headers_footers": [
+    "Journal of Layout Parsing Benchmarks, Vol. 12 (2026)",
+    "Copyright 2026 ZZU Demo Press"
+  ],
+  "equation_1": "alpha = 0.75, beta = 0.25"
+}

@@ -1,0 +1,49 @@
+{
+  "case_id": "latex-sim-01",
+  "status": "success",
+  "fixed_tex_path": "D:\\code\\codenew\\poer\\submissions\\10-product-arena-07-865de7e4\\local_eval\\cases\\latex_sim_01\\output\\main.tex",
+  "diff_summary": [
+    {
+      "line": 2,
+      "fix": "Added \\usepackage{booktabs} and moved hyperref before cleveref."
+    },
+    {
+      "line": 10,
+      "fix": "Removed dangling \\cite{missing2025} after verifying refs.bib."
+    },
+    {
+      "line": 12,
+      "fix": "Expanded tabular column spec from {ll} to {lll} to match 3-column rows."
+    }
+  ],
+  "build_provenance": {
+    "status": "compiled",
+    "engine_used": "pdflatex",
+    "commands_run": [
+      "pdflatex -interaction=nonstopmode -output-directory=D:\\code\\codenew\\poer\\submissions\\10-product-arena-07-865de7e4\\local_eval\\cases\\latex_sim_01\\output\\build main.tex",
+      "bibtex main (cwd=D:\\code\\codenew\\poer\\submissions\\10-product-arena-07-865de7e4\\local_eval\\cases\\latex_sim_01\\output\\build)",
+      "pdflatex -interaction=nonstopmode -output-directory=D:\\code\\codenew\\poer\\submissions\\10-product-arena-07-865de7e4\\local_eval\\cases\\latex_sim_01\\output\\build main.tex",
+      "pdflatex -interaction=nonstopmode -output-directory=D:\\code\\codenew\\poer\\submissions\\10-product-arena-07-865de7e4\\local_eval\\cases\\latex_sim_01\\output\\build main.tex"
+    ],
+    "pdf_path": "D:\\code\\codenew\\poer\\submissions\\10-product-arena-07-865de7e4\\local_eval\\cases\\latex_sim_01\\output\\build\\main.pdf",
+    "preview_pngs": [
+      "D:\\code\\codenew\\poer\\submissions\\10-product-arena-07-865de7e4\\local_eval\\cases\\latex_sim_01\\output\\build\\preview_page-1.png"
+    ],
+    "bibtex_summary": {
+      "returncode": 0,
+      "issues": [
+        "Warning--empty journal in smith2024"
+      ]
+    },
+    "log_summary": {
+      "errors": [],
+      "warnings": [],
+      "overfull_hbox": []
+    }
+  },
+  "uncertainty": [],
+  "change_log": [
+    "Diagnosed broken TeX project via latex_doctor.py",
+    "Fixed all static errors & verified clean delivery."
+  ]
+}

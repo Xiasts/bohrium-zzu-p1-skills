@@ -1,0 +1,33 @@
+{
+  "case_id": "kg-sim-01",
+  "status": "success",
+  "knowledge_graph": {
+    "nodes": [
+      {
+        "node_id": "N1",
+        "label": "GNN",
+        "evidence": [
+          {
+            "source_id": "secondary",
+            "paragraph_id": "jats-p2-sec2-1",
+            "doi": "10.1000/paper1.demo",
+            "pdf_page": 1,
+            "quote": "Graph Neural Network surrogate"
+          }
+        ]
+      }
+    ],
+    "edges": []
+  },
+  "merge_decisions": [],
+  "executed_queries": [
+    {
+      "query_id": "Q1",
+      "answer_status": "found"
+    }
+  ],
+  "uncertainty": [],
+  "change_log": [
+    "Baseline simulation"
+  ]
+}

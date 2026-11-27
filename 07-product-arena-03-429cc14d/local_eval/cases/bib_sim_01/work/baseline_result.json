@@ -1,0 +1,26 @@
+{
+  "case_id": "bib-sim-01",
+  "status": "success",
+  "synced_manuscript": "Early OCR failed [3]. Modern parsers [1, 2] fix it, see [9].",
+  "references": [
+    {
+      "number": 1,
+      "formatted": "[1] Smith..."
+    },
+    {
+      "number": 2,
+      "formatted": "[2] Smith preprint..."
+    },
+    {
+      "number": 3,
+      "formatted": "[3] Lee..."
+    }
+  ],
+  "merge_decisions": [],
+  "non_merge_conflicts": [],
+  "claim_source_links": [],
+  "uncertainty": [],
+  "change_log": [
+    "Baseline simulation"
+  ]
+}

@@ -1,0 +1,1 @@
+These results suggests that our graph net may reduce MAE by 14.5% under low-temperature settings [1]. In Fig. 2, we observes a lot of noise when batch size equals 8.

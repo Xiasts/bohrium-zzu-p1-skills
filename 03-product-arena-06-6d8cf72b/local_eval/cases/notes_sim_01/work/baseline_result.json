@@ -1,0 +1,25 @@
+{
+  "case_id": "notes-sim-01",
+  "status": "success",
+  "paper_card": {
+    "research_question": "molecular attention",
+    "key_findings": "MAE 0.012 eV"
+  },
+  "section_notes": [
+    {
+      "section": "1. Introduction",
+      "summary": "Introduces memory issue."
+    }
+  ],
+  "knowledge_items": [
+    {
+      "item_id": "K1",
+      "concept": "SparseMol",
+      "claim": "achieves low MAE"
+    }
+  ],
+  "uncertainty": [],
+  "change_log": [
+    "Simulated generic baseline summary"
+  ]
+}

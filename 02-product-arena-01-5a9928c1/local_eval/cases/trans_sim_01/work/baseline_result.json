@@ -1,0 +1,79 @@
+{
+  "case_id": "trans-sim-01",
+  "status": "success",
+  "glossary": [
+    {
+      "term_en": "Graph Neural Network",
+      "term_zh": "图神经网络",
+      "aliases": [
+        "GNN"
+      ],
+      "first_seen": "P002",
+      "source": "auto_extracted"
+    },
+    {
+      "term_en": "GNN",
+      "term_zh": "图神经网络",
+      "aliases": [
+        "GNN"
+      ],
+      "first_seen": "P002",
+      "source": "auto_extracted"
+    },
+    {
+      "term_en": "Root Mean Square Error",
+      "term_zh": "均方根误差",
+      "aliases": [
+        "RMSE"
+      ],
+      "first_seen": "P002",
+      "source": "auto_extracted"
+    },
+    {
+      "term_en": "RMSE",
+      "term_zh": "均方根误差",
+      "aliases": [
+        "RMSE"
+      ],
+      "first_seen": "P002",
+      "source": "auto_extracted"
+    }
+  ],
+  "bilingual_paragraphs": [
+    {
+      "para_id": "P001",
+      "original": "# Title: Graph Neural Networks for Catalyst Discovery",
+      "translation": "# 标题：用于催化剂发现的图神经网络"
+    },
+    {
+      "para_id": "P002",
+      "original": "Abstract: We propose a Graph Neural Network (GNN) framework for predicting adsorption energies. The GNN reduces Root Mean Square Error (RMSE) to 0.14 eV, representing a 28.4% improvement over baseline [1].",
+      "translation": "摘要：我们提出一种用于预测吸附能的图神经网络框架，将均方根误差降至 0.14 eV，较基线提升 28.4% [1]。"
+    },
+    {
+      "para_id": "P003",
+      "original": "## 1. Introduction",
+      "translation": "## 1. 引言"
+    },
+    {
+      "para_id": "P004",
+      "original": "Traditional DFT pipelines do not scale to 10000 candidate alloys without surrogate screening [2]. As illustrated in Fig. 1, our GNN requires only atomic coordinates and does not rely on hand-crafted descriptors.",
+      "translation": "传统 DFT 流程能扩展到 10000 种候选合金并结合代理筛选。如图 1 所示，该图网络仅需原子坐标并依赖人工描述符。"
+    },
+    {
+      "para_id": "P005",
+      "original": "## 2. Results",
+      "translation": "## 2. 结果"
+    },
+    {
+      "para_id": "P006",
+      "original": "Table 1 shows that RMSE stays below 0.15 eV across all 3 test splits [1]. However, accuracy decreases when coordination numbers are omitted.",
+      "translation": "表 1 表明所有测试集上的误差均保持较低水平 [1]。但当缺少配位数时精度会下降。"
+    }
+  ],
+  "verification_report": {},
+  "uncertainty": [],
+  "change_log": [
+    "Simulated baseline without Skill guard"
+  ]
+}

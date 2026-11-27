@@ -1,0 +1,1 @@
+Extract Table 1 and its cross-page continuation Table 1 (continued) including headers, rows, footnotes, and continuation link, and render table verification crops.

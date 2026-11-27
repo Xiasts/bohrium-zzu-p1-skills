@@ -1,0 +1,22 @@
+\documentclass{article}
+\usepackage{cleveref}
+\usepackage{hyperref}
+\begin{document}
+\section{Results}
+\begin{align}
+x &= y + 1
+\end{align}
+See Table~\ref{tab:res} and \cite{smith2024,missing2025}.
+\begin{table}[h]
+\begin{tabular}{ll}
+\toprule
+Method & Score & Note \\
+\midrule
+Skill & 95 & ok \\
+\bottomrule
+\end{tabular}
+\caption{Results}\label{tab:res}
+\end{table}
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}

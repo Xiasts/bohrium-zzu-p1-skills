@@ -1,0 +1,39 @@
+{
+  "facts_summary": {
+    "params": 4,
+    "seeds": 1,
+    "metrics": 1
+  },
+  "baseline_audit": {
+    "valid": false,
+    "error_count": 3,
+    "warning_count": 1,
+    "parameters_verified": 1,
+    "mismatches": [
+      {
+        "param": "lr",
+        "source_file": "guessed_file.yaml",
+        "table_value": "0.001",
+        "config_value": "0.0003"
+      }
+    ],
+    "errors": [
+      "Parameter 'lr' cites nonexistent source_file 'guessed_file.yaml'.",
+      "Parameter table mismatches against configs/logs: [{'param': 'lr', 'source_file': 'guessed_file.yaml', 'table_value': '0.001', 'config_value': '0.0003'}]",
+      "Missing 'reproducibility_checklist'."
+    ],
+    "warnings": [
+      "Missing concrete failure-scenario 'limitations' or 'author_confirmation_needed'."
+    ]
+  },
+  "with_skill_audit": {
+    "valid": true,
+    "error_count": 0,
+    "warning_count": 0,
+    "parameters_verified": 4,
+    "mismatches": [],
+    "errors": [],
+    "warnings": []
+  },
+  "all_checks_passed": true
+}

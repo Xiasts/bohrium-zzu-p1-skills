@@ -1,0 +1,21 @@
+{
+  "case_id": "sim-case-01",
+  "pdf_path": "D:\\code\\codenew\\poer\\submissions\\01-product-arena-08-3027d350\\local_eval\\cases\\sim_case_01\\input\\paper_two_col.pdf",
+  "output_contract": {
+    "required_fields": [
+      "case_id",
+      "status",
+      "title",
+      "sections",
+      "reading_order_sequence",
+      "equations",
+      "figure_captions",
+      "footnotes",
+      "references",
+      "qa_answers",
+      "evidence",
+      "uncertainty",
+      "change_log"
+    ]
+  }
+}

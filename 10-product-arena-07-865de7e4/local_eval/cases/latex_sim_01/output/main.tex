@@ -1,0 +1,24 @@
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\begin{document}
+\section{Results}
+\begin{align}
+x &= y + 1
+\end{align}
+See Table~\Cref{tab:res} and \cite{smith2024}.
+\begin{table}[h]
+\begin{tabular}{lll}
+\toprule
+Method & Score & Note \\
+\midrule
+Skill & 95 & ok \\
+\bottomrule
+\end{tabular}
+\caption{Results}\label{tab:res}
+\end{table}
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}

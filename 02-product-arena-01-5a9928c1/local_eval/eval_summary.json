@@ -1,0 +1,82 @@
+{
+  "terms_auto_extracted": [
+    "GNN",
+    "RMSE"
+  ],
+  "baseline_audit": {
+    "valid": false,
+    "error_count": 2,
+    "warning_count": 0,
+    "errors": [
+      "2 terminology consistency issues found.",
+      "3 numeric/citation/equation/figure/negation alignment issues found."
+    ],
+    "warnings": [],
+    "metrics": {
+      "paragraphs_translated": 6,
+      "missing_paragraphs": [],
+      "terminology_checks": 6,
+      "terminology_consistent": 4,
+      "terminology_consistency_rate": 0.6667,
+      "term_issues": [
+        {
+          "para_id": "P004",
+          "term_en": "GNN",
+          "expected_zh": "图神经网络",
+          "issue": "locked_term_missing_in_translation"
+        },
+        {
+          "para_id": "P006",
+          "term_en": "RMSE",
+          "expected_zh": "均方根误差",
+          "issue": "locked_term_missing_in_translation"
+        }
+      ],
+      "fact_alignment_issues": [
+        {
+          "para_id": "P004",
+          "check": "numbers",
+          "missing": [
+            "2"
+          ]
+        },
+        {
+          "para_id": "P004",
+          "check": "citations",
+          "missing": [
+            "[2]"
+          ]
+        },
+        {
+          "para_id": "P006",
+          "check": "numbers",
+          "missing": [
+            "0.15",
+            "3"
+          ]
+        }
+      ]
+    }
+  },
+  "with_skill_audit": {
+    "valid": true,
+    "error_count": 0,
+    "warning_count": 0,
+    "errors": [],
+    "warnings": [],
+    "metrics": {
+      "paragraphs_translated": 6,
+      "missing_paragraphs": [],
+      "terminology_checks": 6,
+      "terminology_consistent": 6,
+      "terminology_consistency_rate": 1.0,
+      "term_issues": [],
+      "fact_alignment_issues": []
+    }
+  },
+  "adversarial": {
+    "missing_file": "missing_file",
+    "bad_errors": 8
+  },
+  "all_checks_passed": true
+}

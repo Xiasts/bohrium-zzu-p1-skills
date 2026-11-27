@@ -1,0 +1,26 @@
+{
+  "literature": [
+    {
+      "ref_id": "R1",
+      "authors": "Smith et al.",
+      "year": 2023,
+      "title": "Rule-Based Column Ordering",
+      "method_route": "Geometric rules",
+      "limitation": "Breaks on mid-page spanning captions"
+    },
+    {
+      "ref_id": "R2",
+      "authors": "Lee et al.",
+      "year": 2024,
+      "title": "VLM End-to-End Document Parsing",
+      "method_route": "Vision-language models",
+      "limitation": "High GPU memory and slow inference"
+    }
+  ],
+  "own_work": [
+    {
+      "evidence_id": "E1",
+      "description": "Spanning-aware XY-cut achieves 1.00 pairwise order accuracy in 0.26s CPU runtime"
+    }
+  ]
+}

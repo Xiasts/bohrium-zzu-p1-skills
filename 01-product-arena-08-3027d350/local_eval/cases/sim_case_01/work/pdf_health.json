@@ -1,0 +1,139 @@
+{
+  "pdf_path": "D:\\code\\codenew\\poer\\submissions\\01-product-arena-08-3027d350\\local_eval\\cases\\sim_case_01\\input\\paper_two_col.pdf",
+  "file_exists": true,
+  "file_size_bytes": 5032,
+  "capabilities": {
+    "python_modules": {
+      "fitz": true,
+      "pdfplumber": true,
+      "pypdf": true,
+      "PyPDF2": false,
+      "pdfminer": true,
+      "pypdfium2": true,
+      "pytesseract": true,
+      "PIL": true,
+      "lxml": true,
+      "yaml": true
+    },
+    "cli_tools": {
+      "pdftotext": "C:\\Scoop\\shims\\pdftotext.EXE",
+      "pdftoppm": "C:\\Scoop\\shims\\pdftoppm.EXE",
+      "pdfimages": "C:\\Scoop\\shims\\pdfimages.EXE",
+      "pdfinfo": "C:\\Scoop\\shims\\pdfinfo.EXE",
+      "mutool": null,
+      "tesseract": "C:\\Scoop\\shims\\tesseract.EXE",
+      "fc-list": "C:\\Users\\Hp\\AppData\\Roaming\\TinyTeX\\bin\\windows\\fc-list.EXE",
+      "gs": null
+    },
+    "discovered_tool_dirs": [],
+    "recommended_backends": {
+      "text_layout": "fitz",
+      "render": "fitz",
+      "ocr": "pytesseract"
+    },
+    "environment_resources": []
+  },
+  "status": "ok",
+  "anomalies": [],
+  "pages": [
+    {
+      "page": 1,
+      "width": 612.0,
+      "height": 792.0,
+      "rotation": 0,
+      "line_count": 23,
+      "char_count": 1069,
+      "image_count": 0,
+      "estimated_columns": 1,
+      "text_health": {
+        "char_count": 1069,
+        "garbled_count": 0,
+        "garbled_ratio": 0.0,
+        "cid_hits": 0,
+        "pua_hits": 0,
+        "replacement_hits": 0,
+        "ctrl_hits": 0
+      },
+      "flags": []
+    },
+    {
+      "page": 2,
+      "width": 612.0,
+      "height": 792.0,
+      "rotation": 0,
+      "line_count": 15,
+      "char_count": 584,
+      "image_count": 0,
+      "estimated_columns": 2,
+      "text_health": {
+        "char_count": 584,
+        "garbled_count": 0,
+        "garbled_ratio": 0.0,
+        "cid_hits": 0,
+        "pua_hits": 0,
+        "replacement_hits": 0,
+        "ctrl_hits": 0
+      },
+      "flags": []
+    },
+    {
+      "page": 3,
+      "width": 612.0,
+      "height": 792.0,
+      "rotation": 0,
+      "line_count": 5,
+      "char_count": 182,
+      "image_count": 0,
+      "estimated_columns": 1,
+      "text_health": {
+        "char_count": 182,
+        "garbled_count": 0,
+        "garbled_ratio": 0.0,
+        "cid_hits": 0,
+        "pua_hits": 0,
+        "replacement_hits": 0,
+        "ctrl_hits": 0
+      },
+      "flags": []
+    }
+  ],
+  "pdfinfo": {
+    "page_rotations": {
+      "1": 0,
+      "2": 0,
+      "3": 0
+    },
+    "Custom Metadata": "no",
+    "Metadata Stream": "no",
+    "Tagged": "no",
+    "UserProperties": "no",
+    "Suspects": "no",
+    "Form": "none",
+    "JavaScript": "no",
+    "Pages": "3",
+    "Encrypted": "no",
+    "Page    1 size": "612 x 792 pts (letter)",
+    "Page    2 size": "612 x 792 pts (letter)",
+    "Page    3 size": "612 x 792 pts (letter)",
+    "File size": "5032 bytes",
+    "Optimized": "no",
+    "PDF version": "1.4"
+  },
+  "backend_used": {
+    "backend": "fitz",
+    "metadata": {
+      "format": "PDF 1.4"
+    }
+  },
+  "total_pages": 3,
+  "summary": {
+    "total_pages": 3,
+    "multi_column_pages": [
+      2
+    ],
+    "scanned_pages": [],
+    "blank_or_vector_pages": [],
+    "garbled_pages": [],
+    "rotated_pages": []
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "source_id": "primary",
+  "paragraphs": [
+    {
+      "paragraph_id": "jats-p1-sec2-1",
+      "section": "Methods",
+      "text": "We train a Graph Neural Network (GNN) potential on amorphous silicon at 300 K."
+    },
+    {
+      "paragraph_id": "jats-p1-sec3-1",
+      "section": "Results",
+      "text": "The GNN potential achieves 1.8 meV/atom energy RMSE on the Si-test dataset."
+    }
+  ]
+}

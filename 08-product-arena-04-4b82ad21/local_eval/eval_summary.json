@@ -1,0 +1,36 @@
+{
+  "baseline_audit": {
+    "valid": false,
+    "error_count": 4,
+    "warning_count": 2,
+    "cited_refs": [
+      "R1",
+      "R2",
+      "R99"
+    ],
+    "literature_coverage_ratio": 1.0,
+    "errors": [
+      "Related work must organize literature into >=2 thematic/methodological comparison groups ('related_work_groups').",
+      "Fabricated or unknown citation 'R99' not in provided literature index.",
+      "Research gap 'G1' lacks 'derived_from_refs'.",
+      "Contribution 'Our method solves everything' lacks internal 'evidence_ids' mapping."
+    ],
+    "warnings": [
+      "Found 2 generic cliché opening phrase(s); replace with concrete domain problem framing.",
+      "Group 'All Papers' missing 'comparison_dimensions' or 'shared_limitations'."
+    ]
+  },
+  "with_skill_audit": {
+    "valid": true,
+    "error_count": 0,
+    "warning_count": 0,
+    "cited_refs": [
+      "R1",
+      "R2"
+    ],
+    "literature_coverage_ratio": 1.0,
+    "errors": [],
+    "warnings": []
+  },
+  "all_checks_passed": true
+}

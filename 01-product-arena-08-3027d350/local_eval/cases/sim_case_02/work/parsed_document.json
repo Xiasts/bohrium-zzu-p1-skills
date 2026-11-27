@@ -1,0 +1,463 @@
+{
+  "pdf_path": "D:\\code\\codenew\\poer\\submissions\\01-product-arena-08-3027d350\\local_eval\\cases\\sim_case_02\\input\\paper_tables.pdf",
+  "backend": {
+    "backend": "fitz",
+    "metadata": {
+      "format": "PDF 1.4"
+    }
+  },
+  "total_pages": 2,
+  "statistics": {
+    "total_blocks": 19,
+    "body_paragraphs": 11,
+    "sections": 1,
+    "figure_captions": 0,
+    "table_captions": 2,
+    "equations": 0,
+    "footnotes": 0,
+    "references": 0,
+    "headers_footers_stripped": 2,
+    "cross_column_or_page_continuations": 0
+  },
+  "metadata_extracted": {
+    "title": "Table 1: Performance comparison of PDF extraction pipelines on simulated splits.",
+    "authors_affiliations": [
+      "Pipeline",
+      "Order_Acc Raw_Dump",
+      "61.2% Heuristics_v1",
+      "82.5% XYCut_Skill"
+    ],
+    "abstract": null
+  },
+  "sections": [
+    {
+      "heading": "Backend",
+      "level": 1,
+      "parent_block_id": null,
+      "page": 2,
+      "bbox": [
+        60.0,
+        215.43,
+        99.6,
+        228.52
+      ],
+      "block_id": "p2_b005"
+    }
+  ],
+  "blocks": [
+    {
+      "block_id": "p1_b000",
+      "reading_order": 1,
+      "page": 1,
+      "column": 0,
+      "bbox": [
+        54.0,
+        62.3,
+        443.0,
+        76.07
+      ],
+      "type": "title",
+      "section": "Front Matter",
+      "text": "Table 1: Performance comparison of PDF extraction pipelines on simulated splits.",
+      "line_count": 1,
+      "avg_font_size": 10.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p1_b001",
+      "reading_order": 2,
+      "page": 1,
+      "column": 1,
+      "bbox": [
+        60.0,
+        87.43,
+        96.43,
+        100.52
+      ],
+      "type": "authors_affiliations",
+      "section": "Front Matter",
+      "text": "Pipeline",
+      "line_count": 1,
+      "avg_font_size": 9.5,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p1_b002",
+      "reading_order": 3,
+      "page": 1,
+      "column": 1,
+      "bbox": [
+        60.0,
+        87.43,
+        268.57,
+        124.44
+      ],
+      "type": "authors_affiliations",
+      "section": "Front Matter",
+      "text": "Order_Acc Raw_Dump",
+      "line_count": 2,
+      "avg_font_size": 9.5,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p1_b003",
+      "reading_order": 4,
+      "page": 1,
+      "column": 1,
+      "bbox": [
+        60.0,
+        111.39,
+        246.93,
+        142.44
+      ],
+      "type": "authors_affiliations",
+      "section": "Front Matter",
+      "text": "61.2% Heuristics_v1",
+      "line_count": 2,
+      "avg_font_size": 9.5,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p1_b004",
+      "reading_order": 5,
+      "page": 1,
+      "column": 1,
+      "bbox": [
+        60.0,
+        129.39,
+        246.93,
+        160.44
+      ],
+      "type": "authors_affiliations",
+      "section": "Front Matter",
+      "text": "82.5% XYCut_Skill",
+      "line_count": 2,
+      "avg_font_size": 9.5,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p1_b005",
+      "reading_order": 6,
+      "page": 1,
+      "column": 1,
+      "bbox": [
+        220.0,
+        147.39,
+        246.93,
+        160.44
+      ],
+      "type": "body_paragraph",
+      "section": "Front Matter",
+      "text": "97.4%",
+      "line_count": 1,
+      "avg_font_size": 9.5,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p1_b006",
+      "reading_order": 7,
+      "page": 1,
+      "column": 1,
+      "bbox": [
+        54.0,
+        175.66,
+        306.74,
+        187.34
+      ],
+      "type": "body_paragraph",
+      "section": "Front Matter",
+      "text": "Note: All metrics evaluated on synthetic three-line academic tables.",
+      "line_count": 1,
+      "avg_font_size": 8.5,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p1_b007",
+      "reading_order": 8,
+      "page": 1,
+      "column": 1,
+      "bbox": [
+        54.0,
+        201.25,
+        331.32,
+        214.99
+      ],
+      "type": "body_paragraph",
+      "section": "Front Matter",
+      "text": "Section 2 discusses why three-line tables lack vertical borders.",
+      "line_count": 1,
+      "avg_font_size": 10.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p1_b008",
+      "reading_order": 9,
+      "page": 1,
+      "column": 1,
+      "bbox": [
+        330.0,
+        87.43,
+        371.18,
+        160.44
+      ],
+      "type": "body_paragraph",
+      "section": "Front Matter",
+      "text": "Table_F1 0.45 0.74 0.93",
+      "line_count": 4,
+      "avg_font_size": 9.5,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p1_b009",
+      "reading_order": 10,
+      "page": 1,
+      "column": 2,
+      "bbox": [
+        440.0,
+        87.43,
+        486.46,
+        160.44
+      ],
+      "type": "body_paragraph",
+      "section": "Front Matter",
+      "text": "Latency_s 0.21 0.55 0.62",
+      "line_count": 4,
+      "avg_font_size": 9.5,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p2_b000",
+      "reading_order": 11,
+      "page": 2,
+      "column": 0,
+      "bbox": [
+        54.0,
+        62.3,
+        381.86,
+        76.07
+      ],
+      "type": "table_caption",
+      "section": "Front Matter",
+      "text": "Table 1 (continued): Extended ablation results across font backends.",
+      "line_count": 1,
+      "avg_font_size": 10.0,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p2_b001",
+      "reading_order": 12,
+      "page": 2,
+      "column": 1,
+      "bbox": [
+        60.0,
+        87.43,
+        119.13,
+        142.44
+      ],
+      "type": "body_paragraph",
+      "section": "Front Matter",
+      "text": "Pipeline XYCut+Crop Oracle_Upper",
+      "line_count": 3,
+      "avg_font_size": 9.5,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p2_b002",
+      "reading_order": 13,
+      "page": 2,
+      "column": 2,
+      "bbox": [
+        220.0,
+        87.43,
+        268.57,
+        142.44
+      ],
+      "type": "body_paragraph",
+      "section": "Front Matter",
+      "text": "Order_Acc 98.1% 99.5%",
+      "line_count": 3,
+      "avg_font_size": 9.5,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p2_b003",
+      "reading_order": 14,
+      "page": 2,
+      "column": 3,
+      "bbox": [
+        330.0,
+        87.43,
+        371.18,
+        142.44
+      ],
+      "type": "body_paragraph",
+      "section": "Front Matter",
+      "text": "Table_F1 0.96 0.99",
+      "line_count": 3,
+      "avg_font_size": 9.5,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p2_b004",
+      "reading_order": 15,
+      "page": 2,
+      "column": 4,
+      "bbox": [
+        440.0,
+        87.43,
+        486.46,
+        142.44
+      ],
+      "type": "body_paragraph",
+      "section": "Front Matter",
+      "text": "Latency_s 1.10 2.30",
+      "line_count": 3,
+      "avg_font_size": 9.5,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p2_b005",
+      "reading_order": 16,
+      "page": 2,
+      "column": 0,
+      "bbox": [
+        60.0,
+        215.43,
+        99.6,
+        228.52
+      ],
+      "type": "section_heading",
+      "section": "Backend",
+      "text": "Backend",
+      "line_count": 1,
+      "avg_font_size": 9.5,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p2_b006",
+      "reading_order": 17,
+      "page": 2,
+      "column": 0,
+      "bbox": [
+        60.0,
+        215.43,
+        269.03,
+        252.44
+      ],
+      "type": "body_paragraph",
+      "section": "Backend",
+      "text": "Status Poppler_BBox",
+      "line_count": 2,
+      "avg_font_size": 9.5,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p2_b007",
+      "reading_order": 18,
+      "page": 2,
+      "column": 0,
+      "bbox": [
+        240.0,
+        239.39,
+        265.87,
+        252.44
+      ],
+      "type": "body_paragraph",
+      "section": "Backend",
+      "text": "Active",
+      "line_count": 1,
+      "avg_font_size": 9.5,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    },
+    {
+      "block_id": "p2_b008",
+      "reading_order": 19,
+      "page": 2,
+      "column": 0,
+      "bbox": [
+        54.0,
+        265.43,
+        293.13,
+        278.52
+      ],
+      "type": "table_caption",
+      "section": "Backend",
+      "text": "Table 2: Bottom-captioned backend status summary.",
+      "line_count": 1,
+      "avg_font_size": 9.5,
+      "hyphenation_repaired": false,
+      "garbled_ratio": 0.0
+    }
+  ],
+  "figure_captions": [],
+  "table_captions": [
+    {
+      "block_id": "p2_b000",
+      "page": 2,
+      "bbox": [
+        54.0,
+        62.3,
+        381.86,
+        76.07
+      ],
+      "caption": "Table 1 (continued): Extended ablation results across font backends."
+    },
+    {
+      "block_id": "p2_b008",
+      "page": 2,
+      "bbox": [
+        54.0,
+        265.43,
+        293.13,
+        278.52
+      ],
+      "caption": "Table 2: Bottom-captioned backend status summary."
+    }
+  ],
+  "equations": [],
+  "footnotes": [],
+  "references": [],
+  "headers_footers": [
+    {
+      "page": 1,
+      "kind": "header",
+      "bbox": [
+        54.0,
+        25.66,
+        187.21,
+        37.34
+      ],
+      "text": "Table Benchmark Technical Report"
+    },
+    {
+      "page": 2,
+      "kind": "header",
+      "bbox": [
+        54.0,
+        25.66,
+        187.21,
+        37.34
+      ],
+      "text": "Table Benchmark Technical Report"
+    }
+  ],
+  "continuations": []
+}

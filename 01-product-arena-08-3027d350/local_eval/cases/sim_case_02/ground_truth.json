@@ -1,0 +1,37 @@
+{
+  "table_1_rows": [
+    [
+      "Raw_Dump",
+      "61.2%",
+      "0.45",
+      "0.21"
+    ],
+    [
+      "Heuristics_v1",
+      "82.5%",
+      "0.74",
+      "0.55"
+    ],
+    [
+      "XYCut_Skill",
+      "97.4%",
+      "0.93",
+      "0.62"
+    ]
+  ],
+  "table_1_cont_rows": [
+    [
+      "XYCut+Crop",
+      "98.1%",
+      "0.96",
+      "1.10"
+    ],
+    [
+      "Oracle_Upper",
+      "99.5%",
+      "0.99",
+      "2.30"
+    ]
+  ],
+  "footnote": "Note: All metrics evaluated on synthetic three-line academic tables."
+}

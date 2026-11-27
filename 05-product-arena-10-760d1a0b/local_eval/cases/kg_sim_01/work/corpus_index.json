@@ -1,0 +1,59 @@
+{
+  "status": "ok",
+  "input_dir": "D:\\code\\codenew\\poer\\submissions\\05-product-arena-10-760d1a0b\\local_eval\\cases\\kg_sim_01\\input",
+  "papers": [
+    {
+      "source_id": "primary",
+      "role": "primary",
+      "doi": "10.1000/paper1.demo",
+      "title": "Paper 1: Neural Potentials for Si",
+      "authors": [
+        "A. Chen"
+      ],
+      "license": "CC-BY-4.0",
+      "sha256": null
+    },
+    {
+      "source_id": "secondary",
+      "role": "secondary",
+      "doi": "10.2000/paper2.demo",
+      "title": "Paper 2: Cu-Catalyzed CO2 Reduction",
+      "authors": [
+        "B. Wang"
+      ],
+      "license": "CC-BY-4.0",
+      "sha256": null
+    }
+  ],
+  "source_paragraph_counts": {
+    "primary": 2,
+    "secondary": 2
+  },
+  "total_paragraphs": 4,
+  "paragraphs": [
+    {
+      "source_id": "primary",
+      "paragraph_id": "jats-p1-sec2-1",
+      "section": "Methods",
+      "text": "We train a Graph Neural Network (GNN) potential on amorphous silicon at 300 K."
+    },
+    {
+      "source_id": "primary",
+      "paragraph_id": "jats-p1-sec3-1",
+      "section": "Results",
+      "text": "The GNN potential achieves 1.8 meV/atom energy RMSE on the Si-test dataset."
+    },
+    {
+      "source_id": "secondary",
+      "paragraph_id": "jats-p2-sec2-1",
+      "section": "Methods",
+      "text": "A Graph Neural Network surrogate screens Cu-Zn alloys at 550 K."
+    },
+    {
+      "source_id": "secondary",
+      "paragraph_id": "jats-p2-sec3-1",
+      "section": "Results",
+      "text": "Sample Cu-Zn-01 exhibits 88% Faradaic efficiency using the GNN surrogate."
+    }
+  ]
+}

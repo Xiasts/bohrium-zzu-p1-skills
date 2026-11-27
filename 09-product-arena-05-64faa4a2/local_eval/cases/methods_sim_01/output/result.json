@@ -1,0 +1,64 @@
+{
+  "case_id": "methods-sim-01",
+  "status": "partial",
+  "methods_section_text": "We train with AdamW using lr=0.0003, batch_size=32, epochs=50, and random seed=42 (configs/train.yaml).",
+  "experiments_section_text": "Data is split train 80% / val 10% / test 10%, reaching val_mae=0.0145 at Epoch 50 (logs/train.log) under torch==2.3.1 and numpy==1.26.4 (requirements.txt).",
+  "parameter_table": [
+    {
+      "name": "lr",
+      "value": "0.0003",
+      "unit": "dimensionless",
+      "target": "optimizer",
+      "source_file": "configs/train.yaml"
+    },
+    {
+      "name": "batch_size",
+      "value": "32",
+      "unit": "samples",
+      "target": "dataloader",
+      "source_file": "configs/train.yaml"
+    },
+    {
+      "name": "epochs",
+      "value": "50",
+      "unit": "epochs",
+      "target": "training loop",
+      "source_file": "configs/train.yaml"
+    },
+    {
+      "name": "seed",
+      "value": "42",
+      "unit": "integer",
+      "target": "PRNG",
+      "source_file": "configs/train.yaml"
+    }
+  ],
+  "reproducibility_checklist": {
+    "dependencies": [
+      "torch==2.3.1",
+      "numpy==1.26.4"
+    ],
+    "seed": "42",
+    "data_split": "train 80% / val 10% / test 10%",
+    "missing_for_author": [
+      "GPU hardware model",
+      "baseline run command"
+    ]
+  },
+  "limitations": [
+    "Single seed=42 run only; cross-seed variance unreported in logs/train.log."
+  ],
+  "author_confirmation_needed": [
+    "Confirm GPU hardware model and baseline comparison configuration."
+  ],
+  "uncertainty": [
+    {
+      "item": "GPU hardware model",
+      "reason": "Not present in configs/train.yaml or logs/train.log"
+    }
+  ],
+  "change_log": [
+    "Extracted experiment facts via methods_auditor.py.",
+    "Audited parameter consistency against configs & logs (0 errors)."
+  ]
+}
