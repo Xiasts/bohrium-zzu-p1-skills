@@ -94,7 +94,7 @@ def _walk_evidence_items(
     return checked
 
 
-def validate(result_path: Path, case_path: Optional[Path] = None, parsed_path: Optional[Path] = None) -> Dict[str, Any]:
+def validate(result_path: Path, case_path: Optional[Path] = None, parsed_path: Optional[Path] = None, strict: bool = False) -> Dict[str, Any]:
     errors: List[str] = []
     warnings: List[str] = []
 
@@ -115,6 +115,7 @@ def validate(result_path: Path, case_path: Optional[Path] = None, parsed_path: O
         errors.append("Root JSON value must be an object.")
         return {"valid": False, "error_count": len(errors), "warning_count": 0, "errors": errors, "warnings": warnings}
 
+    req_keys: List[str] = []
     if case_path is not None:
         if not case_path.is_file():
             warnings.append(f"Case file not found at {case_path}; skipped case_id/output_contract check.")
@@ -123,9 +124,12 @@ def validate(result_path: Path, case_path: Optional[Path] = None, parsed_path: O
             expected_cid = case_data.get("case_id")
             if expected_cid is not None and res.get("case_id") != expected_cid:
                 errors.append(f"case_id mismatch: expected {expected_cid!r}, got {res.get('case_id')!r}")
-            for req_key in _extract_contract_keys(case_data):
+            req_keys = _extract_contract_keys(case_data)
+            for req_key in req_keys:
                 if req_key not in res:
                     errors.append(f"Missing output_contract field: {req_key!r}")
+
+    enforce_default_schema = strict or (not req_keys) or bool(set(req_keys) & {"evidence", "sources", "provenance", "reading_order_sequence", "sections", "tables", "qa_answers"})
 
     if "case_id" not in res or not str(res.get("case_id", "")).strip():
         errors.append("Missing or empty required field 'case_id'.")
@@ -141,10 +145,10 @@ def validate(result_path: Path, case_path: Optional[Path] = None, parsed_path: O
     has_chg = any(k in res for k in ("change_log", "changes", "run_log"))
     if not any(k in res for k in ("evidence", "sources", "provenance")):
         msg = "Missing explicit top-level provenance field ('evidence', 'sources', or 'provenance')."
-        (warnings if has_ev else errors).append(msg)
+        (warnings if (has_ev or not enforce_default_schema) else errors).append(msg)
     if not any(k in res for k in ("uncertainty", "uncertainties", "limitations", "unreported")):
         msg = "Missing explicit top-level honesty field ('uncertainty', 'uncertainties', 'limitations', or 'unreported')."
-        (warnings if has_unc else errors).append(msg)
+        (warnings if (has_unc or not enforce_default_schema) else errors).append(msg)
     if not has_chg:
         warnings.append("No top-level 'change_log' field found.")
 
@@ -187,9 +191,10 @@ def main() -> None:
     parser.add_argument("--result", type=Path, required=True, help="Path to result.json")
     parser.add_argument("--case", type=Path, default=None, help="Optional /input/case.json path")
     parser.add_argument("--parsed", type=Path, default=None, help="Optional parsed_document.json for provenance verification")
+    parser.add_argument("--strict", action="store_true", help="Enforce strict default schema checks even under custom contracts.")
     args = parser.parse_args()
 
-    report = validate(args.result, case_path=args.case, parsed_path=args.parsed)
+    report = validate(args.result, case_path=args.case, parsed_path=args.parsed, strict=args.strict)
     safe_print_json(report)
     if not report["valid"]:
         sys.exit(1)

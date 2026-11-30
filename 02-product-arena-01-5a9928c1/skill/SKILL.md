@@ -2,64 +2,57 @@
 name: scientific-literature-translator
 description: >
   Terminology-locked, paragraph-aligned scientific literature translation skill with deterministic
-  document segmentation, bilingual back-referencing, and automated verification of numbers, units,
-  equations, citations, figure/table refs, and negation/scope fidelity. Trigger whenever translating
-  academic papers or producing /app/output/result.json from /input/case.json and task.md.
-version: 1.0.0
-tags: [literature-translation, terminology-consistency, bilingual-alignment, verification]
+  multi-format segmentation, first-mention notation rules, complex syntax & negation/scope
+  preservation, automated numerical/equation/citation/figure parity checks, and clean bilingual
+  Markdown + /app/output/result.json export.
+version: 2.0.0
+tags: [literature-translation, terminology-consistency, bilingual-alignment, verification, scientific-writing]
 ---
 
-# Scientific Literature Translator — 术语锁定与可核验双语翻译技能
+# Scientific Literature Translator — 术语锁定、语义对齐与可核验双语翻译技能
 
-本 Skill 面向科研文献翻译任务，围绕**术语稳、段落全、关系准、可核验**四个核心目标，将“预处理分段抽词 → 术语锁定生成 → 逐段双语翻译 → 自动化事实一致性核验”固化为可重复、可审计的流水线。
+本 Skill 面向科研文献精准翻译任务，严守**术语稳（全文同一概念零漂移，首现附规范英文/缩写）、段落全（严格 `P001..Pnnn` 一一映射，零漏译跳段）、关系准（长难句逻辑顺畅且否定/条件/数量词零丢失）、可核验（数值/公式/引用/图表编号自动化闭环核查）**四大核心指标。
 
-> 评测环境中本 Skill 安装于 `/skills/weekly-skill`，以下脚本直接通过 `/skills/weekly-skill/scripts/` 调用（本地测试时换为当前目录相对路径）。详细规则见 `references/USAGE.md`、`references/EXAMPLES.md` 与 `references/FALLBACK_PLAYBOOK.md`。
-
----
-
-## 一、核心准则
-
-1. **禁止大意改写或跳段**：必须按 `para_id`（`P001, P002...`）逐段保留原文与译文一一对应关系，不得漏译、合段丢句或凭常识脑补未报告内容。
-2. **术语全篇强制锁定**：先由原文抽出统一术语表（`glossary`）并写入 `/app/work/glossary.json`，标题、摘要、正文、图注、表头与结论中的同一术语必须保持译名一致；仅存歧义处可附英文原词及备注。
-3. **数值/公式/引用/否定零丢失**：数字、单位、`Eq. (N)`、`Fig. N`、`Table N`、`[12]` 及 `not / only / unless / without` 等否定限定关系必须精准保留。
-4. **严格契约适配与双交付**：先读 `/input/case.json` 的 `output_contract` 与 `task.md`，确保 `result.json` 覆盖所有契约要求字段，并同步将可读的双语/译文 Markdown 稿写入 `/app/output/`（如 `/app/output/translation.md`）。
-5. **早落盘防超时**：预算为 **64 次模型请求 / 900 秒 / 16384 tokens**。长论文分批翻译时，每完成一批即更新 `/app/output/result.json`（保留 `status="partial"` 与已完成段号），最后再核验转 `success`。
+> **容器路径约定**：评测容器固定于 `/skills/weekly-skill`，脚本通过 `python3 /skills/weekly-skill/scripts/{segment_document,verify_translation}.py` 调用。风格规范与常见失真排查见 [`references/ACADEMIC_TRANSLATION_STYLE_GUIDE.md`](references/ACADEMIC_TRANSLATION_STYLE_GUIDE.md)、[`references/USAGE.md`](references/USAGE.md)、[`references/EXAMPLES.md`](references/EXAMPLES.md) 与 [`references/FALLBACK_PLAYBOOK.md`](references/FALLBACK_PLAYBOOK.md)。
 
 ---
 
-## 二、标准执行流程（5 步闭环）
+## 一、科研翻译四项核心工艺
 
-### Step 0 — 读契约与边界
-读取 `/input/case.json`、 `task.md` 与 `/environment/resources.yaml`（若存在），明确 `case_id`、输入文件（支持 `.pdf`/`.docx`/`.md`/`.txt`/`.json` 或直接传 `/input` 目录）、指定翻译范围（全文或特定章节）与 `output_contract` 必需字段。
+1. **全篇术语锁定与首现规范**：
+   - 先运行分段脚本抽出缩写/高频短语并固定 `/app/work/glossary.json`（含 `term_en`, `term_zh`, `aliases`, `first_seen`）；
+   - 中文首现专业缩写一律写清 `中文全称（English Term, ABBR）`（例如 *“图神经网络（Graph Neural Network, GNN）”*），后续全文（含标题、摘要、图注、表头、正文、结论）统一使用同一个锁定中文译名，**严禁前段译“图神经网络”、后段偷懒写成“图网络”**。
+2. **长难句学术重构与逻辑关系守恒**：
+   - 遇到被动语态、定语从句嵌套、分词状语，先理清**实验主语 → 操作/模型 → 条件状语 → 实测结果**顺序再译为顺畅书面中文，严禁机翻腔；
+   - **否定、条件与范围限定零遗漏**：原文中的 `not / without / unless / except / fail to / only / under these conditions` 必须在译文中明确兑现，**绝对禁止把“不依赖人工描述符”反译成“依赖人工描述符”**。
+3. **数值、科学计数、公式与交叉编号 100% 等价**：
+   - 小数、百分比（如 `28.4%`）、物理单位（如 `0.14 eV`）、科学计数法（如 `1e-4`）、公式号（`Eq. (1)` → `式 (1)`）、图表（`Fig. 1` → `图 1`、`Table 1` → `表 1`）及文献序号 `[1]` 严禁改写数值、四舍五入或丢失序号。
+4. **早落盘 + 双交付（JSON 契约 + 可读译文 Markdown）**：
+   - 预算 **64 次请求 / 900 秒 / 16384 tokens**。按 `chunks` 分批翻译，每批落盘含 `status="partial"` 与 `output_contract` 全字段的 `/app/output/result.json`，同时输出可直接阅读校对的 `/app/output/translation.md`。
 
-### Step 1 — 结构化切段与候选术语抽取（1 条命令）
+---
+
+## 二、标准执行流程（4 步闭环）
+
+### Step 0 — 读取契约、目标语种与翻译范围
+读取 `/input/case.json`、`task.md` 与 `/environment/resources.yaml`（若存在），锁定：`case_id`、输入文件/目录、目标语言（中译英 / 英译中）、要求翻译范围（全文或指定章节）及 **`output_contract` 全字段结构**。
+
+### Step 1 — 版面顺序切段与术语线索抽取（1 条命令）
 ```bash
-python3 /skills/weekly-skill/scripts/segment_document.py "<INPUT_FILE_OR_DIR>" --out /app/work/segmented_doc.json --max-words-per-chunk 800
+python3 /skills/weekly-skill/scripts/segment_document.py /input --out /app/work/segmented_doc.json --max-words-per-chunk 800
 ```
-- 若输入为双栏 PDF，脚本自动按 XY 阅读顺序拆段、剥离页眉页脚页码、修复换行连字符，并输出 `chunks` 翻译批次和 `candidate_terms`（已定义的缩略语全称与高频术语）。
-- 若返回 `encrypted` / `missing_file` / `low_text_or_scanned_page`，立即参照 `references/FALLBACK_PLAYBOOK.md` 如实标记状态与不可读段。
+自动按 XY 阅读顺序拆分双栏 PDF、剥离页眉页脚/侧栏并输出 `paragraphs`（`P001...`）、`chunks` 与 `candidate_terms`。
 
-### Step 2 — 建立并锁定全局术语表
-结合 `/app/work/segmented_doc.json` 的 `candidate_terms` 与题目自带术语要求，形成全局 `glossary` 列表（每条含 `term_en`, `term_zh`, `aliases`, `first_seen`, `source`），写入 `/app/work/glossary.json` 并在后续全部翻译批次中作为强约束字典携带。
+### Step 2 — 锁定 `glossary`、分批双语翻译并增量落盘
+1. 先确立全篇锁定词典 `/app/work/glossary.json`；
+2. 逐 chunk 按 `P001...` 精细翻译，逐段附带 `para_id`, `section`, `page`, `original`, `translation`, `back_refs`, `uncertainty`；残缺扫描页或歧义缩写直接写入 `uncertainty` 与 `human_review_list`，绝不靠猜填空；
+3. 写入 `/app/output/result.json` 与 `/app/output/translation.md`。
 
-### Step 3 — 分批双语对照翻译 + 增量落盘
-按 `chunks` 顺序逐批翻译：
-- 严格保留每个段落的 `para_id`、`section`、`page`、`original`、`translation`、`back_refs`、`translation_notes` 与 `uncertainty`；
-- 对图注、表头、公式编号中的术语与正文术语保持完全一致；
-- 对无法确信的歧义句或疑似源文残缺，在 `uncertainty` 与 `human_review_list` 中如实列出，不强行润色成确定结论；
-- 每次完成 1–2 个 chunk 即写入/更新 `/app/output/result.json`（含 `case_id`、`output_contract` 全字段、`status="partial"`）。
-
-### Step 4 — 确定性事实与术语一致性自动核验（必跑）
+### Step 3 — 术语、数值与否定关系确定性校验（1 条命令收尾）
 ```bash
 python3 /skills/weekly-skill/scripts/verify_translation.py \
   --result /app/output/result.json \
   --segmented /app/work/segmented_doc.json \
   --case /input/case.json
 ```
-核验项包括：
-- `case_id` 与 `output_contract` 字段齐备性；
-- `bilingual_paragraphs` 与 `segmented_doc.json` 的段落覆盖率、重复检查、空译文检查；
-- `terminology_consistency_rate`（逐段扫描原文命中的锁定术语是否在译文中一致出现）；
-- `fact_alignment_issues`（逐段核对数字、文献引用 `[N]`、图表编号 `Fig./Table N` 与否定/限定关系）。
-
-发现任何 `errors` 或 `term_issues` / `fact_alignment_issues` 后局部回修对应段落并重跑核验，确认 `valid: true` 且告警已处置或记入 `human_review_list` 后结束。
+核验：`output_contract` 完整性、`bilingual_paragraphs` 覆盖率、术语一致性 `1.0`、以及所有数值/`Eq.`/`Fig.`/`Table`/`[N]`/否定词保真度。修复全部 `errors` 并确认最终诚实 `status` 后收尾。

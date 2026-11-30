@@ -145,17 +145,48 @@ def index_corpus(input_dir: Path) -> Dict[str, Any]:
         add_paras(_extract_jats_xml_paragraphs(secondary_xml, "secondary"))
 
     if not paragraphs:
-        for f in sorted(input_dir.iterdir()):
+        for f in sorted(input_dir.rglob("*")):
             if f.is_file() and f.name not in ("case.json", "task.md", "corpus-manifest.json"):
-                if f.suffix.lower() == ".json":
+                suf = f.suffix.lower()
+                if suf == ".json":
                     add_paras(_extract_paragraphs_from_obj(json.loads(f.read_text(encoding="utf-8")), f.stem))
-                elif f.suffix.lower() == ".xml":
+                elif suf == ".xml":
                     add_paras(_extract_jats_xml_paragraphs(f, f.stem))
-                elif f.suffix.lower() in (".md", ".txt"):
+                elif suf == ".docx":
+                    import zipfile
+                    try:
+                        with zipfile.ZipFile(f) as zf:
+                            if "word/document.xml" in zf.namelist():
+                                root = ET.fromstring(zf.read("word/document.xml"))
+                                for idx, p_el in enumerate(root.iter(), 1):
+                                    if p_el.tag.rsplit("}", 1)[-1] == "p":
+                                        pt = "".join(t.text or "" for t in p_el.iter() if t.tag.rsplit("}", 1)[-1] == "t").strip()
+                                        if pt:
+                                            add_paras([{"source_id": f.stem, "paragraph_id": f"{f.stem}_p{idx:03d}", "section": "", "text": pt}])
+                    except Exception:
+                        pass
+                elif suf in (".md", ".txt"):
                     chunks = re.split(r"\r?\n\s*\r?\n", f.read_text(encoding="utf-8", errors="replace").strip())
                     for idx, ch in enumerate(chunks, 1):
                         if ch.strip():
                             add_paras([{"source_id": f.stem, "paragraph_id": f"{f.stem}_p{idx:03d}", "section": "", "text": ch.strip()}])
+
+    if not paragraphs:
+        for fb in ("case.json", "task.md"):
+            fp = input_dir / fb
+            if not fp.is_file():
+                continue
+            if fb == "case.json":
+                try:
+                    cd = json.loads(fp.read_text(encoding="utf-8", errors="replace"))
+                    add_paras(_extract_paragraphs_from_obj(cd, "case"))
+                except Exception:
+                    pass
+            else:
+                chunks = re.split(r"\r?\n\s*\r?\n", fp.read_text(encoding="utf-8", errors="replace").strip())
+                for idx, ch in enumerate(chunks, 1):
+                    if ch.strip():
+                        add_paras([{"source_id": "task", "paragraph_id": f"task_p{idx:03d}", "section": "", "text": ch.strip()}])
 
     by_source: Dict[str, int] = {}
     for p in paragraphs:
@@ -228,6 +259,47 @@ def execute_queries(kg: Dict[str, Any], queries: List[Dict[str, Any]]) -> List[D
                 "answer_status": "cross_paper_evidence" if len(sources_seen) >= 2 else ("single_paper_only" if sources_seen else "not_found"),
                 "sources_covered": sources_seen,
                 "matched_nodes": matched_nodes,
+                "matched_edges": matched_edges,
+            })
+        elif qtype in ("two_hop", "path"):
+            cond_filter = str(q.get("condition") or "").strip().lower()
+            src_ids = {nid for nid in nodes if match_node(nid, target)}
+            dst_ids = {nid for nid in nodes if match_node(nid, target_b)}
+            paths: List[List[str]] = []
+            matched_edges: List[Dict[str, Any]] = []
+            for e1 in edges:
+                if cond_filter and cond_filter not in str(e1.get("conditions", "")).lower():
+                    continue
+                if e1.get("source") in src_ids:
+                    mid = e1.get("target")
+                    for e2 in edges:
+                        if e2.get("source") == mid and e2.get("target") in dst_ids:
+                            paths.append([e1["source"], mid, e2["target"]])
+                            matched_edges.extend([e1, e2])
+            sub_ids = {nid for p in paths for nid in p}
+            results.append({
+                "query_id": qid,
+                "question": q.get("question", ""),
+                "type": qtype,
+                "answer_status": "path_found" if paths else "not_established_in_graph",
+                "paths": paths,
+                "matched_nodes": [nodes[nid] for nid in sorted(sub_ids) if nid in nodes],
+                "matched_edges": matched_edges,
+            })
+        elif qtype == "condition_filter":
+            cond_filter = str(q.get("condition") or target).strip().lower()
+            matched_edges = [
+                e for e in edges
+                if cond_filter in str(e.get("conditions", "")).lower()
+                and (not rel_filter or str(e.get("relation", "")).lower() == rel_filter)
+            ]
+            sub_ids = {e["source"] for e in matched_edges} | {e["target"] for e in matched_edges}
+            results.append({
+                "query_id": qid,
+                "question": q.get("question", ""),
+                "type": qtype,
+                "answer_status": "found" if matched_edges else "not_found",
+                "matched_nodes": [nodes[nid] for nid in sorted(sub_ids) if nid in nodes],
                 "matched_edges": matched_edges,
             })
         else:

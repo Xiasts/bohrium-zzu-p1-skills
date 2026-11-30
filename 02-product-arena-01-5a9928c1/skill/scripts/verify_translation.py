@@ -67,6 +67,7 @@ def verify_translation_result(
     result_path: Path,
     segmented_path: Optional[Path] = None,
     case_path: Optional[Path] = None,
+    strict: bool = False,
 ) -> Dict[str, Any]:
     errors: List[str] = []
     warnings: List[str] = []
@@ -82,11 +83,13 @@ def verify_translation_result(
     if not isinstance(res, dict):
         return {"valid": False, "error_count": 1, "errors": ["Root JSON must be an object."], "warnings": []}
 
+    req_keys: List[str] = []
     if case_path and case_path.is_file():
         cdata = json.loads(case_path.read_text(encoding="utf-8"))
         if cdata.get("case_id") and res.get("case_id") != cdata["case_id"]:
             errors.append(f"case_id mismatch: expected {cdata['case_id']!r}, got {res.get('case_id')!r}")
-        for k in _extract_contract_keys(cdata):
+        req_keys = _extract_contract_keys(cdata)
+        for k in req_keys:
             if k not in res:
                 errors.append(f"Missing output_contract field: {k!r}")
 
@@ -96,7 +99,12 @@ def verify_translation_result(
     if status not in VALID_STATUSES:
         errors.append(f"Invalid or missing status: {status!r}")
     if not any(k in res for k in ("uncertainty", "uncertainties", "limitations", "human_review_list")):
-        errors.append("Missing honesty/uncertainty field ('uncertainty' or 'human_review_list').")
+        if not req_keys or any(k in req_keys for k in ("uncertainty", "uncertainties", "limitations", "human_review_list")):
+            errors.append("Missing honesty/uncertainty field ('uncertainty' or 'human_review_list').")
+        else:
+            warnings.append("Recommended adding an explicit 'uncertainty' or 'human_review_list' field.")
+
+    enforce_default_schema = strict or (not req_keys) or bool(set(req_keys) & {"bilingual_paragraphs", "translated_paragraphs", "paragraphs", "segments"})
 
     bilingual = res.get("bilingual_paragraphs") or res.get("translated_paragraphs") or res.get("paragraphs") or res.get("segments") or []
     if not isinstance(bilingual, list):
@@ -130,7 +138,7 @@ def verify_translation_result(
         expected_pids = [p["para_id"] for p in seg.get("paragraphs", [])]
         missing_pids = [pid for pid in expected_pids if pid not in set(seen_pids)]
         if missing_pids and status == "success":
-            errors.append(f"status='success' but missing segmented paragraphs: {missing_pids}")
+            (errors if enforce_default_schema else warnings).append(f"status='success' but missing segmented paragraphs: {missing_pids}")
         elif missing_pids:
             warnings.append(f"Partial translation missing paragraphs: {missing_pids}")
 
@@ -236,9 +244,10 @@ def main() -> None:
     parser.add_argument("--result", type=Path, required=True, help="Path to result.json")
     parser.add_argument("--segmented", type=Path, default=None, help="Optional segmented_doc.json from segment_document.py")
     parser.add_argument("--case", type=Path, default=None, help="Optional /input/case.json path")
+    parser.add_argument("--strict", action="store_true", help="Enforce strict default schema checks even under custom contracts.")
     args = parser.parse_args()
 
-    rep = verify_translation_result(args.result, segmented_path=args.segmented, case_path=args.case)
+    rep = verify_translation_result(args.result, segmented_path=args.segmented, case_path=args.case, strict=args.strict)
     safe_print_json(rep)
     if not rep["valid"]:
         sys.exit(1)

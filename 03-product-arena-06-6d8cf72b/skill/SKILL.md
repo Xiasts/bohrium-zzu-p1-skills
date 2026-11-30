@@ -2,54 +2,60 @@
 name: structured-literature-notes
 description: >
   Section-aligned scientific paper summarization and structured note-taking skill producing unified
-  paper cards (question, data, methods/conditions, findings, limitations), section-by-section notes,
-  and deduplicated knowledge items with exact para_id/page/quote provenance anchors. Trigger when
-  summarizing papers, creating reading notes, extracting paper cards, or building /app/output/result.json
-  from /input/case.json and task.md.
-version: 1.0.0
-tags: [summarization, structured-notes, paper-card, provenance-anchors]
+  comparable paper cards (research_question, data, methods_and_conditions, key_findings, limitations),
+  true-section-ordered notes, condition-bound claims (never stripping sample/domain bounds or null
+  results), deduplicated searchable knowledge items with aliases, and exact para_id/page/verbatim-quote
+  provenance anchors for /app/output/result.json.
+version: 2.0.0
+tags: [summarization, structured-notes, paper-card, provenance-anchors, condition-preservation]
 ---
 
-# Structured Literature Notes — 章节对齐与强溯源文献笔记技能
+# Structured Literature Notes — 章节严格对齐与条件守恒强溯源笔记技能
 
-本 Skill 解决基础 Agent 读论文写笔记时的四类常见缺陷：**脱离原文章节乱套模板（对得上）、丢失方法前提与实验限制条件（留得住）、出处笼统无法定位回看（找得回）、术语缩写混乱难以跨篇复用（用得上）**。
+本 Skill 面向论文总结与结构化笔记任务，聚焦突破基础 Agent 的四类典型失分：**对得上（严格随原文章节顺序构建而非乱套模板）、留得住（结论与指标必须附带样本/数据集/超参/负结果等成立边界，绝不缩水为无条件口号）、找得回（每条结构化卡片与知识条目精确绑定 `para_id`/`page`/`quote` 锚点）、用得上（产出可横向比较 Paper Card、去重缩写字典与可直接检索的 Markdown 笔记）**。
 
-> 评测环境中本 Skill 安装于 `/skills/weekly-skill`，所有脚本均通过 `/skills/weekly-skill/scripts/` 直接调用（本地测试用相对路径）。详细依赖与对照模版见 `references/USAGE.md`、`references/EXAMPLES.md` 与 `references/FALLBACK_PLAYBOOK.md`。
-
----
-
-## 一、核心原则
-
-1. **按论文真实章节构建骨架**：禁止用万能模板覆盖原文章节流；必须先运行 `build_note_skeleton.py` 锁定章节顺序与段落编号 `P001, P002...`。
-2. **结论必须携带成立条件与限制**：记录研究问题、数据/样本条件、核心方法、主要数值发现及局限条件；不把特定条件下的结果写成普适结论。
-3. **条目级原文锚点回链**：每条 `section_notes`、`paper_card` 核心字段与 `knowledge_items` 均须绑定 `para_id`、`page`、`section` 与短引 `quote`。
-4. **契约全对齐 + 双产出 + 早落盘**：先按 `/input/case.json` 保留全字段先存 `status="partial"`，并同步生成可读 Markdown 笔记 `/app/output/notes.md`，最后校验转 `success`。
+> **容器路径约定**：评测容器固定于 `/skills/weekly-skill`，脚本通过 `python3 /skills/weekly-skill/scripts/{build_note_skeleton,verify_notes}.py` 调用。高分笔记写法模板见 [`references/RESEARCH_NOTE_SYNTHESIS_GUIDE.md`](references/RESEARCH_NOTE_SYNTHESIS_GUIDE.md)、[`references/USAGE.md`](references/USAGE.md)、[`references/EXAMPLES.md`](references/EXAMPLES.md) 与 [`references/FALLBACK_PLAYBOOK.md`](references/FALLBACK_PLAYBOOK.md)。
 
 ---
 
-## 二、标准执行流程
+## 一、核心制卡与条件保留方法论
 
-### Step 0 — 读取输入契约
-读取 `/input/case.json`、`task.md` 及 `/environment/resources.yaml`（若存在），锁定 `case_id`、源文献路径（支持 `.pdf`/`.docx`/`.md`/`.txt`/`.json` 或 `/input` 目录）与 `output_contract` 必需字段。
+1. **忠于论文真实章节骨架（严禁模板硬套）**：
+   - 先运行 `build_note_skeleton.py` 锁定原文真实章节顺序 `section_outline` 与段落锚点 `P001..Pnnn`；
+   - `section_notes` 按原文真实章节流（跳过纯参考文献/致谢，但**绝不遗漏方法、实验设置与局限/讨论章节**）梳理每节研究意图、操作条件、核心定量发现与承接逻辑。
+2. **结论携带成立边界与阴性/局限账本**：
+   - 任何性能提升（如 `MAE = 0.012 eV`）必须同框写清数据集（`QM9`）、关键物理/超参前提（`r = 5.0 A`, `300 K`, 晶态训练集）以及**文章自述失败边界**（`r < 3.0 A` 或无定形体系退化）；
+   - 未报告项（训练 epoch、显卡型号、置信区间）显式纳入 `uncertainty`，**绝不按常见套路私自脑补**。
+3. **条目级原文锚点闭环 + 术语缩写规范化**：
+   - `paper_card` 五大对比槽位、`section_notes` 与 `knowledge_items` 均须附带真实 `para_id` + 短 `quote`；`knowledge_items` 合并同义词及缩写 `aliases`，方便多篇笔记横向并表检索。
+4. **双产物交付 + 早落盘**：
+   - 严格遵循 `/input/case.json` `output_contract` 全字段先写入 `status="partial"` 的 `/app/output/result.json`，并导出人类友好的 `/app/output/notes.md`。
 
-### Step 1 — 抽取章节骨架与线索索引（1 条命令）
+---
+
+## 二、标准执行流程（预算 64 req / 900s）
+
+### Step 0 — 读取输入契约与提取重点
+读取 `/input/case.json`、`task.md` 与 `/environment/resources.yaml`（若存在），明确 `case_id`、`output_contract` 全字段结构、输入文献路径及笔记重点侧重（方法复现导向 / 结论对比导向 / 跨篇建卡）。
+
+### Step 1 — 章节骨架与局限/定量线索索引（1 条命令）
 ```bash
-python3 /skills/weekly-skill/scripts/build_note_skeleton.py "<INPUT_FILE_OR_DIR>" --out /app/work/note_skeleton.json
+python3 /skills/weekly-skill/scripts/build_note_skeleton.py /input --out /app/work/note_skeleton.json
 ```
-输出包含：`section_outline`（真实章节序）、`paragraphs`（每段 `para_id`/`page`/`section`）、`limitation_candidate_para_ids`（局限/假设线索段）及 `quantitative_candidate_para_ids`（关键数值段）。
+自动支持 `.pdf`/`.docx`/`.md`/`.txt`/`.tex`/`.json` 及 `case.json`/`task.md` 内嵌全文，直接定位 `section_outline`、`limitation_candidate_para_ids` 与 `quantitative_candidate_para_ids`。
 
-### Step 2 — 生成三层结构化笔记并早落盘
-基于 `/app/work/note_skeleton.json` 写出 `/app/output/result.json`（先存 `partial` 再完善）：
-1. **`paper_card`**：包含 `research_question`、`data`、`methods_and_conditions`、`key_findings`、`limitations` 五大可横向对比字段，每项带 `anchors`（`para_id` + `page` + `quote`）。
-2. **`section_notes`**：严格按 `section_outline` 顺序逐章提炼目的、方法、结果、结论与承接关系，每章附 `anchors`。
-3. **`knowledge_items`**：抽取可检索知识点（概念/方法/指标/结论），合并同义缩写并指明来源 `para_id`。
-4. **`uncertainty` & `change_log`**：标明原文未报告项（如超参数、置信区间或样本量缺失）及生成过程记录。
+### Step 2 — 三层结构化笔记组装并落盘
+基于 `note_skeleton.json` 填写 `/app/output/result.json`（先写 `partial` 再精修）与 `/app/output/notes.md`：
+1. `paper_card`（可跨篇横比五槽位 + 原文锚点）；
+2. `section_notes`（全非空章节逐章覆盖 + 上下节逻辑衔接 + 锚点）；
+3. `knowledge_items`（方法/材料/指标三元组 + `aliases` + 成立条件 + `para_id`/`quote`）；
+4. `uncertainty` & `change_log`。
 
-### Step 3 — 锚点与章节对齐核验（必跑）
+### Step 3 — 章节覆盖率、锚点与契约核验（1 条命令收尾）
 ```bash
 python3 /skills/weekly-skill/scripts/verify_notes.py \
   --result /app/output/result.json \
   --skeleton /app/work/note_skeleton.json \
   --case /input/case.json
 ```
-核验全部 `section_outline` 非空章节覆盖、所有 `para_id` 存在性、`quote` 逐字匹配性及 `output_contract` 完整性；修复全部 `errors` 后收尾。
+门禁检查全部非空原文章节覆盖率、全部 `para_id` 存在性、`quote` 逐字一致性及 `output_contract` 完备性。修复全部 `errors` 并确认最终诚实 `status` 后完成任务。

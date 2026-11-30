@@ -195,30 +195,91 @@ def parse_ris(text: str) -> List[Dict[str, Any]]:
 
 
 def _read_manuscript_text(ms_path: Path) -> str:
+    if not ms_path.exists():
+        return ""
     if ms_path.is_dir():
-        cands = sorted(p for p in ms_path.rglob("*") if p.is_file() and p.name not in ("case.json", "task.md", "resources.yaml") and p.suffix.lower() in (".md", ".tex", ".txt", ".docx"))
+        cands = sorted(
+            p for p in ms_path.rglob("*")
+            if p.is_file()
+            and p.name not in ("case.json", "task.md", "resources.yaml")
+            and p.suffix.lower() in (".md", ".tex", ".txt", ".docx", ".pdf")
+        )
         if cands:
             ms_path = cands[0]
-    if ms_path.suffix.lower() == ".docx":
+        elif (ms_path / "case.json").is_file():
+            try:
+                cd = json.loads((ms_path / "case.json").read_text(encoding="utf-8", errors="replace"))
+                for k in ("manuscript", "draft", "text", "manuscript_text", "body"):
+                    if isinstance(cd.get(k), str) and cd[k].strip():
+                        return cd[k]
+            except Exception:
+                pass
+            if (ms_path / "task.md").is_file():
+                return (ms_path / "task.md").read_text(encoding="utf-8", errors="replace")
+            return ""
+        elif (ms_path / "task.md").is_file():
+            ms_path = ms_path / "task.md"
+        else:
+            return ""
+    suf = ms_path.suffix.lower()
+    if suf == ".docx":
         with zipfile.ZipFile(ms_path) as zf:
             if "word/document.xml" in zf.namelist():
                 root = ET.fromstring(zf.read("word/document.xml"))
                 return "\n\n".join("".join(t.text or "" for t in p.iter() if t.tag.rsplit("}", 1)[-1] == "t").strip() for p in root.iter() if p.tag.rsplit("}", 1)[-1] == "p")
+        return ""
+    if suf == ".pdf":
+        import importlib.util, shutil, subprocess
+        if importlib.util.find_spec("pymupdf") is not None or importlib.util.find_spec("fitz") is not None:
+            try:
+                try:
+                    import pymupdf as fitz  # type: ignore
+                except ImportError:
+                    import fitz  # type: ignore
+                doc = fitz.open(str(ms_path))
+                txt = "\n\n".join(doc[i].get_text("text") for i in range(len(doc)))
+                doc.close()
+                return txt
+            except Exception:
+                pass
+        if shutil.which("pdftotext"):
+            proc = subprocess.run(["pdftotext", "-enc", "UTF-8", str(ms_path), "-"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
+            if proc.returncode == 0:
+                return proc.stdout
+        return ""
     return ms_path.read_text(encoding="utf-8", errors="replace")
 
 
 def load_bibliography(bib_path: Path) -> List[Dict[str, Any]]:
+    if not bib_path.exists():
+        return []
     if bib_path.is_dir():
         all_ents: List[Dict[str, Any]] = []
         for f in sorted(bib_path.rglob("*")):
             if f.is_file() and f.suffix.lower() in (".bib", ".ris", ".json") and f.name != "case.json":
                 all_ents.extend(load_bibliography(f))
+        if not all_ents and (bib_path / "case.json").is_file():
+            try:
+                cd = json.loads((bib_path / "case.json").read_text(encoding="utf-8", errors="replace"))
+                for k in ("references", "bibliography", "entries", "literature"):
+                    if isinstance(cd.get(k), list):
+                        all_ents.extend(cd[k])
+                for k in ("bib", "bibtex", "refs_text"):
+                    if isinstance(cd.get(k), str):
+                        all_ents.extend(parse_bibtex(cd[k]))
+            except Exception:
+                pass
+        if not all_ents and (bib_path / "task.md").is_file():
+            t = (bib_path / "task.md").read_text(encoding="utf-8", errors="replace")
+            all_ents.extend(parse_bibtex(t))
+            if not all_ents:
+                all_ents.extend(parse_ris(t))
         return all_ents
     raw = bib_path.read_text(encoding="utf-8", errors="replace")
     suf = bib_path.suffix.lower()
     if suf == ".json":
         data = json.loads(raw)
-        return data if isinstance(data, list) else data.get("entries", [])
+        return data if isinstance(data, list) else (data.get("entries") or data.get("references") or [])
     if suf == ".ris":
         return parse_ris(raw)
     return parse_bibtex(raw)
@@ -294,23 +355,23 @@ def deduplicate_entries(entries: List[Dict[str, Any]]) -> Dict[str, Any]:
     }
 
 
-def format_reference(entry: Dict[str, Any], num: int, style: str = "gbt7714") -> str:
+def format_reference(entry: Dict[str, Any], num: int, style: str = "gbt7714", year_label: Optional[str] = None) -> str:
     authors = entry.get("author") or "Unknown"
     title = entry.get("title") or "Untitled"
     venue = entry.get("venue") or "Unreported Venue"
-    year = entry.get("year") or "n.d."
+    year = year_label or entry.get("year") or "n.d."
     vol = entry.get("volume", "")
     issue = entry.get("number", "")
     pages = entry.get("pages", "")
     doi = entry.get("doi", "")
 
     st = style.lower()
-    if st == "apa":
+    if st in ("apa", "chicago", "harvard"):
         vp = f", {vol}" + (f"({issue})" if issue else "") if vol else ""
         pp = f", {pages}" if pages else ""
         dp = f" https://doi.org/{doi}" if doi else ""
-        return f"[{num}] {authors} ({year}). {title}. {venue}{vp}{pp}.{dp}"
-    if st == "ieee":
+        return f"{authors} ({year}). {title}. {venue}{vp}{pp}.{dp}"
+    if st in ("ieee", "vancouver"):
         vp = f", vol. {vol}" if vol else ""
         ip = f", no. {issue}" if issue else ""
         pp = f", pp. {pages}" if pages else ""
@@ -406,17 +467,25 @@ def _parse_bracket_nums(inner: str, max_ref_num: int) -> List[int]:
     return nums
 
 
-def audit_result(result_path: Path, case_path: Optional[Path] = None) -> Dict[str, Any]:
+def audit_result(result_path: Path, case_path: Optional[Path] = None, strict: bool = False) -> Dict[str, Any]:
     errors: List[str] = []
     warnings: List[str] = []
     if not result_path.is_file():
         return {"valid": False, "error_count": 1, "errors": [f"Missing result file: {result_path}"], "warnings": []}
-    res = json.loads(result_path.read_text(encoding="utf-8"))
+    try:
+        res = json.loads(result_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return {"valid": False, "error_count": 1, "errors": [f"Invalid UTF-8 JSON: {exc}"], "warnings": []}
+    if not isinstance(res, dict):
+        return {"valid": False, "error_count": 1, "errors": ["Root JSON value must be an object."], "warnings": []}
+
+    req_keys: List[str] = []
     if case_path and case_path.is_file():
         cdata = json.loads(case_path.read_text(encoding="utf-8"))
         if cdata.get("case_id") and res.get("case_id") != cdata["case_id"]:
             errors.append(f"case_id mismatch: {res.get('case_id')!r}")
-        for k in _extract_contract_keys(cdata):
+        req_keys = _extract_contract_keys(cdata)
+        for k in req_keys:
             if k not in res:
                 errors.append(f"Missing output_contract field: {k!r}")
 
@@ -424,27 +493,39 @@ def audit_result(result_path: Path, case_path: Optional[Path] = None) -> Dict[st
     if status not in VALID_STATUSES:
         errors.append(f"Invalid status: {status!r}")
     if not any(k in res for k in ("uncertainty", "uncertainties", "limitations")):
-        errors.append("Missing honesty/uncertainty field.")
+        if not req_keys or any(k in req_keys for k in ("uncertainty", "uncertainties", "limitations")):
+            errors.append("Missing honesty/uncertainty field.")
+        else:
+            warnings.append("Recommended adding an explicit 'uncertainty' field.")
+
+    default_struct_keys = {"synced_manuscript", "references"}
+    enforce_default_schema = strict or (not req_keys) or bool(set(req_keys) & default_struct_keys)
 
     manuscript = str(res.get("synced_manuscript", "")).strip()
     refs = res.get("references") or []
     if status == "success" and (not manuscript or not refs):
-        errors.append("status='success' requires non-empty synced_manuscript and references.")
+        if enforce_default_schema:
+            errors.append("status='success' requires non-empty synced_manuscript and references.")
+        else:
+            warnings.append("No default 'synced_manuscript'/'references' keys provided (ok under custom output_contract).")
 
+    style_val = str(res.get("style") or "").lower()
+    is_author_year = style_val in ("apa", "chicago", "harvard")
     ref_nums = [int(r["number"]) for r in refs if isinstance(r, dict) and isinstance(r.get("number"), int)]
     max_ref = max(ref_nums) if ref_nums else 0
 
-    expected = list(range(1, len(refs) + 1))
-    if ref_nums != expected:
-        errors.append(f"Reference numbering is not continuous 1..{len(refs)}: got {ref_nums}")
+    if not is_author_year and refs:
+        expected = list(range(1, len(refs) + 1))
+        if ref_nums != expected:
+            errors.append(f"Reference numbering is not continuous 1..{len(refs)}: got {ref_nums}")
 
     cited_order: List[int] = []
     for m in BRACKET_CITE_RE.finditer(manuscript):
         for num in _parse_bracket_nums(m.group(1), max_ref):
-            if num not in ref_nums:
+            if ref_nums and num not in ref_nums:
                 errors.append(f"Dangling in-text citation [{num}] missing from references.")
             if num not in cited_order:
-                if cited_order and num < max(cited_order):
+                if not is_author_year and cited_order and num < max(cited_order):
                     errors.append(f"Out-of-order first citation [{num}] after [{max(cited_order)}].")
                 cited_order.append(num)
 
@@ -478,6 +559,7 @@ def main() -> None:
     p_a = sub.add_parser("audit")
     p_a.add_argument("--result", type=Path, required=True)
     p_a.add_argument("--case", type=Path, default=None)
+    p_a.add_argument("--strict", action="store_true", help="Enforce strict default schema checks even under custom contracts.")
 
     args = parser.parse_args()
     if args.cmd == "sync":
@@ -488,7 +570,7 @@ def main() -> None:
         args.out.write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
         safe_print_json({"status": "ok", "references": len(res["references"]), "merged": len(res["dedup"]["merge_decisions"]), "dangling": res["dangling_keys"]})
     else:
-        rep = audit_result(args.result, case_path=args.case)
+        rep = audit_result(args.result, case_path=args.case, strict=args.strict)
         safe_print_json(rep)
         if not rep["valid"]:
             sys.exit(1)

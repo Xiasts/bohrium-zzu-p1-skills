@@ -188,6 +188,15 @@ def _extract_text_paragraphs(path: Path) -> Tuple[List[Dict[str, Any]], Dict[str
     if path.suffix.lower() == ".json":
         obj = json.loads(raw)
         paras: List[Dict[str, Any]] = []
+        if isinstance(obj, dict) and not (obj.get("paragraphs") or obj.get("sections")):
+            for tk in ("source_text", "text", "manuscript", "paper", "document", "body", "abstract", "prompt"):
+                v = obj.get(tk)
+                if isinstance(v, str) and v.strip():
+                    for c in re.split(r"\r?\n\s*\r?\n", v.strip()):
+                        if c.strip():
+                            paras.append({"page": None, "section": tk, "text": re.sub(r"\s*\r?\n\s*", " ", c).strip(), "source_ref": f"case_{tk}"})
+            if paras:
+                return paras, {"backend": "json_input", "anomalies": []}
         items = obj if isinstance(obj, list) else obj.get("paragraphs") or obj.get("sections") or []
         for idx, it in enumerate(items, 1):
             if isinstance(it, str) and it.strip():
@@ -267,7 +276,11 @@ def _resolve_input_source(input_path: Path) -> Optional[Path]:
             if cands:
                 return cands[0]
         if (input_path / "case.json").is_file():
-            return input_path / "case.json"
+            ps, _ = _extract_text_paragraphs(input_path / "case.json")
+            if ps:
+                return input_path / "case.json"
+        if (input_path / "task.md").is_file():
+            return input_path / "task.md"
     return None
 
 

@@ -8,8 +8,8 @@
     "valid": false,
     "error_count": 3,
     "warning_count": 1,
-    "parameters_verified": 1,
-    "mismatches": [
+    "parameter_rows_checked": 1,
+    "parameter_mismatches": [
       {
         "param": "lr",
         "source_file": "guessed_file.yaml",
@@ -30,8 +30,8 @@
     "valid": true,
     "error_count": 0,
     "warning_count": 0,
-    "parameters_verified": 4,
-    "mismatches": [],
+    "parameter_rows_checked": 4,
+    "parameter_mismatches": [],
     "errors": [],
     "warnings": []
   },

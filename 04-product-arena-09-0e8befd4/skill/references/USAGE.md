@@ -1,18 +1,15 @@
 # 使用与方法说明（USAGE）
 
-## 1. 适用场景与核心能力
-- **聚焦方向**：科学命题原子化拆解（单条 Nanopublication 只含唯一可判真假命题）、受控关系词表约束、最小充分证据匹配、来源文献元数据完整绑定，以及标准 TriG RDF 命名图导出。
-- **受控关系词表（14 词）**：`increases`, `decreases`, `improves`, `outperforms`, `causes`, `correlates_with`, `inhibits`, `requires`, `fails_under`, `reports_value`, `supports`, `contradicts`, `uses`, `measured_on`。
-- **支持输入**：`.pdf`、`.docx`、`.md`、`.txt`、`.json` 或 `/input` 目录。
+## 1. 适用范围与输出架构
+- **聚焦方向**：把科研论文/段落切分为可机读、单主张、强条件绑定的原子 Nanopublication，附带逐字最短原文证据与 4-graph RDF TriG（`Head` / `Assertion` / `Provenance` / `Pubinfo`）可导出格式。
+- **输入支持**：`.pdf`（优先 `pymupdf` 剥离侧边垂直水印，自动回退 `pdftotext`）、`.docx`、`.md`、`.txt`、`.tex`、`.json`，以及直接传 `/input` 目录（缺独立论文文件时自动读取 `case.json`/`task.md`）。
 
-## 2. 调用步骤与自查门禁
-1. **分句与候选命题线索抽取**：
+## 2. 命令与参数参考
+1. **抽取候选句与段落溯源索引**：
    ```bash
    python3 /skills/weekly-skill/scripts/prepare_assertions.py /input --out /app/work/assertion_candidates.json
    ```
-   自动标注推荐受控关系、`detected_conditions`（条件/限定子句线索）及 `evidence_type_hint`（区分直接实验测定与转引/推测）。
-2. **原子拆解与早落盘**：写入 `/app/output/result.json`（保留 `output_contract` 全字段与 `assertion` / `provenance` / `pubinfo`），避免把多个并发命题捆绑为长复合句。
-3. **质量核验与 TriG 序列化导出**：
+2. **校验原子性与 TriG 导出**：
    ```bash
    python3 /skills/weekly-skill/scripts/verify_nanopubs.py \
      --result /app/output/result.json \
@@ -20,7 +17,4 @@
      --case /input/case.json \
      --export-trig /app/output/nanopublications.trig
    ```
-   门禁校验全部 `errors` 归零，且 `/app/output/nanopublications.trig` 合法可读后完成。
-
-## 3. 已知限制与诚实原则
-- 对于仅在图表像素中给出数值而正文未提及的结论，若容器无可读 OCR 或原文未陈述具体数字，应降级标为不确定并在 `uncertainty` 明示。
+   支持标准 `output_contract` 严格检查，并在自定义 `output_contract` 下对可选默认结构字段降级为友好 warnings（追加 `--strict` 可强制严格检查）。

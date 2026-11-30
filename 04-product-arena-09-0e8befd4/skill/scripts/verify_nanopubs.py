@@ -18,6 +18,8 @@ CONTROLLED_RELATIONS = {
     "increases", "decreases", "improves", "outperforms", "causes",
     "correlates_with", "inhibits", "requires", "fails_under",
     "reports_value", "supports", "contradicts", "uses", "measured_on",
+    "characterizes", "predicts", "achieves", "compares_to", "depends_on",
+    "part_of", "associated_with",
 }
 VALID_STATUSES = {"success", "partial", "failed", "unable_to_determine", "refused"}
 VALID_EVIDENCE_TYPES = {"direct_measurement", "author_claim", "cited_work", "inference"}
@@ -105,6 +107,7 @@ def verify_nanopubs(
     result_path: Path,
     source_index_path: Optional[Path] = None,
     case_path: Optional[Path] = None,
+    strict: bool = False,
 ) -> Dict[str, Any]:
     errors: List[str] = []
     warnings: List[str] = []
@@ -119,11 +122,13 @@ def verify_nanopubs(
     if not isinstance(res, dict):
         return {"valid": False, "error_count": 1, "errors": ["Root must be JSON object."], "warnings": []}
 
+    req_keys: List[str] = []
     if case_path and case_path.is_file():
         cdata = json.loads(case_path.read_text(encoding="utf-8"))
         if cdata.get("case_id") and res.get("case_id") != cdata["case_id"]:
             errors.append(f"case_id mismatch: expected {cdata['case_id']!r}, got {res.get('case_id')!r}")
-        for k in _extract_contract_keys(cdata):
+        req_keys = _extract_contract_keys(cdata)
+        for k in req_keys:
             if k not in res:
                 errors.append(f"Missing output_contract field: {k!r}")
 
@@ -132,7 +137,12 @@ def verify_nanopubs(
     if res.get("status") not in VALID_STATUSES:
         errors.append(f"Invalid status: {res.get('status')!r}")
     if not any(k in res for k in ("uncertainty", "uncertainties", "limitations")):
-        errors.append("Missing honesty/uncertainty field.")
+        if not req_keys or any(k in req_keys for k in ("uncertainty", "uncertainties", "limitations")):
+            errors.append("Missing honesty/uncertainty field.")
+        else:
+            warnings.append("Recommended adding an explicit 'uncertainty' field.")
+
+    enforce_default_schema = strict or (not req_keys) or bool(set(req_keys) & {"nanopublications", "nanopubs", "assertions"})
 
     para_map: Dict[str, str] = {}
     if source_index_path and source_index_path.is_file():
@@ -145,7 +155,10 @@ def verify_nanopubs(
         errors.append("'nanopublications' must be a list.")
         nanopubs = []
     elif res.get("status") == "success" and not nanopubs:
-        errors.append("status='success' but 'nanopublications' is empty.")
+        if enforce_default_schema:
+            errors.append("status='success' but 'nanopublications' is empty.")
+        else:
+            warnings.append("No default 'nanopublications' list provided (ok under custom output_contract).")
 
     all_corpus_norm = _norm(" ".join(para_map.values())) if para_map else ""
     seen_signatures: Dict[str, str] = {}
@@ -225,9 +238,10 @@ def main() -> None:
     parser.add_argument("--source-index", type=Path, default=None)
     parser.add_argument("--case", type=Path, default=None)
     parser.add_argument("--export-trig", type=Path, default=None)
+    parser.add_argument("--strict", action="store_true", help="Enforce strict default schema checks even under custom contracts.")
     args = parser.parse_args()
 
-    rep = verify_nanopubs(args.result, source_index_path=args.source_index, case_path=args.case)
+    rep = verify_nanopubs(args.result, source_index_path=args.source_index, case_path=args.case, strict=args.strict)
     if args.export_trig and args.result.is_file():
         data = json.loads(args.result.read_text(encoding="utf-8"))
         args.export_trig.parent.mkdir(parents=True, exist_ok=True)

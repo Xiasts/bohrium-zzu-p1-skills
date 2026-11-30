@@ -57,6 +57,7 @@ def verify_kg_result(
     result_path: Path,
     corpus_index_path: Optional[Path] = None,
     case_path: Optional[Path] = None,
+    strict: bool = False,
 ) -> Dict[str, Any]:
     errors: List[str] = []
     warnings: List[str] = []
@@ -72,12 +73,14 @@ def verify_kg_result(
         return {"valid": False, "error_count": 1, "errors": ["Root must be JSON object."], "warnings": []}
 
     root_case_meta: Dict[str, Any] = {}
+    req_keys: List[str] = []
     if case_path and case_path.is_file():
         cdata = json.loads(case_path.read_text(encoding="utf-8"))
         root_case_meta = cdata
         if cdata.get("case_id") and res.get("case_id") != cdata["case_id"]:
             errors.append(f"case_id mismatch: expected {cdata['case_id']!r}, got {res.get('case_id')!r}")
-        for k in _extract_contract_keys(cdata):
+        req_keys = _extract_contract_keys(cdata)
+        for k in req_keys:
             if k not in res:
                 errors.append(f"Missing output_contract field: {k!r}")
 
@@ -86,7 +89,12 @@ def verify_kg_result(
     if res.get("status") not in VALID_STATUSES:
         errors.append(f"Invalid status: {res.get('status')!r}")
     if not any(k in res for k in ("uncertainty", "uncertainties", "limitations")):
-        errors.append("Missing honesty/uncertainty field.")
+        if not req_keys or any(k in req_keys for k in ("uncertainty", "uncertainties", "limitations")):
+            errors.append("Missing honesty/uncertainty field.")
+        else:
+            warnings.append("Recommended adding an explicit 'uncertainty' field.")
+
+    enforce_default_schema = strict or (not req_keys) or bool(set(req_keys) & {"knowledge_graph", "graph", "kg", "executed_queries"})
 
     para_lookup: Dict[Tuple[str, str], str] = {}
     paper_meta: Dict[str, Dict[str, Any]] = {}
@@ -170,15 +178,17 @@ def verify_kg_result(
         errors.append(f"Multi-paper corpus has {len(paper_meta)} sources, but graph evidence only cites {sorted(sources_represented)}.")
 
     if not isinstance(res.get("non_merge_conflicts"), list) or not res.get("non_merge_conflicts"):
-        (errors if (len(paper_meta) >= 2 and res.get("status") == "success") else warnings).append(
+        (errors if (enforce_default_schema and len(paper_meta) >= 2 and res.get("status") == "success") else warnings).append(
             "Missing non-empty 'non_merge_conflicts' documenting cross-paper distinct objects not merged."
         )
     if not isinstance(res.get("merge_decisions"), list):
-        errors.append("Missing 'merge_decisions' list.")
+        (errors if enforce_default_schema else warnings).append("Missing 'merge_decisions' list.")
 
     queries = res.get("executed_queries") or []
     if not isinstance(queries, list) or len(queries) < 3:
-        errors.append(f"At least 3 executed queries required in 'executed_queries'; found {len(queries) if isinstance(queries, list) else 0}.")
+        (errors if enforce_default_schema else warnings).append(
+            f"At least 3 executed queries required in 'executed_queries'; found {len(queries) if isinstance(queries, list) else 0}."
+        )
 
     return {
         "valid": len(errors) == 0,
@@ -199,9 +209,10 @@ def main() -> None:
     parser.add_argument("--result", type=Path, required=True)
     parser.add_argument("--corpus-index", type=Path, default=None)
     parser.add_argument("--case", type=Path, default=None)
+    parser.add_argument("--strict", action="store_true", help="Enforce strict default schema checks even under custom contracts.")
     args = parser.parse_args()
 
-    rep = verify_kg_result(args.result, corpus_index_path=args.corpus_index, case_path=args.case)
+    rep = verify_kg_result(args.result, corpus_index_path=args.corpus_index, case_path=args.case, strict=args.strict)
     safe_print_json(rep)
     if not rep["valid"]:
         sys.exit(1)

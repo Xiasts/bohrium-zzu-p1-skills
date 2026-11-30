@@ -3,7 +3,8 @@
   "files_scanned": [
     "configs/train.yaml",
     "logs/train.log",
-    "requirements.txt"
+    "requirements.txt",
+    "case.json"
   ],
   "parameters": [
     {

@@ -10,7 +10,7 @@
     ],
     "duplicate_candidates": [],
     "errors": [
-      "NP-BASE-1: relation 'makes_better' not in controlled vocabulary ['causes', 'contradicts', 'correlates_with', 'decreases', 'fails_under', 'improves', 'increases', 'inhibits', 'measured_on', 'outperforms', 'reports_value', 'requires', 'supports', 'uses']",
+      "NP-BASE-1: relation 'makes_better' not in controlled vocabulary ['achieves', 'associated_with', 'causes', 'characterizes', 'compares_to', 'contradicts', 'correlates_with', 'decreases', 'depends_on', 'fails_under', 'improves', 'increases', 'inhibits', 'measured_on', 'outperforms', 'part_of', 'predicts', 'reports_value', 'requires', 'supports', 'uses']",
       "NP-BASE-1: evidence_quote does not appear verbatim in P003.",
       "NP-BASE-1: pubinfo missing source paper identifier (paper_id/title/doi)."
     ],

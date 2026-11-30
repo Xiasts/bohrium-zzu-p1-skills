@@ -124,6 +124,16 @@ def _extract_paragraphs(path: Path) -> List[Dict[str, Any]]:
     raw = path.read_text(encoding="utf-8", errors="replace")
     if suf == ".json":
         obj = json.loads(raw)
+        if isinstance(obj, dict) and not (obj.get("paragraphs") or obj.get("blocks")):
+            out = []
+            for k in ("paper", "manuscript", "text", "content", "document", "body", "abstract", "prompt"):
+                v = obj.get(k)
+                if isinstance(v, str) and v.strip():
+                    for c in re.split(r"\r?\n\s*\r?\n", v.strip()):
+                        if c.strip():
+                            out.append({"page": None, "section": k, "text": re.sub(r"\s*\r?\n\s*", " ", c).strip()})
+            if out:
+                return out
         items = obj if isinstance(obj, list) else obj.get("paragraphs") or obj.get("blocks") or []
         out = []
         for it in items:
@@ -146,7 +156,11 @@ def _resolve_input_source(input_path: Path) -> Optional[Path]:
             if cands:
                 return cands[0]
         if (input_path / "case.json").is_file():
-            return input_path / "case.json"
+            cj = input_path / "case.json"
+            if _extract_paragraphs(cj):
+                return cj
+        if (input_path / "task.md").is_file():
+            return input_path / "task.md"
     return None
 
 

@@ -132,6 +132,16 @@ def _load_paragraphs(path: Path) -> Tuple[List[Dict[str, Any]], str, List[Dict[s
     raw = path.read_text(encoding="utf-8", errors="replace")
     if suf == ".json":
         data = json.loads(raw)
+        if isinstance(data, dict) and not (data.get("paragraphs") or data.get("blocks")):
+            out = []
+            for tk in ("paper", "manuscript", "text", "document", "content", "body", "abstract", "prompt"):
+                v = data.get(tk)
+                if isinstance(v, str) and v.strip():
+                    for c in re.split(r"\r?\n\s*\r?\n", v.strip()):
+                        if c.strip():
+                            out.append({"page": None, "section": tk, "text": re.sub(r"\s*\r?\n\s*", " ", c).strip()})
+            if out:
+                return out, "json", anomalies
         items = data if isinstance(data, list) else data.get("paragraphs") or data.get("blocks") or []
         out = []
         for it in items:
@@ -154,7 +164,11 @@ def _resolve_input_source(input_path: Path) -> Optional[Path]:
             if cands:
                 return cands[0]
         if (input_path / "case.json").is_file():
-            return input_path / "case.json"
+            ps, _, _ = _load_paragraphs(input_path / "case.json")
+            if ps:
+                return input_path / "case.json"
+        if (input_path / "task.md").is_file():
+            return input_path / "task.md"
     return None
 
 

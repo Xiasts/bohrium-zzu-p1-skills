@@ -1,6 +1,9 @@
 {
   "status": "ok",
   "source_file": "D:\\code\\codenew\\poer\\submissions\\08-product-arena-04-4b82ad21\\local_eval\\cases\\intro_sim_01\\input\\materials.json",
+  "files_scanned": [
+    "materials.json"
+  ],
   "literature_count": 2,
   "own_evidence_count": 1,
   "literature_ids": [

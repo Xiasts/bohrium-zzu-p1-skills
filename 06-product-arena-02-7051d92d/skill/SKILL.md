@@ -1,61 +1,72 @@
 ---
 name: academic-language-polishing
 description: >
-  Minimal-edit, meaning-preserving academic language polishing skill with sentence-level diff
-  rationale, terminology unification across sections, first-occurrence acronym & US/UK spelling
-  consistency checks, epistemic qualifier conservation, multi-format (.md/.txt/.tex/.docx/.pdf/.json)
-  ingestion, and automated number/citation/reference auditing. Trigger when polishing manuscripts,
-  fixing Chinglish/grammar, unifying terminology, or producing /app/output/result.json.
-version: 1.1.0
-tags: [academic-polishing, minimal-edit, terminology-consistency, qualifier-conservation]
+  Minimal-edit, meaning-preserving academic language polishing skill with direct sentence-level diff
+  rationale, terminology/acronym/US-UK/hyphenation unification across sections, epistemic qualifier
+  conservation, genre/register calibration (EN & ZH journal/abstract/grant/rebuttal), multi-format
+  (.md/.txt/.tex/.docx/.pdf/.json) ingestion, and non-blocking fact-conservation auditing.
+version: 2.0.0
+tags: [academic-polishing, minimal-edit, terminology-consistency, qualifier-conservation, chinglish-cleanup]
 ---
 
-# Academic Language Polishing — 最小编辑、术语统一与限定守恒学术润色技能
+# Academic Language Polishing — 最小编辑、限定守恒与学术语域润色技能
 
-本 Skill 面向科研写作润色任务，重点解决基础 Agent 的四类高发扣分：**只提修改意见不交可直接入稿成品（改得对）、润色成口语或宣传腔/中式直译腔（说得像）、顺手删改弱限定词或数字/单位/引用/图表编号（没改坏）、说不清每一处改了什么以及为何改（讲得清）**。
+本 Skill 面向科研写作润色与修改任务，围绕**改得对（不跑偏原意且交付干净可入稿成品）、说得像（精准学术语域与去中式英语）、没改坏（数字/单位/引用/图表公式/限定强度绝对守恒）、讲得清（句级理由与可疑处显式标注）**构建轻量高增益工作流。
 
-> **路径与触发约束**：评测容器将本 Skill 安装于 `/skills/weekly-skill`，所有命令默认直接调用 `/skills/weekly-skill/scripts/polish_auditor.py`（本地调试时改用相对路径）。仅在任务要求语言润色、句法修正、语域调整或术语统一时做文本修改；遇到纯内容问答时绝不擅自改写原意或数字。详细体裁风格与中式英语替换规则见 [`references/POLISHING_STYLE_AND_GLOSSARY_GUIDE.md`](references/POLISHING_STYLE_AND_GLOSSARY_GUIDE.md)。
-
----
-
-## 一、核心原则（严格对齐评分规范）
-
-1. **最小编辑 + 句级可核验对照**：禁止用整段大重写覆盖作者原意；按 `S001, S002...` 保留 `original`、`revised`、`edit_type`（`grammar | register | conciseness | terminology | clarity | chinglish`）、`rationale` 与 `risk_flag`。
-2. **语义与事实绝对守恒**：
-   - 保留学术限定强度（绝不可把 `may / suggests / partially / under these conditions` 偷换为 `proves / definitively / always / dramatically`）；允许精简叠床架屋的多重弱限定（例如 `may possibly suggest` → `suggests`），但禁止剥光全部限定词；
-   - 数字、小数、百分比、科学计数法、单位、LaTeX 公式、文献引用（`[N]` / `\cite{}`）及图表编号（`Fig. N` / `Table N` / `Eq. (N)`，严防交叉错配）零增删、零篡改。
-3. **术语、缩写与拼写全篇锁定**：建立 `glossary`（含 `preferred` 与 `disallowed_variants`），统一英美拼写与连字符格式（如 `real-time` vs `real time`），核查缩写是否在正文首次出现时已定义。
-4. **严格适配输入契约 + 双成品交付**：先读取 `/input/case.json` 的 `output_contract` 与 `task.md` 的体裁/受众要求（期刊论文 / 摘要 / 基金申请书 / 审稿回复 / 学位论文），在 `/app/output/result.json` 保留全部契约字段（先写 `status="partial"` 防超时），并导出可直接编辑的 `/app/output/polished_manuscript.md` 与 `/app/output/revision_diff.md`。
+> **容器路径约定**：评测容器安装于 `/skills/weekly-skill`，脚本通过 `/skills/weekly-skill/scripts/polish_auditor.py` 调用（本地测试用相对路径）。详细体裁风格与中英词表见 [`references/POLISHING_STYLE_AND_GLOSSARY_GUIDE.md`](references/POLISHING_STYLE_AND_GLOSSARY_GUIDE.md)、[`references/USAGE.md`](references/USAGE.md)、[`references/EXAMPLES.md`](references/EXAMPLES.md) 与 [`references/FALLBACK_PLAYBOOK.md`](references/FALLBACK_PLAYBOOK.md)。
 
 ---
 
-## 二、标准执行流程（4 步闭环）
+## 一、五步精准润色工艺（直接内化，不走多余空转）
 
-### Step 0 — 读取契约、体裁与材料清单
-读取 `/input/case.json`、`task.md` 及 `/environment/resources.yaml`（若存在），确认：`case_id`、输入文件（或 `/input` 目录）、目标受众/体裁与语域（Journal / Grant / Rebuttal / Abstract / Thesis）、目标语言（英 / 中 / 中英对照）及 `output_contract` 必需字段名。
+1. **边界锁死：数值、公式、引用、图表零修改**
+   - 保护全部 `$...$`、`$$...$$`、`\cite{}`、`[N]`、`Fig. N`、`Table N`、`Eq. (N)` 及具体数值/小数/单位原样对齐（仅允许修正明显格式笔误如 `12.5 %` → `12.5%`）；
+   - **禁止跨编号窜改**（绝不把 `Fig. 1` 写成 `Table 1`）。
+2. **认知限定强度守恒（Epistemic Qualifier Conservation）**
+   - 原句中的真实科学限度词 `may / might / could / suggests / indicates / partially / under these conditions / 可能 / 初步表明 / 在该条件下` **绝对禁止升级为** `proves / definitively / always / dramatically / 彻底解决 / 证明`；
+   - 允许精简纯语义重复的双重弱限定（如 `may possibly suggest` → `suggests`），但严禁删光全部限定。
+3. **外科手术式最小编辑 + 去中式英语/口语夸大**
+   - 优先保留原作者合理句式骨架，只修主谓一致、冠词/介词误用、歧义指代、冗余填充词（*with the rapid development of / in order to achieve the purpose of / play an important role in* → 直接给出科学动词主干）与口语/宣传词（*a lot of / very good / amazing / revolutionary* → *substantial / notable / pronounced*）；
+   - 不得把干净段落大拆重写成陌生译文；遇到逻辑断裂或实证歧义处不主观脑补，仅修显性语法并将疑问标入 `risk_flag` 与 `uncertainty`。
+4. **全篇术语、缩写与拼写一致性锁定**
+   - 建立固定 `glossary`（`preferred` + `disallowed_variants`），跨标题/摘要/正文/图注统一术语译名或英美拼写（美式 `-ize/-or` 或英式 `-ise/-our` 二选一贯通）、连字符（`real-time` vs `real time`）及缩写规则（非通用缩写在首次出现处定义 `Full Name (ABBR)`）。
+5. **体裁与交付纯净度**：
+   - 自动按 `task.md` 匹配体裁：期刊正文（中性客观）/ 摘要（高信息密度）/ 基金申请（明确问题与可行性）/ 审稿回复（礼貌实证逐条回应）/ 中文论文（书面规范、长短句拆顺）；
+   - **`/app/output/polished_manuscript.md`（及 `polished_text`）必须是可直接并入原稿的干净学术正文，绝不在正文尾部自造冗余对比说明或自夸段落**（修改理由统一放在 `edits[].rationale` 与 `revision_diff.md`）。
 
-### Step 1 — 多格式建索与润色风险体检（1 条命令）
+---
+
+## 二、轻量四步执行流程（64 req / 900s 预算优化）
+
+### Step 0 — 读取契约、体裁与语料
+读取 `/input/case.json`、`task.md` 与 `/environment/resources.yaml`（若存在），明确 `case_id`、目标体裁/语种及 **`output_contract` 全字段名**（若使用自定义字段名，以 `case.json` 契约为准）。仅在用户要求润色/改稿时改写正文；纯内容问答不触发文本篡改。
+
+### Step 1 — 建索与体检（1 条命令）
 ```bash
 python3 /skills/weekly-skill/scripts/polish_auditor.py index /input --out /app/work/manuscript_index.json
 ```
-（也可直接传单文件路径 `.md` / `.txt` / `.tex` / `.docx` / `.pdf` / `.json`。）
-脚本自动完成：逐段逐句编号 `S001..Snnn`，提取每句中的数字/引用/图表公式号/弱限定词，并检出**中式英语/夸大语病命中 (`chinglish_or_wordy_hits`)、未在首现处定义的高频缩写 (`undefined_acronyms`)、全篇英美拼写或连字符不一致 (`style_inconsistencies`)**。
+脚本支持 `.md/.txt/.tex/.docx/.pdf/.json` 及内嵌文本，确定性编号 `S001..Snnn`，同时标出中式英语、未定义缩写与英美混写风险。
 
-### Step 2 — 锁定术语表、按目标语域逐句最小润色并早落盘
-参考 `references/POLISHING_STYLE_AND_GLOSSARY_GUIDE.md`，完成：
-1. 建立统一 `glossary` 列表（锁定首选译法/英文拼写与禁用变体）；
-2. 对 `S001..Snnn` 逐句最小编辑，保护 `$...$`、`\cite{}` 与原始编号；遇原句存在逻辑矛盾或语义模糊处不臆测改写，只做保守语法修复并将疑问记入 `edits[].risk_flag` 与 `uncertainty`（如实置 `human_review_list`）；
-3. 写入 `/app/output/result.json`（先写 `status="partial"` 保证随时可用，并严格匹配 `/input/case.json` `output_contract` 的所有字段名）。
+### Step 2 — 锁定术语并完成润色、落盘与 Diff 导出
+基于 `manuscript_index.json` 完成最小编辑，写出 `/app/output/result.json`（严格匹配 `case.json` 的 `output_contract` 全字段；长稿分批先行写出 `status="partial"`），并导出可编辑成品与对照报告：
+```bash
+python3 /skills/weekly-skill/scripts/polish_auditor.py export-diff --result /app/output/result.json --out-dir /app/output
+```
 
-### Step 3 — 事实守恒审计与可编辑成品导出（必跑）
+### Step 3 — 事实守恒与术语一致自检（1 条命令收尾）
 ```bash
 python3 /skills/weekly-skill/scripts/polish_auditor.py audit \
   --result /app/output/result.json \
   --index /app/work/manuscript_index.json \
   --case /input/case.json
-
-python3 /skills/weekly-skill/scripts/polish_auditor.py export-diff \
-  --result /app/output/result.json \
-  --out-dir /app/output
 ```
-门禁检查全部 `errors` 归零后（数字含 `%` 归一化、引用与图表编号、限定强度、禁用术语残留、修改理由与契约字段），将最终状态更新为 `status="success"`（若仍存在待作者确认语义歧义则保留诚实 `status="partial"`），再复跑一次 `audit` 验证通过后结束。
+核验全部 `errors` 为零（数字、`[N]`、`Fig./Table/Eq.`、限定强度、禁用术语与契约完整度），确认最终诚实 `status`（`success` 或待作者确认歧义时保持 `partial`）后完成任务（无需重复多遍无意义重跑）。
+
+---
+
+## 三、交付前快速自检清单（5 项）
+1. 原文数值、单位、科学计数法、引文与图表编号是否 100% 守恒、零窜改？
+2. 是否保留了科学的限定强度，无口语词与虚假“大幅超越”夸大词？
+3. 术语译法、英美拼写、连字符与首现缩写是否在全篇锁定统一？
+4. 每句实质改稿是否在 `edits` 中给清了具体 `edit_type` 与可核验 `rationale`？
+5. `polished_manuscript.md` 是否干净无自造对比废话，且 `result.json` 严丝合缝匹配 `output_contract`？

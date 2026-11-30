@@ -208,7 +208,7 @@ def _extract_json_paragraphs(json_path: Path) -> List[str]:
                 if k in obj and obj[k]:
                     pull(obj[k])
 
-    if isinstance(data, dict) and ("manuscript" in data or "draft" in data or "text" in data or "paragraphs" in data or "sections" in data or "sentences" in data):
+    if isinstance(data, dict) and any(k in data for k in ("manuscript", "draft", "source_text", "original_text", "text", "paragraphs", "sections", "sentences", "body", "prompt")):
         pull(data)
     elif isinstance(data, list):
         pull(data)
@@ -226,8 +226,10 @@ def _collect_paragraphs_from_source(input_path: Path) -> Tuple[List[str], List[s
             and p.name not in ("case.json", "task.md", "resources.yaml")
             and p.suffix.lower() in (".md", ".txt", ".tex", ".docx", ".pdf", ".json")
         )
-        if not candidates and (input_path / "case.json").is_file():
-            candidates = [input_path / "case.json"]
+        if not candidates:
+            for fb in ("case.json", "task.md"):
+                if (input_path / fb).is_file():
+                    candidates.append(input_path / fb)
         files = candidates
     else:
         files = [input_path]
@@ -332,7 +334,12 @@ def _first_nonempty(res: Dict[str, Any], keys: Tuple[str, ...], default: Any) ->
     return default
 
 
-def audit_polishing(result_path: Path, index_path: Optional[Path] = None, case_path: Optional[Path] = None) -> Dict[str, Any]:
+def audit_polishing(
+    result_path: Path,
+    index_path: Optional[Path] = None,
+    case_path: Optional[Path] = None,
+    strict: bool = False,
+) -> Dict[str, Any]:
     errors: List[str] = []
     warnings: List[str] = []
 
@@ -346,11 +353,13 @@ def audit_polishing(result_path: Path, index_path: Optional[Path] = None, case_p
     if not isinstance(res, dict):
         return {"valid": False, "error_count": 1, "errors": ["Root must be JSON object."], "warnings": []}
 
+    req_keys: List[str] = []
     if case_path and case_path.is_file():
         cdata = json.loads(case_path.read_text(encoding="utf-8"))
         if cdata.get("case_id") and res.get("case_id") != cdata["case_id"]:
             errors.append(f"case_id mismatch: expected {cdata['case_id']!r}, got {res.get('case_id')!r}")
-        for k in _extract_contract_keys(cdata):
+        req_keys = _extract_contract_keys(cdata)
+        for k in req_keys:
             if k not in res:
                 errors.append(f"Missing output_contract field: {k!r}")
 
@@ -359,7 +368,13 @@ def audit_polishing(result_path: Path, index_path: Optional[Path] = None, case_p
     if res.get("status") not in VALID_STATUSES:
         errors.append(f"Invalid status: {res.get('status')!r}")
     if not any(k in res for k in ("uncertainty", "uncertainties", "human_review_list", "limitations")):
-        errors.append("Missing honesty/uncertainty or human_review_list field.")
+        if not req_keys or any(k in req_keys for k in ("uncertainty", "uncertainties", "human_review_list", "limitations")):
+            errors.append("Missing honesty/uncertainty or human_review_list field.")
+        else:
+            warnings.append("Recommended adding an explicit 'uncertainty' or 'human_review_list' field.")
+
+    default_struct_keys = {"edits", "polished_text", "glossary"}
+    enforce_default_schema = strict or (not req_keys) or bool(set(req_keys) & default_struct_keys)
 
     edits = _first_nonempty(res, ("edits", "sentence_edits", "edit_log", "revision_list", "revisions"), [])
     if not isinstance(edits, list):
@@ -367,9 +382,15 @@ def audit_polishing(result_path: Path, index_path: Optional[Path] = None, case_p
     polished_text = str(_first_nonempty(res, ("polished_text", "revised_text", "polished_manuscript", "output_text"), "")).strip()
     if res.get("status") == "success":
         if not polished_text:
-            errors.append("Missing non-empty polished manuscript text for status='success'.")
+            if enforce_default_schema:
+                errors.append("Missing non-empty polished manuscript text for status='success'.")
+            else:
+                warnings.append("No default 'polished_text' key provided (ok under custom output_contract).")
         if not edits:
-            errors.append("Missing non-empty sentence-level 'edits' list for status='success'.")
+            if enforce_default_schema:
+                errors.append("Missing non-empty sentence-level 'edits' list for status='success'.")
+            else:
+                warnings.append("No default 'edits' list provided (ok under custom output_contract).")
 
     sent_map: Dict[str, str] = {}
     if index_path and index_path.is_file():
@@ -516,6 +537,7 @@ def main() -> None:
     p_aud.add_argument("--result", type=Path, required=True)
     p_aud.add_argument("--index", type=Path, default=None)
     p_aud.add_argument("--case", type=Path, default=None)
+    p_aud.add_argument("--strict", action="store_true", help="Enforce strict default schema checks even under custom contracts.")
 
     p_exp = sub.add_parser("export-diff")
     p_exp.add_argument("--result", type=Path, required=True)
@@ -534,7 +556,7 @@ def main() -> None:
             "style_inconsistencies": len(res.get("style_inconsistencies", [])),
         })
     elif args.cmd == "audit":
-        rep = audit_polishing(args.result, index_path=args.index, case_path=args.case)
+        rep = audit_polishing(args.result, index_path=args.index, case_path=args.case, strict=args.strict)
         safe_print_json(rep)
         if not rep["valid"]:
             sys.exit(1)

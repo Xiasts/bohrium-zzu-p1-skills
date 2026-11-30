@@ -53,7 +53,7 @@ def _extract_contract_keys(case_data: Dict[str, Any]) -> List[str]:
     return []
 
 
-def verify_notes(result_path: Path, skeleton_path: Optional[Path] = None, case_path: Optional[Path] = None) -> Dict[str, Any]:
+def verify_notes(result_path: Path, skeleton_path: Optional[Path] = None, case_path: Optional[Path] = None, strict: bool = False) -> Dict[str, Any]:
     errors: List[str] = []
     warnings: List[str] = []
 
@@ -68,11 +68,13 @@ def verify_notes(result_path: Path, skeleton_path: Optional[Path] = None, case_p
     if not isinstance(res, dict):
         return {"valid": False, "error_count": 1, "errors": ["Root must be JSON object."], "warnings": []}
 
+    req_keys: List[str] = []
     if case_path and case_path.is_file():
         cdata = json.loads(case_path.read_text(encoding="utf-8"))
         if cdata.get("case_id") and res.get("case_id") != cdata["case_id"]:
             errors.append(f"case_id mismatch: expected {cdata['case_id']!r}, got {res.get('case_id')!r}")
-        for k in _extract_contract_keys(cdata):
+        req_keys = _extract_contract_keys(cdata)
+        for k in req_keys:
             if k not in res:
                 errors.append(f"Missing output_contract field: {k!r}")
 
@@ -82,7 +84,12 @@ def verify_notes(result_path: Path, skeleton_path: Optional[Path] = None, case_p
     if status not in VALID_STATUSES:
         errors.append(f"Invalid status: {status!r}")
     if not any(k in res for k in ("uncertainty", "uncertainties", "limitations", "unreported")):
-        errors.append("Missing honesty/uncertainty field.")
+        if not req_keys or any(k in req_keys for k in ("uncertainty", "uncertainties", "limitations", "unreported")):
+            errors.append("Missing honesty/uncertainty field.")
+        else:
+            warnings.append("Recommended adding an explicit 'uncertainty' field.")
+
+    enforce_default_schema = strict or (not req_keys) or bool(set(req_keys) & {"paper_card", "section_notes", "knowledge_items"})
 
     # Check paper card completeness
     card = res.get("paper_card") or {}
@@ -116,7 +123,7 @@ def verify_notes(result_path: Path, skeleton_path: Optional[Path] = None, case_p
     if expected_sections:
         missing_secs = [s for s in expected_sections if _norm(s) not in covered_norm and _sec_key(s) not in covered_norm]
         if missing_secs and status == "success":
-            errors.append(f"Section notes omit non-empty source sections: {missing_secs}")
+            (errors if enforce_default_schema else warnings).append(f"Section notes omit non-empty source sections: {missing_secs}")
         elif missing_secs:
             warnings.append(f"Section notes partial; missing sections: {missing_secs}")
 
@@ -167,9 +174,10 @@ def main() -> None:
     parser.add_argument("--result", type=Path, required=True)
     parser.add_argument("--skeleton", type=Path, default=None)
     parser.add_argument("--case", type=Path, default=None)
+    parser.add_argument("--strict", action="store_true", help="Enforce strict default schema checks even under custom contracts.")
     args = parser.parse_args()
 
-    rep = verify_notes(args.result, skeleton_path=args.skeleton, case_path=args.case)
+    rep = verify_notes(args.result, skeleton_path=args.skeleton, case_path=args.case, strict=args.strict)
     safe_print_json(rep)
     if not rep["valid"]:
         sys.exit(1)

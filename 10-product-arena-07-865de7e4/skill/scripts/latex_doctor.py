@@ -77,9 +77,28 @@ def _count_tabular_spec_cols(spec: str) -> int:
     return sum(1 for ch in cleaned if ch in "lcrpbmX")
 
 
+def _resolve_main_tex(tex_or_dir: Path) -> Optional[Path]:
+    if tex_or_dir.is_file():
+        return tex_or_dir
+    if tex_or_dir.is_dir():
+        texs = sorted(p for p in tex_or_dir.rglob("*.tex") if p.is_file())
+        if not texs:
+            return None
+        with_dc = [p for p in texs if "\\documentclass" in p.read_text(encoding="utf-8", errors="replace")]
+        pool = with_dc or texs
+        for preferred in ("main.tex", "paper.tex", "manuscript.tex"):
+            for p in pool:
+                if p.name.lower() == preferred:
+                    return p
+        return pool[0]
+    return None
+
+
 def analyze_tex_project(tex_path: Path) -> Dict[str, Any]:
-    if not tex_path.is_file():
+    resolved = _resolve_main_tex(tex_path)
+    if resolved is None or not resolved.is_file():
         return {"status": "missing_file", "error": f"Main .tex file not found: {tex_path}"}
+    tex_path = resolved
 
     project_dir = tex_path.parent
     tex_files = [tex_path] + sorted(p for p in project_dir.rglob("*.tex") if p.resolve() != tex_path.resolve())
@@ -186,6 +205,14 @@ def analyze_tex_project(tex_path: Path) -> Dict[str, Any]:
     if uses_cjk_chars and not any(p in pkg_names for p in ("ctex", "xeCJK")):
         issues.append({"severity": "warning", "code": "CJK_PACKAGE_RECOMMENDED", "file": tex_path.name, "line": 1, "detail": "Document contains CJK characters; consider \\usepackage{ctex} or xeCJK with xelatex."})
 
+    for tf in tex_files:
+        rel = str(tf.relative_to(project_dir)).replace("\\", "/")
+        for lno, raw in enumerate(tf.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            code = _strip_tex_comment(raw)
+            if "\\resizebox" in code and ("tabular" in code or "table" in tf.read_text(encoding="utf-8", errors="replace")):
+                issues.append({"severity": "warning", "code": "RESIZEBOX_OVERUSE_WARNING", "file": rel, "line": lno, "detail": "Avoid wrapping wide tables in \\resizebox; prefer tabularx / p{width} / \\tabcolsep."})
+                break
+
     for lbl, locs in labels.items():
         if len(locs) > 1:
             issues.append({"severity": "error", "code": "DUPLICATE_LABEL", "file": locs[1].split(":")[0], "line": int(locs[1].split(":")[1]), "detail": f"Duplicate \\label{{{lbl}}} at {locs}"})
@@ -228,6 +255,10 @@ def parse_tex_log(log_text: str) -> Dict[str, Any]:
 
 
 def compile_project(tex_path: Path, out_dir: Path, engine: str = "auto") -> Dict[str, Any]:
+    resolved_tex = _resolve_main_tex(tex_path)
+    if resolved_tex is None:
+        return {"status": "missing_file", "error": f"Main .tex file not found: {tex_path}"}
+    tex_path = resolved_tex
     tc = probe_tex_toolchain()
     tools = tc["tools"]
     if not tc["can_compile"]:
@@ -253,9 +284,17 @@ def compile_project(tex_path: Path, out_dir: Path, engine: str = "auto") -> Dict
     has_bib = any(proj_dir.glob("*.bib"))
     aux_stem = tex_path.stem
     aux_file = resolved_out / f"{aux_stem}.aux"
+    bcf_file = resolved_out / f"{aux_stem}.bcf"
     bibtex_summary: Optional[Dict[str, Any]] = None
     aux_text = aux_file.read_text(encoding="utf-8", errors="replace") if aux_file.is_file() else ""
-    if has_bib and tools.get("bibtex") and "\\bibdata{" in aux_text:
+    if has_bib and bcf_file.is_file() and tools.get("biber"):
+        commands_run.append(f"biber --output-directory={resolved_out} {aux_stem}")
+        bproc = subprocess.run(["biber", f"--output-directory={resolved_out}", aux_stem], cwd=str(proj_dir), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
+        b_issues = [ln.strip() for ln in (bproc.stdout or "").splitlines() if "ERROR" in ln or "WARN" in ln]
+        bibtex_summary = {"tool": "biber", "returncode": bproc.returncode, "issues": b_issues}
+        run_pass([chosen, "-interaction=nonstopmode", f"-output-directory={resolved_out}", tex_path.name], proj_dir)
+        p_last = run_pass([chosen, "-interaction=nonstopmode", f"-output-directory={resolved_out}", tex_path.name], proj_dir)
+    elif has_bib and tools.get("bibtex") and "\\bibdata{" in aux_text:
         # Run bibtex inside resolved_out with BIBINPUTS pointing to proj_dir so openout_any=p works safely
         import os
         env_bib = os.environ.copy()
@@ -310,27 +349,43 @@ def _extract_contract_keys(case_data: Dict[str, Any]) -> List[str]:
     return []
 
 
-def verify_latex_result(result_path: Path, case_path: Optional[Path] = None) -> Dict[str, Any]:
+def verify_latex_result(result_path: Path, case_path: Optional[Path] = None, strict: bool = False) -> Dict[str, Any]:
     errors: List[str] = []
     warnings: List[str] = []
     if not result_path.is_file():
         return {"valid": False, "error_count": 1, "errors": [f"Missing result file: {result_path}"], "warnings": []}
-    res = json.loads(result_path.read_text(encoding="utf-8"))
+    try:
+        res = json.loads(result_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return {"valid": False, "error_count": 1, "errors": [f"Invalid UTF-8 JSON: {exc}"], "warnings": []}
+    if not isinstance(res, dict):
+        return {"valid": False, "error_count": 1, "errors": ["Root JSON value must be an object."], "warnings": []}
+
+    req_keys: List[str] = []
     if case_path and case_path.is_file():
         cdata = json.loads(case_path.read_text(encoding="utf-8"))
         if cdata.get("case_id") and res.get("case_id") != cdata["case_id"]:
             errors.append(f"case_id mismatch: {res.get('case_id')!r}")
-        for k in _extract_contract_keys(cdata):
+        req_keys = _extract_contract_keys(cdata)
+        for k in req_keys:
             if k not in res:
                 errors.append(f"Missing output_contract field: {k!r}")
     if res.get("status") not in VALID_STATUSES:
         errors.append(f"Invalid status: {res.get('status')!r}")
     if not any(k in res for k in ("uncertainty", "uncertainties", "limitations")):
-        errors.append("Missing honesty/uncertainty field.")
-    tex_out = res.get("fixed_tex_path")
+        if not req_keys or any(k in req_keys for k in ("uncertainty", "uncertainties", "limitations")):
+            errors.append("Missing honesty/uncertainty field.")
+        else:
+            warnings.append("Recommended adding an explicit 'uncertainty' field.")
+
+    enforce_default_schema = strict or (not req_keys) or ("fixed_tex_path" in req_keys)
+    tex_out = res.get("fixed_tex_path") or res.get("output_tex_path") or res.get("tex_path") or res.get("main_tex")
     if not tex_out:
         if res.get("status") == "success":
-            errors.append("Missing 'fixed_tex_path' for status='success'.")
+            if enforce_default_schema:
+                errors.append("Missing 'fixed_tex_path' for status='success'.")
+            else:
+                warnings.append("No 'fixed_tex_path' key provided (ok under custom output_contract).")
     elif not Path(tex_out).is_file():
         errors.append(f"Delivered TeX file does not exist: {tex_out}")
     else:
@@ -364,6 +419,7 @@ def main() -> None:
     p_v = sub.add_parser("verify")
     p_v.add_argument("--result", type=Path, required=True)
     p_v.add_argument("--case", type=Path, default=None)
+    p_v.add_argument("--strict", action="store_true", help="Enforce strict default schema checks even under custom contracts.")
 
     args = parser.parse_args()
     if args.cmd == "diagnose":
@@ -375,7 +431,7 @@ def main() -> None:
         res = compile_project(args.tex_file, args.out_dir, engine=args.engine)
         safe_print_json(res)
     else:
-        rep = verify_latex_result(args.result, case_path=args.case)
+        rep = verify_latex_result(args.result, case_path=args.case, strict=args.strict)
         safe_print_json(rep)
         if not rep["valid"]:
             sys.exit(1)
