@@ -1,25 +1,30 @@
 #!/usr/bin/env python3
-"""Deterministic Bibliography Parser (BibTeX nested-brace safe + RIS), Explainable
-Deduplicator, Sequential Renumbering Sync Engine, Formatter (GB/T 7714-2015 / IEEE / APA),
-and Integrity Auditor for Challenge 07 (product-arena-03-429cc14d).
+"""Deterministic Bibliography Parser (BibTeX nested-brace safe, RIS, EndNote .enw,
+RefWorks .txt, CSV, JSON), Formal-First Explainable Deduplicator, Bidirectional
+Sequential & Author-Year Sync Engine, Multi-Style Formatter (GB/T 7714-2015 / IEEE /
+APA / Chicago / Harvard / Vancouver / BibTeX), and Integrity Auditor for Challenge 07.
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
 import difflib
+import io
 import json
 import re
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 
-CITE_CMD_RE = re.compile(r"\\cite(?:\[[^\]]*\])?\{([^}]+)\}")
+CITE_CMD_RE = re.compile(r"\\cite(author|year|alp|t|p)?\*?(?:\[[^\]]*\])?\{([^}]+)\}")
 BRACKET_CITE_RE = re.compile(r"\[(\d+(?:\s*[-–,]\s*\d+)*)\]")
+PARA_END_DUMP_RE = re.compile(r"((?:\[\d+\]\s*){3,}|\[(?:\d+\s*,\s*){2,}\d+\]|\[\d+\s*[-–]\s*\d+\])\s*[.。!?]?\s*$")
 VALID_STATUSES = {"success", "partial", "failed", "unable_to_determine", "refused"}
+PREPRINT_HINT_RE = re.compile(r"\b(arxiv|biorxiv|medrxiv|ssrn|preprint|chemrxiv|techrxiv|osf\s+preprints)\b", re.I)
 
 
 def configure_utf8_stdio() -> None:
@@ -194,6 +199,150 @@ def parse_ris(text: str) -> List[Dict[str, Any]]:
     return entries
 
 
+def parse_enw(text: str) -> List[Dict[str, Any]]:
+    """Parse EndNote Tagged / CNKI .enw bibliographic records."""
+    entries: List[Dict[str, Any]] = []
+    cur: Dict[str, Any] = {}
+    authors: List[str] = []
+
+    def flush() -> None:
+        nonlocal cur, authors
+        if not cur and not authors:
+            return
+        if authors:
+            cur["author"] = " and ".join(authors)
+        cur.setdefault("entry_type", "article")
+        cur.setdefault("key", cur.get("doi") or f"enw_{len(entries)+1}")
+        entries.append(cur)
+        cur = {}
+        authors = []
+
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            flush()
+            continue
+        m = re.match(r"^%([A-Za-z0-9])\s+(.*)$", line)
+        if not m:
+            continue
+        tag, val = m.group(1), m.group(2).strip()
+        if tag == "0":
+            if cur or authors:
+                flush()
+            low = val.lower()
+            et = "inproceedings" if "conference" in low or "proceeding" in low else ("book" if "book" in low else "article")
+            cur["entry_type"] = et
+        elif tag in ("A", "E"):
+            authors.append(val)
+        elif tag == "T":
+            cur["title"] = val
+        elif tag in ("J", "B"):
+            if not cur.get("venue"):
+                cur["venue"] = val
+        elif tag == "D":
+            ym = re.search(r"\d{4}", val)
+            cur["year"] = ym.group(0) if ym else val
+        elif tag == "V":
+            cur["volume"] = val
+        elif tag == "N":
+            cur["number"] = val
+        elif tag == "P":
+            cur["pages"] = val
+        elif tag == "R":
+            cur["doi"] = re.sub(r"^https?://doi\.org/", "", val, flags=re.I).lower().strip()
+        elif tag == "F":
+            cur["key"] = val
+    flush()
+    return [e for e in entries if e.get("title") or e.get("author") or e.get("doi")]
+
+
+def parse_refworks_txt(text: str) -> List[Dict[str, Any]]:
+    """Parse NoteExpress / RefWorks tagged text records (RT/A1/T1/JF/YR/VO/IS/OP/DO)."""
+    entries: List[Dict[str, Any]] = []
+    cur: Dict[str, Any] = {}
+    authors: List[str] = []
+    sp, ep = "", ""
+
+    def flush() -> None:
+        nonlocal cur, authors, sp, ep
+        if not cur and not authors:
+            return
+        if authors:
+            cur["author"] = " and ".join(authors)
+        if not cur.get("pages") and (sp or ep):
+            cur["pages"] = f"{sp}-{ep}" if sp and ep else (sp or ep)
+        cur.setdefault("entry_type", "article")
+        cur.setdefault("key", cur.get("id") or cur.get("doi") or f"refw_{len(entries)+1}")
+        entries.append(cur)
+        cur = {}
+        authors = []
+        sp, ep = "", ""
+
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            flush()
+            continue
+        m = re.match(r"^([A-Z0-9]{2})\s+(.*)$", line)
+        if not m:
+            continue
+        tag, val = m.group(1), m.group(2).strip()
+        if tag == "RT":
+            if cur or authors:
+                flush()
+            low = val.lower()
+            cur["entry_type"] = "inproceedings" if "conf" in low else ("book" if "book" in low else "article")
+        elif tag in ("A1", "AU"):
+            authors.append(val)
+        elif tag in ("T1", "TI"):
+            cur["title"] = val
+        elif tag in ("JF", "JO"):
+            cur["venue"] = val
+        elif tag == "YR":
+            ym = re.search(r"\d{4}", val)
+            cur["year"] = ym.group(0) if ym else val
+        elif tag == "VO":
+            cur["volume"] = val
+        elif tag == "IS":
+            cur["number"] = val
+        elif tag == "SP":
+            sp = val
+        elif tag == "OP":
+            ep = val
+        elif tag == "PP":
+            cur["pages"] = val
+        elif tag == "DO":
+            cur["doi"] = val.lower().strip()
+        elif tag == "ID":
+            cur["id"] = val
+    flush()
+    return [e for e in entries if e.get("title") or e.get("author") or e.get("doi")]
+
+
+def parse_csv_bib(text: str) -> List[Dict[str, Any]]:
+    entries: List[Dict[str, Any]] = []
+    reader = csv.DictReader(io.StringIO(text.strip()))
+    for idx, row in enumerate(reader, 1):
+        norm = {str(k or "").strip().lower(): str(v or "").strip() for k, v in row.items()}
+        title = norm.get("title") or norm.get("document title") or ""
+        author = norm.get("author") or norm.get("authors") or ""
+        if not (title or author):
+            continue
+        entries.append({
+            "key": norm.get("key") or norm.get("id") or norm.get("cite_key") or f"csv_{idx}",
+            "entry_type": (norm.get("entry_type") or norm.get("type") or "article").lower(),
+            "title": title,
+            "author": author,
+            "year": norm.get("year") or "",
+            "venue": norm.get("venue") or norm.get("journal") or norm.get("booktitle") or "",
+            "volume": norm.get("volume") or "",
+            "number": norm.get("number") or norm.get("issue") or "",
+            "pages": norm.get("pages") or "",
+            "doi": norm.get("doi", "").lower().strip(),
+        })
+    return entries
+
+
 def _read_manuscript_text(ms_path: Path) -> str:
     if not ms_path.exists():
         return ""
@@ -226,7 +375,11 @@ def _read_manuscript_text(ms_path: Path) -> str:
         with zipfile.ZipFile(ms_path) as zf:
             if "word/document.xml" in zf.namelist():
                 root = ET.fromstring(zf.read("word/document.xml"))
-                return "\n\n".join("".join(t.text or "" for t in p.iter() if t.tag.rsplit("}", 1)[-1] == "t").strip() for p in root.iter() if p.tag.rsplit("}", 1)[-1] == "p")
+                return "\n\n".join(
+                    "".join(t.text or "" for t in p.iter() if t.tag.rsplit("}", 1)[-1] == "t").strip()
+                    for p in root.iter()
+                    if p.tag.rsplit("}", 1)[-1] == "p"
+                )
         return ""
     if suf == ".pdf":
         import importlib.util, shutil, subprocess
@@ -256,8 +409,12 @@ def load_bibliography(bib_path: Path) -> List[Dict[str, Any]]:
     if bib_path.is_dir():
         all_ents: List[Dict[str, Any]] = []
         for f in sorted(bib_path.rglob("*")):
-            if f.is_file() and f.suffix.lower() in (".bib", ".ris", ".json") and f.name != "case.json":
+            if f.is_file() and f.name != "case.json" and f.suffix.lower() in (".bib", ".ris", ".enw", ".json", ".csv"):
                 all_ents.extend(load_bibliography(f))
+            elif f.is_file() and f.suffix.lower() == ".txt" and f.name != "task.md":
+                head = f.read_text(encoding="utf-8", errors="replace")[:1500]
+                if re.search(r"^(?:RT|A1|T1|TY)\s+", head, re.M):
+                    all_ents.extend(load_bibliography(f))
         if not all_ents and (bib_path / "case.json").is_file():
             try:
                 cd = json.loads((bib_path / "case.json").read_text(encoding="utf-8", errors="replace"))
@@ -266,14 +423,12 @@ def load_bibliography(bib_path: Path) -> List[Dict[str, Any]]:
                         all_ents.extend(cd[k])
                 for k in ("bib", "bibtex", "refs_text"):
                     if isinstance(cd.get(k), str):
-                        all_ents.extend(parse_bibtex(cd[k]))
+                        all_ents.extend(parse_bibtex(cd[k]) or parse_ris(cd[k]) or parse_enw(cd[k]))
             except Exception:
                 pass
         if not all_ents and (bib_path / "task.md").is_file():
             t = (bib_path / "task.md").read_text(encoding="utf-8", errors="replace")
-            all_ents.extend(parse_bibtex(t))
-            if not all_ents:
-                all_ents.extend(parse_ris(t))
+            all_ents.extend(parse_bibtex(t) or parse_ris(t) or parse_enw(t) or parse_refworks_txt(t))
         return all_ents
     raw = bib_path.read_text(encoding="utf-8", errors="replace")
     suf = bib_path.suffix.lower()
@@ -282,6 +437,12 @@ def load_bibliography(bib_path: Path) -> List[Dict[str, Any]]:
         return data if isinstance(data, list) else (data.get("entries") or data.get("references") or [])
     if suf == ".ris":
         return parse_ris(raw)
+    if suf == ".enw":
+        return parse_enw(raw)
+    if suf == ".csv":
+        return parse_csv_bib(raw)
+    if suf == ".txt" and re.search(r"^(?:RT|A1|T1)\s+", raw[:1500], re.M):
+        return parse_refworks_txt(raw)
     return parse_bibtex(raw)
 
 
@@ -292,9 +453,47 @@ def _norm_title(t: str) -> str:
 def _first_author_surname(author: str) -> str:
     if not author:
         return ""
-    first = re.split(r"\s+and\s+|,|;", author.strip())[0].strip()
+    first = re.split(r"\s+and\s+|;|；", author.strip())[0].strip()
+    if "," in first:
+        return first.split(",", 1)[0].strip().lower()
     parts = first.split()
     return parts[-1].lower() if parts else ""
+
+
+def _split_authors(author: str) -> List[str]:
+    if not author:
+        return []
+    return [a.strip() for a in re.split(r"\s+and\s+|;|；", author.strip()) if a.strip()]
+
+
+def _in_text_author_label(author: str) -> str:
+    auths = _split_authors(author)
+    if not auths:
+        return "Unknown"
+    s1 = _first_author_surname(auths[0]).capitalize() if all(ord(c) < 128 for c in auths[0]) else auths[0]
+    if len(auths) == 1:
+        return s1
+    if len(auths) == 2:
+        s2 = _first_author_surname(auths[1]).capitalize() if all(ord(c) < 128 for c in auths[1]) else auths[1]
+        return f"{s1} & {s2}"
+    return f"{s1} et al."
+
+
+def _pub_priority(ent: Dict[str, Any]) -> Tuple[int, int]:
+    """Rank publication completeness so formal journal/conference records outrank preprints."""
+    et = str(ent.get("entry_type") or "").lower()
+    venue = str(ent.get("venue") or "").lower()
+    is_preprint = (et in ("misc", "unpublished", "preprint")) or bool(PREPRINT_HINT_RE.search(venue)) or ("preprint" in str(ent.get("key") or "").lower())
+    has_vol_or_pages = int(bool(ent.get("volume")) or bool(ent.get("pages")))
+    has_doi = int(bool(ent.get("doi")))
+    if is_preprint:
+        tier = 1
+    elif et in ("article", "inproceedings", "conference", "cpaper") and has_vol_or_pages:
+        tier = 3
+    else:
+        tier = 2
+    completeness = sum(int(bool(ent.get(k))) for k in ("doi", "venue", "volume", "number", "pages", "year", "author", "title"))
+    return (tier, completeness + has_doi)
 
 
 def deduplicate_entries(entries: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -325,7 +524,7 @@ def deduplicate_entries(entries: List[Dict[str, Any]]) -> Dict[str, Any]:
                 break
             if ntitle and c_ntitle:
                 sim = difflib.SequenceMatcher(None, ntitle, c_ntitle).ratio()
-                if sim >= 0.90 and (not surname or not c_surname or surname == c_surname):
+                if sim >= 0.88 and (not surname or not c_surname or surname == c_surname):
                     matched_idx = idx
                     match_reason = f"title_similarity_{sim:.2f}_same_author"
                     break
@@ -337,15 +536,44 @@ def deduplicate_entries(entries: List[Dict[str, Any]]) -> Dict[str, Any]:
 
         if matched_idx is not None:
             can = canonical[matched_idx]
-            for fld in ("doi", "venue", "volume", "number", "pages", "year", "author", "title"):
-                if not can.get(fld) and ent.get(fld):
-                    can[fld] = ent[fld]
-            alias_to_canonical[ekey] = can["key"]
-            merge_decisions.append({"kept_key": can["key"], "merged_key": ekey, "reason": match_reason})
+            if _pub_priority(ent) > _pub_priority(can):
+                # Promote formal / more complete record over earlier preprint
+                promoted = dict(ent)
+                old_key = can["key"]
+                for fld in ("doi", "venue", "volume", "number", "pages", "year", "author", "title"):
+                    if not promoted.get(fld) and can.get(fld):
+                        promoted[fld] = can[fld]
+                canonical[matched_idx] = promoted
+                for ak, av in list(alias_to_canonical.items()):
+                    if av == old_key:
+                        alias_to_canonical[ak] = promoted["key"]
+                for md in merge_decisions:
+                    if md.get("kept_key") == old_key:
+                        md["kept_key"] = promoted["key"]
+                alias_to_canonical[old_key] = promoted["key"]
+                alias_to_canonical[ekey] = promoted["key"]
+                merge_decisions.append({"kept_key": promoted["key"], "merged_key": old_key, "reason": f"{match_reason}; formal_version_promoted"})
+            else:
+                for fld in ("doi", "venue", "volume", "number", "pages", "year", "author", "title"):
+                    if not can.get(fld) and ent.get(fld):
+                        can[fld] = ent[fld]
+                alias_to_canonical[ekey] = can["key"]
+                merge_decisions.append({"kept_key": can["key"], "merged_key": ekey, "reason": match_reason})
         else:
             copy_ent = dict(ent)
             canonical.append(copy_ent)
             alias_to_canonical[ekey] = ekey
+
+    # Disambiguate same first-author + same year with 2024a / 2024b labels
+    by_auth_year: Dict[Tuple[str, str], List[Dict[str, Any]]] = {}
+    for ent in canonical:
+        ay = (_first_author_surname(str(ent.get("author") or "")), str(ent.get("year") or "").strip())
+        if ay[0] and ay[1]:
+            by_auth_year.setdefault(ay, []).append(ent)
+    for ay, group in by_auth_year.items():
+        if len(group) > 1:
+            for idx_g, ent in enumerate(group):
+                ent["year_label"] = f"{ay[1]}{chr(ord('a') + idx_g)}"
 
     return {
         "canonical_entries": canonical,
@@ -355,11 +583,48 @@ def deduplicate_entries(entries: List[Dict[str, Any]]) -> Dict[str, Any]:
     }
 
 
+def _compress_numbers(nums: List[int], style: str) -> str:
+    s = sorted(set(nums))
+    if not s:
+        return ""
+    if style.lower() == "ieee":
+        return ", ".join(f"[{n}]" for n in s)
+    # GB/T 7714 & Vancouver: [2, 3] for pair, [2-4] for 3+ consecutive numbers
+    groups: List[Tuple[int, int]] = []
+    start = end = s[0]
+    for n in s[1:]:
+        if n == end + 1:
+            end = n
+        else:
+            groups.append((start, end))
+            start = end = n
+    groups.append((start, end))
+    parts: List[str] = []
+    for a, b in groups:
+        if b - a >= 2:
+            parts.append(f"{a}-{b}")
+        elif b == a + 1:
+            parts.append(f"{a}, {b}")
+        else:
+            parts.append(str(a))
+    return "[" + ", ".join(parts) + "]"
+
+
+def _format_gbt_authors(author_raw: str) -> str:
+    auths = _split_authors(author_raw)
+    if not auths:
+        return "Unknown"
+    if len(auths) > 3:
+        is_cjk = any("\u4e00" <= c <= "\u9fff" for c in author_raw)
+        return ", ".join(auths[:3]) + (", 等" if is_cjk else ", et al")
+    return ", ".join(auths)
+
+
 def format_reference(entry: Dict[str, Any], num: int, style: str = "gbt7714", year_label: Optional[str] = None) -> str:
     authors = entry.get("author") or "Unknown"
     title = entry.get("title") or "Untitled"
     venue = entry.get("venue") or "Unreported Venue"
-    year = year_label or entry.get("year") or "n.d."
+    year = year_label or entry.get("year_label") or entry.get("year") or "n.d."
     vol = entry.get("volume", "")
     issue = entry.get("number", "")
     pages = entry.get("pages", "")
@@ -377,16 +642,30 @@ def format_reference(entry: Dict[str, Any], num: int, style: str = "gbt7714", ye
         pp = f", pp. {pages}" if pages else ""
         dp = f", doi: {doi}" if doi else ""
         return f"[{num}] {authors}, \"{title},\" {venue}{vp}{ip}{pp}, {year}{dp}."
+    if st == "bibtex":
+        et = entry.get("entry_type") or "article"
+        k = entry.get("key") or f"ref{num}"
+        parts = [f"  author = {{{authors}}}", f"  title = {{{title}}}", f"  year = {{{entry.get('year') or ''}}}"]
+        if venue and venue != "Unreported Venue":
+            fld = "booktitle" if et in ("inproceedings", "conference") else "journal"
+            parts.append(f"  {fld} = {{{venue}}}")
+        if vol:
+            parts.append(f"  volume = {{{vol}}}")
+        if pages:
+            parts.append(f"  pages = {{{pages}}}")
+        if doi:
+            parts.append(f"  doi = {{{doi}}}")
+        return f"@{et}{{{k},\n" + ",\n".join(parts) + "\n}"
 
     et = str(entry.get("entry_type", "")).lower()
-    type_code = "C" if et in ("inproceedings", "conference", "cpaper") else ("M" if et in ("book", "inbook") else ("EB/OL" if "arxiv" in venue.lower() else "J"))
+    type_code = "C" if et in ("inproceedings", "conference", "cpaper") else ("M" if et in ("book", "inbook") else ("D" if "thesis" in et else ("EB/OL" if "arxiv" in venue.lower() else "J")))
     loc = f"{year}"
     if vol:
         loc += f", {vol}" + (f"({issue})" if issue else "")
     if pages:
         loc += f": {pages}"
     doi_part = f" DOI: {doi}." if doi else ""
-    return f"[{num}] {authors}. {title}[{type_code}]. {venue}, {loc}.{doi_part}"
+    return f"[{num}] {_format_gbt_authors(authors)}. {title}[{type_code}]. {venue}, {loc}.{doi_part}"
 
 
 def sync_manuscript_and_bib(manuscript_text: str, bib_entries: List[Dict[str, Any]], style: str = "gbt7714") -> Dict[str, Any]:
@@ -394,28 +673,100 @@ def sync_manuscript_and_bib(manuscript_text: str, bib_entries: List[Dict[str, An
     can_map = {e["key"]: e for e in dedup["canonical_entries"]}
     alias_map = dedup["alias_map"]
 
+    # Map optional 1-based original numbering for already-numbered manuscripts without \cite{}
+    orig_num_to_key: Dict[int, str] = {}
+    for idx_e, ent in enumerate(bib_entries, 1):
+        num_val = ent.get("number")
+        n = int(num_val) if isinstance(num_val, int) or (isinstance(num_val, str) and num_val.isdigit()) else idx_e
+        k = str(ent.get("key") or "")
+        if k:
+            orig_num_to_key[n] = alias_map.get(k, k)
+
     order_keys: List[str] = []
     dangling_keys: List[str] = []
+    st_low = style.lower()
+    is_author_year = st_low in ("apa", "chicago", "harvard")
 
-    def repl_cite(m: re.Match[str]) -> str:
-        raw_keys = [k.strip() for k in m.group(1).split(",") if k.strip()]
-        nums: List[int] = []
-        for rk in raw_keys:
-            ck = alias_map.get(rk, rk)
-            if ck not in can_map:
-                dangling_keys.append(rk)
-                continue
-            if ck not in order_keys:
-                order_keys.append(ck)
-            nums.append(order_keys.index(ck) + 1)
-        if not nums:
-            return m.group(0)
-        return "[" + ", ".join(str(n) for n in sorted(set(nums))) + "]"
+    def resolve_and_register(rk: str) -> Optional[str]:
+        ck = alias_map.get(rk, rk)
+        if ck not in can_map:
+            dangling_keys.append(rk)
+            return None
+        if ck not in order_keys:
+            order_keys.append(ck)
+        return ck
 
-    synced_text = CITE_CMD_RE.sub(repl_cite, manuscript_text)
+    if CITE_CMD_RE.search(manuscript_text):
+        def repl_cite(m: re.Match[str]) -> str:
+            cmd = (m.group(1) or "").lower()
+            raw_keys = [k.strip() for k in m.group(2).split(",") if k.strip()]
+            resolved: List[str] = []
+            for rk in raw_keys:
+                ck = resolve_and_register(rk)
+                if ck:
+                    resolved.append(ck)
+            if not resolved:
+                return m.group(0)
+            if is_author_year:
+                if cmd == "author":
+                    return "; ".join(_in_text_author_label(can_map[ck].get("author", "")) for ck in resolved)
+                chunks = [f"{_in_text_author_label(can_map[ck].get('author', ''))}, {can_map[ck].get('year_label') or can_map[ck].get('year') or 'n.d.'}" for ck in resolved]
+                return f"({'; '.join(chunks)})"
+            nums = [order_keys.index(ck) + 1 for ck in resolved]
+            return _compress_numbers(nums, style=style)
+
+        synced_text = CITE_CMD_RE.sub(repl_cite, manuscript_text)
+    elif BRACKET_CITE_RE.search(manuscript_text) and orig_num_to_key:
+        def repl_bracket(m: re.Match[str]) -> str:
+            inner = m.group(1)
+            raw_parts = [p.strip() for p in re.split(r"\s*,\s*", inner) if p.strip()]
+            old_nums: List[int] = []
+            for p in raw_parts:
+                if "-" in p or "–" in p:
+                    bounds = [x.strip() for x in re.split(r"[-–]", p)]
+                    if len(bounds) != 2 or not bounds[0].isdigit() or not bounds[1].isdigit():
+                        return m.group(0)
+                    a, b = int(bounds[0]), int(bounds[1])
+                    if a <= 0 or b < a or b - a > 50:
+                        return m.group(0)
+                    old_nums.extend(range(a, b + 1))
+                elif p.isdigit():
+                    v = int(p)
+                    if v <= 0 or (1900 <= v <= 2100 and len(orig_num_to_key) < 1900):
+                        return m.group(0)
+                    old_nums.append(v)
+                else:
+                    return m.group(0)
+            resolved: List[str] = []
+            for onum in old_nums:
+                ck = orig_num_to_key.get(onum)
+                if ck is None or ck not in can_map:
+                    dangling_keys.append(f"[{onum}]")
+                    continue
+                if ck not in order_keys:
+                    order_keys.append(ck)
+                resolved.append(ck)
+            if not resolved:
+                return m.group(0)
+            if is_author_year:
+                chunks = [f"{_in_text_author_label(can_map[ck].get('author', ''))}, {can_map[ck].get('year_label') or can_map[ck].get('year') or 'n.d.'}" for ck in resolved]
+                return f"({'; '.join(chunks)})"
+            nums = [order_keys.index(ck) + 1 for ck in resolved]
+            return _compress_numbers(nums, style=style)
+
+        synced_text = BRACKET_CITE_RE.sub(repl_bracket, manuscript_text)
+    else:
+        synced_text = manuscript_text
+
+    # Order bibliography entries alphabetically for author-year styles, or first-appearance for numeric styles
+    final_keys = (
+        sorted(order_keys, key=lambda ck: (_first_author_surname(str(can_map[ck].get("author") or "")), str(can_map[ck].get("year_label") or can_map[ck].get("year") or ""), str(can_map[ck].get("title") or "").lower()))
+        if is_author_year
+        else order_keys
+    )
 
     formatted_refs = []
-    for idx, ck in enumerate(order_keys, 1):
+    for idx, ck in enumerate(final_keys, 1):
         ent = can_map[ck]
         formatted_refs.append({
             "number": idx,
@@ -423,6 +774,12 @@ def sync_manuscript_and_bib(manuscript_text: str, bib_entries: List[Dict[str, An
             "doi": ent.get("doi") or "unreported",
             "formatted": format_reference(ent, idx, style=style),
         })
+
+    placement_warnings: List[str] = []
+    for p_idx, para in enumerate(re.split(r"\r?\n\s*\r?\n", synced_text.strip()), 1):
+        m_dump = PARA_END_DUMP_RE.search(para)
+        if m_dump and para.count(".") + para.count("。") >= 2:
+            placement_warnings.append(f"Paragraph {p_idx}: multiple citations clustered at paragraph end ({m_dump.group(1)}).")
 
     uncited_keys = [k for k in can_map if k not in order_keys]
     return {
@@ -432,6 +789,7 @@ def sync_manuscript_and_bib(manuscript_text: str, bib_entries: List[Dict[str, An
         "dangling_keys": sorted(set(dangling_keys)),
         "uncited_keys": uncited_keys,
         "dedup": dedup,
+        "placement_warnings": placement_warnings,
     }
 
 
@@ -455,15 +813,20 @@ def _parse_bracket_nums(inner: str, max_ref_num: int) -> List[int]:
     nums: List[int] = []
     for part in parts:
         if "-" in part or "–" in part:
-            a, b = [int(x.strip()) for x in re.split(r"[-–]", part)]
+            bounds = [x.strip() for x in re.split(r"[-–]", part)]
+            if len(bounds) != 2 or not bounds[0].isdigit() or not bounds[1].isdigit():
+                return []
+            a, b = int(bounds[0]), int(bounds[1])
             if a <= 0 or b - a > 50 or b > max(500, max_ref_num + 50):
                 return []
             nums.extend(range(a, b + 1))
-        else:
+        elif part.isdigit():
             v = int(part)
             if v <= 0 or (1900 <= v <= 2100 and max_ref_num < 1900):
                 return []
             nums.append(v)
+        else:
+            return []
     return nums
 
 
@@ -568,7 +931,14 @@ def main() -> None:
         res = sync_manuscript_and_bib(mtxt, entries, style=args.style)
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
-        safe_print_json({"status": "ok", "references": len(res["references"]), "merged": len(res["dedup"]["merge_decisions"]), "dangling": res["dangling_keys"]})
+        safe_print_json({
+            "status": "ok",
+            "references": len(res["references"]),
+            "merged": len(res["dedup"]["merge_decisions"]),
+            "non_merge_conflicts": len(res["dedup"]["non_merge_conflicts"]),
+            "dangling": res["dangling_keys"],
+            "placement_warnings": res["placement_warnings"],
+        })
     else:
         rep = audit_result(args.result, case_path=args.case, strict=args.strict)
         safe_print_json(rep)

@@ -37,5 +37,6 @@
     "errors": [],
     "warnings": []
   },
+  "v3_extended_checks": "all_passed",
   "all_checks_passed": true
 }

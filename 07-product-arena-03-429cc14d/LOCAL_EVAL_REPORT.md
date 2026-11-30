@@ -1,8 +1,16 @@
-# 本地模拟案例对照自测报告（写作04｜参考文献与引用管理）
+# Local Evaluation Report · Challenge 07 (`product-arena-03-429cc14d`) · v3.0.0
 
-> **说明**：本报告基于自建模拟 `.tex` 稿件与含重复/同作者同名文献 `.bib` 库的本地对照自测（非平台官方隐藏案例），全部实测数据见 `local_eval/eval_summary.json`。
+> Note: All checks below were executed locally against synthetic/simulated evaluation fixtures (`local_eval/run_benchmark.py` and `.cache/plan_c_stress_test.py`). Official platform 3-case Harbor scores come only from asynchronous platform evaluation.
 
-## 对照结果
-- **基线模拟**：`bib_manager.py audit` 检出 **3 errors, 0 warnings**（首次出现顺序错乱 `[1]`、`[2]` 出现在 `[3]` 之后，以及悬空引用 `[9]` 未出现在文末文献表），且未合并预印本与正式版。
-- **With Skill**：按 DOI 归并 `smith2024_preprint -> smith2024_pub`；同时拒绝合并同年同第一作者但题名不同的 `smith2024_other`（记录 `non_merge_conflicts`）；正文同步重排为连续 `[1]`、`[2, 3]` 与 `[2]` 并输出规范 GB/T 7714—2015 文末条目；`audit` **PASS（0 errors, 0 warnings）**。
-- **回归与打包核验**：实测通过双层大括号 BibTeX `{{A {GNN} Study}}`、`parse_ris`（`EP` 先于 `SP`）与数学区间 `[0, 1]`/`[2024]` 不误判；`skill/` 共 5 个纯 UTF-8 文本文件（23,294 字节），0 `__pycache__`、0 软链接。
+## Verification Scope & Observed Results
+
+1. **Baseline vs Skill Workflow (`bib_sim_01`)**:
+   - Simulated baseline failed `audit_result` (`error_count >= 2`: dangling `[9]`, out-of-order `[3]` before `[1]`, unmerged arXiv/journal duplicate).
+   - With Skill (`bib_manager.py`): merged `smith2024_preprint -> smith2024_pub` by DOI, isolated `smith2024_other` in `non_merge_conflicts`, sequentially renumbered citations `[1]`, `[2, 3]` and references `1..3` in `gbt7714`, `error_count == 0`.
+2. **v3.0.0 Extended Feature Suite**:
+   - Formal-first dedup promotion when preprint precedes formal journal entry (`smith2024_pre` -> `smith2024_jnl`);
+   - Already-numbered `[3]`, `[1]`, `[2]` renumbering with `[1-3]` range compression;
+   - APA 7th author-year rendering with `2024a`/`2024b` disambiguation and alphabetical reference sorting;
+   - EndNote `.enw`, nested-brace BibTeX, RIS (`EP` before `SP`), and math-interval `[0, 1]` non-citation safety;
+   - `inspect_inputs.py` + `docx_citation_patcher.py` OOXML targeted patching preserving untouched paragraphs and `<w:rPr>`/`<w:pPr>` formatting;
+   - `audit_delivery.py` non-blocking mode under custom `output_contract` (`valid: true`) vs `--strict` escalation (`valid: false`).

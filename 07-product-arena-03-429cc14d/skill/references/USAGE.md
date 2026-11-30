@@ -1,25 +1,26 @@
-# 使用与方法说明（USAGE）
+# 使用与方法说明（USAGE - v3.0.0）
 
-## 1. 适用范围与支持格式
-- **聚焦方向**：文献库可解释去重、同作者同年不同论文防误并、正文—参考文献双向顺序重排、论断—引用精准挂载核对、`GB/T 7714—2015` / `IEEE` / `APA` 格式化，以及悬空/乱序/错配引用审计。
-- **输入兼容性**：
-  - 稿件（`--manuscript`）：`.md`、`.tex`、`.txt`、`.docx`（标准库 XML 解析）、`.pdf` 或 `/input` 目录（自动回退至 `case.json`/`task.md` 内嵌文本）；
-  - 文献库（`--bib`）：`.bib`（支持任意层嵌套大括号）、`.ris`（SP/EP 顺序无关）、`.json` 或目录（自动回退至 `case.json`/`task.md` 内嵌条目）。
+## 1. 脚本清单与职责分工（全部纯 Python 标准库）
 
-## 2. 命令与自查参数
-1. **文献去重与正文—参考文献同步重排**：
-   ```bash
-   python3 /skills/weekly-skill/scripts/bib_manager.py sync \
-     --manuscript "<MANUSCRIPT_FILE_OR_DIR>" \
-     --bib "<BIB_OR_RIS_OR_DIR>" \
-     --style gbt7714 \
-     --out /app/work/bib_sync.json
-   ```
-2. **输出汇编与可编辑文本落盘**：生成满足 `case.json` `output_contract` 的 `/app/output/result.json`（先存 `partial`）并写出 `/app/output/synced_manuscript.md`。
-3. **一致性与顺序审计**：
-   ```bash
-   python3 /skills/weekly-skill/scripts/bib_manager.py audit \
-     --result /app/output/result.json \
-     --case /input/case.json
-   ```
-   自动忽略 `[0, 1]` 数学区间与 `[2024]` 年份干扰；在自定义 `output_contract` 下不会因字段命名不同而错误阻塞，追加 `--strict` 可强制执行默认契约门禁。
+| 脚本 | 核心用途 |
+|---|---|
+| `scripts/inspect_inputs.py` | 盘点 `/input` 目录、`output_contract` 必需字段、目标引用规范（`gbt7714`/`ieee`/`apa` 等）、抽取 `P001..Pnnn` 段落锚点与路由分支（`docx_targeted_edit` / `text_manuscript_sync` / `lightweight_or_embedded`） |
+| `scripts/bib_manager.py` | 解析 `.bib`/`.ris`/`.enw`/RefWorks `.txt`/`.csv`/`.json`（含 `case.json`/`task.md` 内嵌回退）；正式版优先去重；支持 `\cite` 与已编号 `[N]` 双向同步重排；检测段落末尾堆叠引文 |
+| `scripts/docx_citation_patcher.py` | 纯标准库 XML 定点修补 `.docx` 指定段落及参考文献列表（保留原有 `<w:pPr>`/`<w:rPr>` 与表格）；可选调用 `soffice` + `pdftoppm` 渲染预览 |
+| `scripts/audit_delivery.py` | 非阻塞交付体检：仅在缺失 JSON/`case_id`/`output_contract` 必填键/非法 `status` 时返回 `exit 1`；编号连续性、悬空引用、打包告警、DOCX 缺失等输出到 `warnings`/`diagnostics`（`--strict` 可升级拦截） |
+
+## 2. 标准容器调用命令
+
+```bash
+# Step 0: 盘点输入与契约
+python3 /skills/weekly-skill/scripts/inspect_inputs.py /input --out /app/work/input_manifest.json
+
+# Step 1: 解析、正式版优先去重与双向同步
+python3 /skills/weekly-skill/scripts/bib_manager.py sync --manuscript /input --bib /input --style gbt7714 --out /app/work/bib_sync.json
+
+# Step 2 (仅当输入含 .docx 时): 定点修补并可选渲染预览
+python3 /skills/weekly-skill/scripts/docx_citation_patcher.py patch --docx /input/manuscript.docx --patches /app/work/docx_patches.json --out /app/output/edited_manuscript.docx --render-dir /app/work/docx_preview
+
+# Step 3: 非阻塞交付体检
+python3 /skills/weekly-skill/scripts/audit_delivery.py --result /app/output/result.json --case /input/case.json --manifest /app/work/input_manifest.json
+```
