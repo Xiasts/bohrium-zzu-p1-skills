@@ -31,6 +31,7 @@ CASES = Path(__file__).resolve().parent / "cases"
 sys.path.insert(0, str(SCRIPTS))
 from audit_delivery import audit_delivery  # noqa: E402
 from bib_manager import (  # noqa: E402
+    _read_manuscript_text,
     audit_result,
     deduplicate_entries,
     load_bibliography,
@@ -197,7 +198,12 @@ def run_eval() -> Dict[str, Any]:
         {"key": "k2", "entry_type": "article", "author": "Beta, B.", "title": "Second", "year": "2022", "venue": "J2"},
         {"key": "k3", "entry_type": "article", "author": "Gamma, G.", "title": "Third", "year": "2023", "venue": "J3"},
     ]
-    num_sync = sync_manuscript_and_bib("Work [3] came before [1] and [2]. Combined [1, 2, 3].", num_bib, style="gbt7714")
+    num_sync = sync_manuscript_and_bib(
+        "Work [3] came before [1] and [2]. Combined [1, 2, 3].",
+        num_bib,
+        style="gbt7714",
+        allow_bracket_remap=True,
+    )
     if "Work [1] came before [2] and [3]. Combined [1-3]." != num_sync["synced_manuscript"]:
         failures.append(f"Already-numbered sync mismatch: {num_sync['synced_manuscript']!r}")
 
@@ -272,12 +278,70 @@ def run_eval() -> Dict[str, Any]:
         ):
             failures.append(f"DOCX patch / inspect / audit_delivery check failed: branch={manifest.get('branch')} texts={texts_after} ad_lenient={ad_lenient} ad_strict={ad_strict}")
 
+    # 8. v4.0.0 regressions: decoy /input files, safe [N] preservation, References protection, DOCX superscript preservation
+    with tempfile.TemporaryDirectory(prefix="ch07_v4_") as tmp4:
+        t4 = Path(tmp4)
+        decoy_dir = t4 / "decoy_input"
+        decoy_dir.mkdir(parents=True, exist_ok=True)
+        (decoy_dir / "aaa_excerpt.md").write_text("Decoy excerpt file.", encoding="utf-8")
+        (decoy_dir / "bbb_notes.json").write_text(json.dumps(["note_a", "note_b"]), encoding="utf-8")
+        (decoy_dir / "manuscript.tex").write_text("Main manuscript uses \\cite{k1}.", encoding="utf-8")
+        (decoy_dir / "refs.bib").write_text("@article{k1, author={Doe, J.}, title={Real Entry}, year={2024}}", encoding="utf-8")
+        picked_ms = _read_manuscript_text(decoy_dir)
+        loaded_bib = load_bibliography(decoy_dir)
+        if "Main manuscript uses" not in picked_ms or len(loaded_bib) != 1 or loaded_bib[0]["key"] != "k1":
+            failures.append(f"v4 decoy directory isolation failed: ms={picked_ms!r}, bib={loaded_bib}")
+
+        # 8b. Unnumbered bib_entries + existing [N] without allow_bracket_remap must NOT scramble body
+        body_and_refs = "Claim A [3] and Claim B [1].\n\n## References\n[1] Original ref one.\n[3] Original ref three.\n"
+        no_remap = sync_manuscript_and_bib(body_and_refs, num_bib, style="gbt7714", allow_bracket_remap=False)
+        if no_remap["synced_manuscript"] != body_and_refs or not no_remap.get("bracket_remap_skipped_reason"):
+            failures.append(f"v4 safe [N] preservation failed: {no_remap}")
+
+        # 8c. Explicit allow_bracket_remap=True must renumber body while leaving trailing References untouched
+        yes_remap = sync_manuscript_and_bib(body_and_refs, num_bib, style="gbt7714", allow_bracket_remap=True)
+        if "Claim A [1] and Claim B [2]." not in yes_remap["synced_manuscript"] or "[3] Original ref three." not in yes_remap["synced_manuscript"]:
+            failures.append(f"v4 References-section protection failed: {yes_remap['synced_manuscript']!r}")
+
+        # 8d. DOCX run-level find/replace preserves superscript, bold, and italic <w:rPr>
+        sup_docx = t4 / "sup.docx"
+        sup_xml = (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            '<w:body>'
+            '<w:p><w:pPr><w:pStyle w:val="Normal"/></w:pPr>'
+            '<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">Bold </w:t></w:r>'
+            '<w:r><w:rPr><w:i/></w:rPr><w:t xml:space="preserve">italic claim</w:t></w:r>'
+            '<w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:t>[3]</w:t></w:r>'
+            '<w:r><w:t xml:space="preserve"> holds.</w:t></w:r>'
+            '</w:p><w:sectPr/></w:body></w:document>'
+        )
+        ct_xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'
+        rels_xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'
+        with zipfile.ZipFile(sup_docx, "w") as zf:
+            zf.writestr("[Content_Types].xml", ct_xml)
+            zf.writestr("_rels/.rels", rels_xml)
+            zf.writestr("word/document.xml", sup_xml)
+        sup_out = t4 / "sup_out.docx"
+        sup_patch = patch_docx(sup_docx, {"patches": [{"para_id": "P001", "find": "[3]", "replace": "[1]"}]}, sup_out)
+        with zipfile.ZipFile(sup_out) as zf:
+            out_doc_xml = zf.read("word/document.xml").decode("utf-8")
+        if (
+            sup_patch.get("applied_count") != 1
+            or "[1]" not in out_doc_xml
+            or "[3]" in out_doc_xml
+            or "superscript" not in out_doc_xml
+            or "<w:b" not in out_doc_xml
+            or "<w:i" not in out_doc_xml
+        ):
+            failures.append(f"v4 DOCX superscript/bold/italic preservation failed: {out_doc_xml}")
+
     summary = {
         "dedup_merges": synced["dedup"]["merge_decisions"],
         "non_merge_conflicts": synced["dedup"]["non_merge_conflicts"],
         "baseline_audit": base_audit,
         "with_skill_audit": skill_audit,
-        "v3_extended_checks": "all_passed" if not failures else failures,
+        "v4_extended_checks": "all_passed" if not failures else failures,
         "all_checks_passed": len(failures) == 0,
     }
     (Path(__file__).resolve().parent / "eval_summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")

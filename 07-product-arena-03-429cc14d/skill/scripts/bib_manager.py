@@ -343,17 +343,59 @@ def parse_csv_bib(text: str) -> List[Dict[str, Any]]:
     return entries
 
 
+def _is_bib_json_record(item: Any) -> bool:
+    return isinstance(item, dict) and any(
+        k in item and str(item.get(k) or "").strip()
+        for k in ("title", "author", "doi", "venue", "journal", "booktitle")
+    )
+
+
+def _extract_bib_json_entries(data: Any) -> List[Dict[str, Any]]:
+    if isinstance(data, list):
+        return [x for x in data if _is_bib_json_record(x)]
+    if isinstance(data, dict):
+        for k in ("entries", "references", "bibliography", "literature"):
+            val = data.get(k)
+            if isinstance(val, list):
+                return [x for x in val if _is_bib_json_record(x)]
+    return []
+
+
+def _looks_like_bib_text_file(fp: Path) -> bool:
+    try:
+        head = fp.read_text(encoding="utf-8", errors="replace")[:1500]
+    except Exception:
+        return False
+    return bool(
+        re.search(r"^(?:RT|A1|T1|TY|%0|%A)\s+", head, re.M)
+        or re.search(r"^@\w+\s*\{", head.lstrip(), re.M)
+    )
+
+
 def _read_manuscript_text(ms_path: Path) -> str:
     if not ms_path.exists():
         return ""
     if ms_path.is_dir():
-        cands = sorted(
+        all_candidates = [
             p for p in ms_path.rglob("*")
             if p.is_file()
             and p.name not in ("case.json", "task.md", "resources.yaml")
             and p.suffix.lower() in (".md", ".tex", ".txt", ".docx", ".pdf")
-        )
+        ]
+        non_bib_candidates = [
+            p for p in all_candidates
+            if not any(h in p.name.lower() for h in ("bib", "ref", "lit", "library", "citation", "source", "excerpt", "evidence", "refs_text"))
+            and not (p.suffix.lower() == ".txt" and _looks_like_bib_text_file(p))
+        ]
+        cands = non_bib_candidates or all_candidates
         if cands:
+            def _ms_rank(p: Path) -> Tuple[int, int, str]:
+                rel = str(p.relative_to(ms_path)).replace("\\", "/").lower()
+                is_ms = 0 if any(k in rel for k in ("manuscript", "draft", "paper", "article", "section")) else 1
+                ext_prio = {".docx": 0, ".tex": 1, ".md": 2, ".txt": 3, ".pdf": 4}.get(p.suffix.lower(), 5)
+                return (is_ms, ext_prio, rel)
+
+            cands.sort(key=_ms_rank)
             ms_path = cands[0]
         elif (ms_path / "case.json").is_file():
             try:
@@ -409,11 +451,25 @@ def load_bibliography(bib_path: Path) -> List[Dict[str, Any]]:
     if bib_path.is_dir():
         all_ents: List[Dict[str, Any]] = []
         for f in sorted(bib_path.rglob("*")):
-            if f.is_file() and f.name != "case.json" and f.suffix.lower() in (".bib", ".ris", ".enw", ".json", ".csv"):
+            if not f.is_file() or f.name in ("case.json", "task.md", "resources.yaml"):
+                continue
+            suf = f.suffix.lower()
+            if suf in (".bib", ".ris", ".enw", ".csv"):
                 all_ents.extend(load_bibliography(f))
-            elif f.is_file() and f.suffix.lower() == ".txt" and f.name != "task.md":
+            elif suf == ".json":
+                name_low = f.name.lower()
+                if any(h in name_low for h in ("source", "excerpt", "evidence", "notes", "config")):
+                    continue
+                try:
+                    jdata = json.loads(f.read_text(encoding="utf-8", errors="replace"))
+                except Exception:
+                    continue
+                ents = _extract_bib_json_entries(jdata)
+                if ents:
+                    all_ents.extend(ents)
+            elif suf == ".txt":
                 head = f.read_text(encoding="utf-8", errors="replace")[:1500]
-                if re.search(r"^(?:RT|A1|T1|TY)\s+", head, re.M):
+                if re.search(r"^(?:RT|A1|T1|TY|%0|%A)\s+", head, re.M):
                     all_ents.extend(load_bibliography(f))
         if not all_ents and (bib_path / "case.json").is_file():
             try:
@@ -434,7 +490,7 @@ def load_bibliography(bib_path: Path) -> List[Dict[str, Any]]:
     suf = bib_path.suffix.lower()
     if suf == ".json":
         data = json.loads(raw)
-        return data if isinstance(data, list) else (data.get("entries") or data.get("references") or [])
+        return _extract_bib_json_entries(data)
     if suf == ".ris":
         return parse_ris(raw)
     if suf == ".enw":
@@ -668,22 +724,47 @@ def format_reference(entry: Dict[str, Any], num: int, style: str = "gbt7714", ye
     return f"[{num}] {_format_gbt_authors(authors)}. {title}[{type_code}]. {venue}, {loc}.{doi_part}"
 
 
-def sync_manuscript_and_bib(manuscript_text: str, bib_entries: List[Dict[str, Any]], style: str = "gbt7714") -> Dict[str, Any]:
+def _split_body_and_refs_section(text: str) -> Tuple[str, str]:
+    """Separate trailing References/Bibliography section so inline citation renumbering never mutates it."""
+    m = re.search(
+        r"(?im)^(?:#{1,3}\s*|\*\*|\\section\*?\{)?(?:References|Bibliography|参考文献)\b.*$",
+        text,
+    )
+    if not m:
+        return text, ""
+    return text[: m.start()], text[m.start() :]
+
+
+def sync_manuscript_and_bib(
+    manuscript_text: str,
+    bib_entries: List[Dict[str, Any]],
+    style: str = "gbt7714",
+    allow_bracket_remap: bool = False,
+) -> Dict[str, Any]:
     dedup = deduplicate_entries(bib_entries)
     can_map = {e["key"]: e for e in dedup["canonical_entries"]}
     alias_map = dedup["alias_map"]
 
-    # Map optional 1-based original numbering for already-numbered manuscripts without \cite{}
+    body_text, refs_tail = _split_body_and_refs_section(manuscript_text)
+
+    # Only build 1-based [N] -> key mapping when explicit numbers exist or caller opted in with --remap-numbered
+    has_explicit_nums = bool(bib_entries) and all(
+        isinstance(e.get("number"), int) or (isinstance(e.get("number"), str) and str(e.get("number")).isdigit())
+        for e in bib_entries
+    )
+    can_remap_brackets = allow_bracket_remap or has_explicit_nums
     orig_num_to_key: Dict[int, str] = {}
-    for idx_e, ent in enumerate(bib_entries, 1):
-        num_val = ent.get("number")
-        n = int(num_val) if isinstance(num_val, int) or (isinstance(num_val, str) and num_val.isdigit()) else idx_e
-        k = str(ent.get("key") or "")
-        if k:
-            orig_num_to_key[n] = alias_map.get(k, k)
+    if can_remap_brackets:
+        for idx_e, ent in enumerate(bib_entries, 1):
+            num_val = ent.get("number")
+            n = int(num_val) if isinstance(num_val, int) or (isinstance(num_val, str) and num_val.isdigit()) else idx_e
+            k = str(ent.get("key") or "")
+            if k:
+                orig_num_to_key[n] = alias_map.get(k, k)
 
     order_keys: List[str] = []
     dangling_keys: List[str] = []
+    bracket_remap_skipped_reason = ""
     st_low = style.lower()
     is_author_year = st_low in ("apa", "chicago", "harvard")
 
@@ -696,7 +777,7 @@ def sync_manuscript_and_bib(manuscript_text: str, bib_entries: List[Dict[str, An
             order_keys.append(ck)
         return ck
 
-    if CITE_CMD_RE.search(manuscript_text):
+    if CITE_CMD_RE.search(body_text):
         def repl_cite(m: re.Match[str]) -> str:
             cmd = (m.group(1) or "").lower()
             raw_keys = [k.strip() for k in m.group(2).split(",") if k.strip()]
@@ -715,48 +796,57 @@ def sync_manuscript_and_bib(manuscript_text: str, bib_entries: List[Dict[str, An
             nums = [order_keys.index(ck) + 1 for ck in resolved]
             return _compress_numbers(nums, style=style)
 
-        synced_text = CITE_CMD_RE.sub(repl_cite, manuscript_text)
-    elif BRACKET_CITE_RE.search(manuscript_text) and orig_num_to_key:
-        def repl_bracket(m: re.Match[str]) -> str:
-            inner = m.group(1)
-            raw_parts = [p.strip() for p in re.split(r"\s*,\s*", inner) if p.strip()]
-            old_nums: List[int] = []
-            for p in raw_parts:
-                if "-" in p or "–" in p:
-                    bounds = [x.strip() for x in re.split(r"[-–]", p)]
-                    if len(bounds) != 2 or not bounds[0].isdigit() or not bounds[1].isdigit():
+        synced_body = CITE_CMD_RE.sub(repl_cite, body_text)
+    elif BRACKET_CITE_RE.search(body_text):
+        if can_remap_brackets and orig_num_to_key:
+            def repl_bracket(m: re.Match[str]) -> str:
+                inner = m.group(1)
+                raw_parts = [p.strip() for p in re.split(r"\s*,\s*", inner) if p.strip()]
+                old_nums: List[int] = []
+                for p in raw_parts:
+                    if "-" in p or "–" in p:
+                        bounds = [x.strip() for x in re.split(r"[-–]", p)]
+                        if len(bounds) != 2 or not bounds[0].isdigit() or not bounds[1].isdigit():
+                            return m.group(0)
+                        a, b = int(bounds[0]), int(bounds[1])
+                        if a <= 0 or b < a or b - a > 50:
+                            return m.group(0)
+                        old_nums.extend(range(a, b + 1))
+                    elif p.isdigit():
+                        v = int(p)
+                        if v <= 0 or (1900 <= v <= 2100 and len(orig_num_to_key) < 1900):
+                            return m.group(0)
+                        old_nums.append(v)
+                    else:
                         return m.group(0)
-                    a, b = int(bounds[0]), int(bounds[1])
-                    if a <= 0 or b < a or b - a > 50:
-                        return m.group(0)
-                    old_nums.extend(range(a, b + 1))
-                elif p.isdigit():
-                    v = int(p)
-                    if v <= 0 or (1900 <= v <= 2100 and len(orig_num_to_key) < 1900):
-                        return m.group(0)
-                    old_nums.append(v)
-                else:
+                resolved: List[str] = []
+                for onum in old_nums:
+                    ck = orig_num_to_key.get(onum)
+                    if ck is None or ck not in can_map:
+                        dangling_keys.append(f"[{onum}]")
+                        continue
+                    if ck not in order_keys:
+                        order_keys.append(ck)
+                    resolved.append(ck)
+                if not resolved:
                     return m.group(0)
-            resolved: List[str] = []
-            for onum in old_nums:
-                ck = orig_num_to_key.get(onum)
-                if ck is None or ck not in can_map:
-                    dangling_keys.append(f"[{onum}]")
-                    continue
-                if ck not in order_keys:
-                    order_keys.append(ck)
-                resolved.append(ck)
-            if not resolved:
-                return m.group(0)
-            if is_author_year:
-                chunks = [f"{_in_text_author_label(can_map[ck].get('author', ''))}, {can_map[ck].get('year_label') or can_map[ck].get('year') or 'n.d.'}" for ck in resolved]
-                return f"({'; '.join(chunks)})"
-            nums = [order_keys.index(ck) + 1 for ck in resolved]
-            return _compress_numbers(nums, style=style)
+                if is_author_year:
+                    chunks = [f"{_in_text_author_label(can_map[ck].get('author', ''))}, {can_map[ck].get('year_label') or can_map[ck].get('year') or 'n.d.'}" for ck in resolved]
+                    return f"({'; '.join(chunks)})"
+                nums = [order_keys.index(ck) + 1 for ck in resolved]
+                return _compress_numbers(nums, style=style)
 
-        synced_text = BRACKET_CITE_RE.sub(repl_bracket, manuscript_text)
+            synced_body = BRACKET_CITE_RE.sub(repl_bracket, body_text)
+        else:
+            synced_body = body_text
+            bracket_remap_skipped_reason = (
+                "Existing [N] citations detected without explicit entry numbers; "
+                "body preserved untouched. Pass --remap-numbered only after verifying [N]->entry mapping."
+            )
     else:
-        synced_text = manuscript_text
+        synced_body = body_text
+
+    synced_text = synced_body + refs_tail
 
     # Order bibliography entries alphabetically for author-year styles, or first-appearance for numeric styles
     final_keys = (
@@ -776,13 +866,13 @@ def sync_manuscript_and_bib(manuscript_text: str, bib_entries: List[Dict[str, An
         })
 
     placement_warnings: List[str] = []
-    for p_idx, para in enumerate(re.split(r"\r?\n\s*\r?\n", synced_text.strip()), 1):
+    for p_idx, para in enumerate(re.split(r"\r?\n\s*\r?\n", synced_body.strip()), 1):
         m_dump = PARA_END_DUMP_RE.search(para)
         if m_dump and para.count(".") + para.count("。") >= 2:
             placement_warnings.append(f"Paragraph {p_idx}: multiple citations clustered at paragraph end ({m_dump.group(1)}).")
 
     uncited_keys = [k for k in can_map if k not in order_keys]
-    return {
+    out_dict: Dict[str, Any] = {
         "style": style,
         "synced_manuscript": synced_text,
         "references": formatted_refs,
@@ -791,6 +881,9 @@ def sync_manuscript_and_bib(manuscript_text: str, bib_entries: List[Dict[str, An
         "dedup": dedup,
         "placement_warnings": placement_warnings,
     }
+    if bracket_remap_skipped_reason:
+        out_dict["bracket_remap_skipped_reason"] = bracket_remap_skipped_reason
+    return out_dict
 
 
 def _extract_contract_keys(case_data: Dict[str, Any]) -> List[str]:
@@ -917,6 +1010,7 @@ def main() -> None:
     p_s.add_argument("--manuscript", type=Path, required=True)
     p_s.add_argument("--bib", type=Path, required=True)
     p_s.add_argument("--style", type=str, default="gbt7714")
+    p_s.add_argument("--remap-numbered", action="store_true", help="Allow renumbering existing [N] citations using bibliography entry order when explicit entry numbers are absent.")
     p_s.add_argument("--out", type=Path, required=True)
 
     p_a = sub.add_parser("audit")
@@ -928,17 +1022,20 @@ def main() -> None:
     if args.cmd == "sync":
         entries = load_bibliography(args.bib)
         mtxt = _read_manuscript_text(args.manuscript)
-        res = sync_manuscript_and_bib(mtxt, entries, style=args.style)
+        res = sync_manuscript_and_bib(mtxt, entries, style=args.style, allow_bracket_remap=args.remap_numbered)
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
-        safe_print_json({
+        summary = {
             "status": "ok",
             "references": len(res["references"]),
             "merged": len(res["dedup"]["merge_decisions"]),
             "non_merge_conflicts": len(res["dedup"]["non_merge_conflicts"]),
             "dangling": res["dangling_keys"],
             "placement_warnings": res["placement_warnings"],
-        })
+        }
+        if res.get("bracket_remap_skipped_reason"):
+            summary["bracket_remap_skipped_reason"] = res["bracket_remap_skipped_reason"]
+        safe_print_json(summary)
     else:
         rep = audit_result(args.result, case_path=args.case, strict=args.strict)
         safe_print_json(rep)

@@ -88,28 +88,99 @@ def _iter_anchored_paragraphs(root: ET.Element) -> List[tuple[str, ET.Element, s
     return anchored
 
 
+def _has_superscript_rpr(rpr: Optional[ET.Element]) -> bool:
+    if rpr is None:
+        return False
+    va = rpr.find(f"{{{W_NS}}}vertAlign")
+    if va is None:
+        return False
+    val = va.attrib.get(f"{{{W_NS}}}val") or va.attrib.get("val") or ""
+    return val.lower() == "superscript"
+
+
+def _replace_substring_in_runs(p_el: ET.Element, find_str: str, replace_str: str) -> bool:
+    """Replace find_str across minimal overlapping <w:t> nodes, preserving surrounding runs/superscripts/styles."""
+    if not find_str:
+        return False
+    spans: List[tuple[int, int, ET.Element, str]] = []
+    cursor = 0
+    for el in p_el.iter():
+        if el.tag.rsplit("}", 1)[-1] == "t":
+            txt = el.text or ""
+            spans.append((cursor, cursor + len(txt), el, txt))
+            cursor += len(txt)
+    full_text = "".join(item[3] for item in spans)
+    pos = full_text.find(find_str)
+    if pos < 0:
+        return False
+    match_end = pos + len(find_str)
+
+    wrote_replacement = False
+    for start, end, t_el, txt in spans:
+        if end <= pos or start >= match_end:
+            continue
+        rel_s = max(0, pos - start)
+        rel_e = min(len(txt), match_end - start)
+        prefix = txt[:rel_s]
+        suffix = txt[rel_e:]
+        if not wrote_replacement:
+            t_el.text = prefix + replace_str + suffix
+            t_el.set(f"{{{XML_NS}}}space", "preserve")
+            wrote_replacement = True
+        else:
+            t_el.text = prefix + suffix
+            if t_el.text:
+                t_el.set(f"{{{XML_NS}}}space", "preserve")
+    return wrote_replacement
+
+
 def _set_paragraph_text_preserving_style(p_el: ET.Element, new_text: str) -> None:
-    """Replace runs inside p_el while keeping <w:pPr> and cloning the first <w:rPr>."""
+    """Replace runs inside p_el while keeping <w:pPr>, normal <w:rPr>, and any citation superscript <w:rPr>."""
     ppr = p_el.find(f"{{{W_NS}}}pPr")
-    first_rpr: Optional[ET.Element] = None
-    first_r = p_el.find(f"{{{W_NS}}}r")
-    if first_r is not None:
-        rpr = first_r.find(f"{{{W_NS}}}rPr")
-        if rpr is not None:
-            first_rpr = copy.deepcopy(rpr)
+    normal_rpr: Optional[ET.Element] = None
+    super_rpr: Optional[ET.Element] = None
+    for r_el in p_el.findall(f"{{{W_NS}}}r"):
+        rpr = r_el.find(f"{{{W_NS}}}rPr")
+        rtxt = "".join(t.text or "" for t in r_el.iter() if t.tag.rsplit("}", 1)[-1] == "t").strip()
+        if _has_superscript_rpr(rpr):
+            if super_rpr is None and re.search(r"^\[\d+(?:\s*[-–,]\s*\d+)*\]$|^\d+$", rtxt):
+                super_rpr = copy.deepcopy(rpr)
+        elif normal_rpr is None and rpr is not None:
+            normal_rpr = copy.deepcopy(rpr)
+    if normal_rpr is None:
+        first_r = p_el.find(f"{{{W_NS}}}r")
+        if first_r is not None:
+            rpr = first_r.find(f"{{{W_NS}}}rPr")
+            if rpr is not None and not _has_superscript_rpr(rpr):
+                normal_rpr = copy.deepcopy(rpr)
 
     for child in list(p_el):
         if ppr is not None and child is ppr:
             continue
         p_el.remove(child)
 
-    run = ET.Element(f"{{{W_NS}}}r")
-    if first_rpr is not None:
-        run.append(first_rpr)
-    t = ET.SubElement(run, f"{{{W_NS}}}t")
-    t.set(f"{{{XML_NS}}}space", "preserve")
-    t.text = new_text
-    p_el.append(run)
+    def _append_run(text_seg: str, rpr_tpl: Optional[ET.Element]) -> None:
+        if not text_seg:
+            return
+        run = ET.Element(f"{{{W_NS}}}r")
+        if rpr_tpl is not None:
+            run.append(copy.deepcopy(rpr_tpl))
+        t = ET.SubElement(run, f"{{{W_NS}}}t")
+        t.set(f"{{{XML_NS}}}space", "preserve")
+        t.text = text_seg
+        p_el.append(run)
+
+    if super_rpr is not None:
+        parts = re.split(r"(\[\d+(?:\s*[-–,]\s*\d+)*\])", new_text)
+        for seg in parts:
+            if not seg:
+                continue
+            if re.fullmatch(r"\[\d+(?:\s*[-–,]\s*\d+)*\]", seg):
+                _append_run(seg, super_rpr)
+            else:
+                _append_run(seg, normal_rpr)
+    else:
+        _append_run(new_text, normal_rpr)
 
 
 def inspect_docx(docx_path: Path) -> Dict[str, Any]:
@@ -191,16 +262,20 @@ def patch_docx(
         cur_txt = _para_text(target_el)
         if "new_text" in op and op["new_text"] is not None:
             new_txt = str(op["new_text"])
+            _set_paragraph_text_preserving_style(target_el, new_txt)
         elif "find" in op and op.get("replace") is not None:
             fstr = str(op["find"])
+            rstr = str(op["replace"])
             if fstr not in cur_txt:
                 unmatched.append({"para_id": pid, "reason": f"substring not found: {fstr[:60]}"})
                 continue
-            new_txt = cur_txt.replace(fstr, str(op["replace"]), 1)
+            if not _replace_substring_in_runs(target_el, fstr, rstr):
+                new_txt = cur_txt.replace(fstr, rstr, 1)
+                _set_paragraph_text_preserving_style(target_el, new_txt)
+            new_txt = _para_text(target_el)
         else:
             unmatched.append({"para_id": pid, "reason": "missing new_text or find/replace"})
             continue
-        _set_paragraph_text_preserving_style(target_el, new_txt)
         applied.append({"para_id": pid, "old_len": str(len(cur_txt)), "new_len": str(len(new_txt))})
 
     # Optional clean replacement of References / 参考文献 section paragraphs
