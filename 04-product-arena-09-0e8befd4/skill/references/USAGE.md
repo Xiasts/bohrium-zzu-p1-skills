@@ -1,10 +1,20 @@
 # 使用与方法说明（USAGE）
 
-- **聚焦方向**：`coverage-first` 原子断言拆解（定量结论、方法学发现、局限与负面结果），分离 `assertion` / `provenance` / `pubinfo` 图谱，空格容错证据对账与 4-graph RDF TriG 导出。
-- **输入支持**：`.xml`/`.nxml`/`.jats`、`.pdf`、`.docx`、`.md`、`.txt`、`.tex`、`.json` 及 `/input` 目录（黑名单+内容指纹排除 `case.json`/`task.md` 提示词模板；仅无独立论文文件时允许显式内嵌正文回退）。
-- **命令**：
-  ```bash
-  python3 /skills/weekly-skill/scripts/prepare_assertions.py /input --out /app/work/assertion_candidates.json
-  python3 /skills/weekly-skill/scripts/verify_nanopubs.py --result /app/output/result.json --source-index /app/work/assertion_candidates.json --case /input/case.json --export-trig /app/output/nanopublications.trig
-  ```
-- **门禁与对账**：默认仅在缺失/非法 JSON、`case_id` 不匹配、缺失 `output_contract` 字段或非法 `status` 时退出 `1`；启发式诊断与 JATS/PDF 空格容错对账写入 `warnings`（`--strict` 升格阻断）。
+## 1. 适用范围与输出架构
+- **聚焦方向**：把科研论文/段落切分为可机读、单主张、强条件绑定的原子 Nanopublication，附带逐字最短原文证据与 4-graph RDF TriG（`Head` / `Assertion` / `Provenance` / `Pubinfo`）可导出格式。
+- **输入支持**：`.pdf`（优先 `pymupdf` 剥离侧边垂直水印，自动回退 `pdftotext`）、`.docx`、`.md`、`.txt`、`.tex`、`.json`，以及直接传 `/input` 目录（缺独立论文文件时自动读取 `case.json`/`task.md`）。
+
+## 2. 命令与参数参考
+1. **抽取候选句与段落溯源索引**：
+   ```bash
+   python3 /skills/weekly-skill/scripts/prepare_assertions.py /input --out /app/work/assertion_candidates.json
+   ```
+2. **校验原子性与 TriG 导出**：
+   ```bash
+   python3 /skills/weekly-skill/scripts/verify_nanopubs.py \
+     --result /app/output/result.json \
+     --source-index /app/work/assertion_candidates.json \
+     --case /input/case.json \
+     --export-trig /app/output/nanopublications.trig
+   ```
+   支持标准 `output_contract` 严格检查，并在自定义 `output_contract` 下对可选默认结构字段降级为友好 warnings（追加 `--strict` 可强制严格检查）。

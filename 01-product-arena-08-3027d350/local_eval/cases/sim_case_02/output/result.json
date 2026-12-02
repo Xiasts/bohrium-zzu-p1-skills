@@ -168,15 +168,6 @@
         "Table_F1",
         "Latency_s"
       ],
-      "header_rows": [
-        [
-          "Pipeline",
-          "Order_Acc",
-          "Table_F1",
-          "Latency_s"
-        ]
-      ],
-      "merged_cells": [],
       "rows": [
         [
           "Raw_Dump",
@@ -230,15 +221,6 @@
         "Table_F1",
         "Latency_s"
       ],
-      "header_rows": [
-        [
-          "Pipeline",
-          "Order_Acc",
-          "Table_F1",
-          "Latency_s"
-        ]
-      ],
-      "merged_cells": [],
       "rows": [
         [
           "XYCut+Crop",
@@ -283,13 +265,6 @@
         "Backend",
         "Status"
       ],
-      "header_rows": [
-        [
-          "Backend",
-          "Status"
-        ]
-      ],
-      "merged_cells": [],
       "rows": [
         [
           "Poppler_BBox",

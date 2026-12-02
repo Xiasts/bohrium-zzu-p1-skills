@@ -124,7 +124,7 @@
     "versions": {
       "pdflatex": "pdfTeX 3.141592653-2.6-1.40.29 (TeX Live 2026)",
       "xelatex": "XeTeX 3.141592653-2.6-0.999998 (TeX Live 2026)",
-      "latexmk": "Initial Win CP for (console input, console output, system): (CP936, CP65001, CP936)"
+      "latexmk": "Initial Win CP for (console input, console output, system): (CP936, CP936, CP936)"
     },
     "can_compile": true
   }

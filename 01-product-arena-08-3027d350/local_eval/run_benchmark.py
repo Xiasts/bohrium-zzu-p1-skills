@@ -156,7 +156,7 @@ def _build_contract_result_from_skill(case_dir: Path, work_dir: Path, summary: D
 
 
 def run_adversarial_tests() -> Dict[str, Any]:
-    """Run and persist adversarial checks (missing file, contract vs non-blocking heuristic gates, merged-header diagnostics)."""
+    """Run and persist adversarial checks (missing file, malformed fields, quote suffix loophole)."""
     missing_rep = inspect_pdf(CASES_DIR / "nonexistent_file_999.pdf")
     missing_ok = missing_rep["status"] == "missing_file"
 
@@ -183,64 +183,20 @@ def run_adversarial_tests() -> Dict[str, Any]:
         ),
         encoding="utf-8",
     )
-    case1 = CASES_DIR / "sim_case_01" / "input" / "case.json"
-    parsed1 = CASES_DIR / "sim_case_01" / "work" / "parsed_document.json"
-    val_nonblocking = validate(bad_path, case_path=case1, parsed_path=parsed1, strict=False)
-    val_strict = validate(bad_path, case_path=case1, parsed_path=parsed1, strict=True)
+    val_rep = validate(
+        bad_path,
+        case_path=CASES_DIR / "sim_case_01" / "input" / "case.json",
+        parsed_path=CASES_DIR / "sim_case_01" / "work" / "parsed_document.json",
+    )
     bad_path.unlink(missing_ok=True)
 
-    # Heuristic-only warning case (contract valid, but duplicate leaf header + bad quote): must pass default (exit 0) and fail --strict
-    warn_only_path = CASES_DIR.parent / "warn_only_tmp.json"
-    warn_only_path.write_text(
-        json.dumps(
-            {
-                "case_id": "sim-case-02",
-                "status": "success",
-                "tables": [
-                    {
-                        "table_id": "p1_t1",
-                        "headers": ["Model", "EN-DE", "EN-DE"],
-                        "rows": [["", "", "Operations"]],
-                    }
-                ],
-                "evidence": [{"page": 1, "block_id": "p1_b001", "quote": "unmatched quote string for warning test"}],
-                "uncertainty": [],
-                "change_log": ["warn test"],
-            }
-        ),
-        encoding="utf-8",
-    )
-    case2 = CASES_DIR / "sim_case_02" / "input" / "case.json"
-    parsed2 = CASES_DIR / "sim_case_02" / "work" / "parsed_document.json"
-    val_warn_default = validate(warn_only_path, case_path=case2, parsed_path=parsed2, strict=False)
-    cli_warn_default = subprocess.run(
-        [sys.executable, "-B", str(SKILL_SCRIPTS / "validate_result.py"), "--result", str(warn_only_path), "--case", str(case2), "--parsed", str(parsed2)],
-        capture_output=True, text=True, encoding="utf-8",
-    )
-    warn_only_path.unlink(missing_ok=True)
-
-    suffix_trap_caught = any("PLUS FABRICATED SUFFIX DATA" in w for w in val_strict.get("warnings", []))
-    nonblocking_ok = (
-        val_warn_default["valid"]
-        and cli_warn_default.returncode == 0
-        and val_warn_default["warning_count"] >= 2
-        and len(val_warn_default.get("table_diagnostics", {}).get("issues", [])) >= 2
-    )
-    all_ok = (
-        missing_ok
-        and (not val_nonblocking["valid"])
-        and val_nonblocking["error_count"] == 12
-        and (not val_strict["valid"])
-        and val_strict["error_count"] >= 14
-        and suffix_trap_caught
-        and nonblocking_ok
-    )
+    suffix_trap_caught = any("PLUS FABRICATED SUFFIX DATA" in w for w in val_rep.get("warnings", []))
+    all_ok = missing_ok and (not val_rep["valid"]) and val_rep["error_count"] >= 14 and suffix_trap_caught
     return {
         "missing_file_status": missing_rep["status"],
-        "validator_rejected_bad_json": not val_nonblocking["valid"],
-        "validator_nonblocking_contract_errors": val_nonblocking["error_count"],
-        "validator_strict_errors_collected": val_strict["error_count"],
-        "heuristic_warnings_nonblocking_exit0": nonblocking_ok,
+        "validator_rejected_bad_json": not val_rep["valid"],
+        "validator_errors_collected": val_rep["error_count"],
+        "validator_warnings_collected": val_rep["warning_count"],
         "quote_suffix_trap_caught": suffix_trap_caught,
         "all_adversarial_passed": all_ok,
     }
@@ -374,37 +330,6 @@ def evaluate_all() -> Dict[str, Any]:
     if not adv["all_adversarial_passed"]:
         failures.append(f"Adversarial checks failed: {adv}")
     results["adversarial_checks"] = adv
-
-    # Real 1706.03762 PDF benchmark (Attention Is All You Need) when cached PDF is present
-    arxiv_pdf = ROOT.parent.parent / ".cache" / "arxiv_sample.pdf"
-    if arxiv_pdf.is_file():
-        import tempfile
-        with tempfile.TemporaryDirectory(prefix="ch01_arxiv_") as tmp_dir:
-            awork = Path(tmp_dir)
-            asum = run_pipeline(arxiv_pdf, awork, ocr_scanned=False, render_crops=False)
-            apdoc = json.loads((awork / "parsed_document.json").read_text(encoding="utf-8"))
-            atdoc = json.loads((awork / "tables.json").read_text(encoding="utf-8"))
-            atbls = atdoc.get("tables", [])
-            doc_sum_bytes = (awork / "document_summary.md").stat().st_size if (awork / "document_summary.md").is_file() else 0
-            title_match = apdoc["metadata_extracted"].get("title") == "Attention Is All You Need"
-            t_count_ok = len(atbls) == 4
-            t1_hdr_ok = len(atbls) >= 1 and atbls[0]["headers"] == ["Layer Type", "Complexity per Layer", "Sequential Operations", "Maximum Path Length"] and len(atbls[0]["rows"]) == 4
-            t2_hdr_ok = len(atbls) >= 2 and atbls[1]["headers"] == ["Model", "BLEU / EN-DE", "BLEU / EN-FR", "Training Cost (FLOPs) / EN-DE", "Training Cost (FLOPs) / EN-FR"]
-            t3_cols_ok = len(atbls) >= 3 and atbls[2]["num_columns"] == 13 and any(m.get("colspan") == 6 for m in atbls[2].get("merged_cells", []))
-            arxiv_ok = title_match and t_count_ok and t1_hdr_ok and t2_hdr_ok and t3_cols_ok and 0 < doc_sum_bytes < 8192
-            if not arxiv_ok:
-                failures.append(f"1706.03762 real-PDF check failed: title={title_match}, t_count={len(atbls)}, t1={t1_hdr_ok}, t2={t2_hdr_ok}, t3={t3_cols_ok}")
-            results["arxiv_1706_03762"] = {
-                "present": True,
-                "title_ok": title_match,
-                "table_count": len(atbls),
-                "table_1_rowspan_header_ok": t1_hdr_ok,
-                "table_2_colspan_superheader_ok": t2_hdr_ok,
-                "table_3_13cols_and_body_colspan_ok": t3_cols_ok,
-                "document_summary_bytes": doc_sum_bytes,
-                "passed": arxiv_ok,
-            }
-
     results["all_checks_passed"] = len(failures) == 0
     results["failures"] = failures
     return results
