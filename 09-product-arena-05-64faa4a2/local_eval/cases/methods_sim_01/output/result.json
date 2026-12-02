@@ -1,7 +1,7 @@
 {
   "case_id": "methods-sim-01",
   "status": "partial",
-  "methods_section_text": "We train with AdamW using lr=0.0003, batch_size=32, epochs=50, and random seed=42 (configs/train.yaml).",
+  "methods_section_text": "We train with AdamW using lr=3e-4, batch_size=32, epochs=50, and random seed=42 (configs/train.yaml).",
   "experiments_section_text": "Data is split train 80% / val 10% / test 10%, reaching val_mae=0.0145 at Epoch 50 (logs/train.log) under torch==2.3.1 and numpy==1.26.4 (requirements.txt).",
   "parameter_table": [
     {
@@ -46,7 +46,7 @@
     ]
   },
   "limitations": [
-    "Single seed=42 run only; cross-seed variance unreported in logs/train.log."
+    "Single seed=42 run only; cross-seed variance and out-of-domain robustness remain unverified."
   ],
   "author_confirmation_needed": [
     "Confirm GPU hardware model and baseline comparison configuration."
@@ -58,7 +58,7 @@
     }
   ],
   "change_log": [
-    "Extracted experiment facts via methods_auditor.py.",
-    "Audited parameter consistency against configs & logs (0 errors)."
+    "Extracted experiment facts via methods_auditor.py (0 prompt params).",
+    "Audited parameter consistency (0 errors)."
   ]
 }

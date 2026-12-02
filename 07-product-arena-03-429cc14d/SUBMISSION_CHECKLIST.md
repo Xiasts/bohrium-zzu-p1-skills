@@ -1,15 +1,11 @@
-# 提交合规自检清单（SUBMISSION_CHECKLIST · Ch07 v4.0.0）
+# 提交合规自检清单（SUBMISSION_CHECKLIST · Ch07 v4.1.0）
 
 - 赛题 ID：`product-arena-03-429cc14d`（写作04｜参考文献与引用管理）
-- 打包边界核查：
-  - `skill/` 仅包含纯 UTF-8 文本文件（10 个文件：`SKILL.md` + 5 份零冗余 `references/*.md` + 4 个纯标准库 `scripts/*.py`，`<= 50` 个且远低于 `2 MB` 上限）；
-  - 零 `__pycache__`、零 `.pyc`、零符号链接、零 `${SKILL_DIR}` 占位符、零明文密钥；
-  - 全部脚本均基于 Python 标准库编写，容器内直接运行于 `/skills/weekly-skill/scripts/`。
-- 核心能力核查：
-  - `inspect_inputs.py`：契约探测 + 多格式清点 + 三路分流（`docx_targeted_edit` / `text_manuscript_sync` / `lightweight_or_embedded`）；
-  - `bib_manager.py`：优先级防干扰文件筛选、多格式文献解析、Formal-First 正式版优先去重、同作者同年防误并（`2024a/2024b`）、文末参考文献区保护、`--remap-numbered` 安全开关；
-  - `docx_citation_patcher.py`：run 级 `find`/`replace` 保留原上标/粗斜体样式的 OOXML 定点修补 + 可选 LibreOffice 渲染预览；
-  - `audit_delivery.py`：仅对真实 JSON/契约违规返回 `exit 1`，其余质量诊断非阻塞输出警告与指标。
-- 实测范围声明：
-  - 本地已通过 `local_eval/run_benchmark.py` 全功能合成压测及全套 `plan_c_stress_test.py` 打包体检；
-  - 官方 3 个隐藏正式案例仅运行于 Harbor 容器环境，正式得分以平台异步回执为准。
+- 打包边界核查（已回滚 v3.0.0 冗余文件）：
+  - `skill/` 仅包含 **7 个**纯 UTF-8 文本文件（`SKILL.md` + 4 份核心 `references/{USAGE,EXAMPLES,FALLBACK_PLAYBOOK,CITATION_STYLES_AND_DEDUP_GUIDE}.md` + `scripts/{bib_manager,docx_citation_patcher}.py`）；
+  - 零 `__pycache__`、零 `.pyc`、零符号链接、零 `${SKILL_DIR}`、零明文密钥。
+- 核心修复核查：
+  - 修复目录盲取 `cands[0]` 缺陷：排除 `task.md`/`case.json`/文献库/摘录/提示模板后，多候选目录显式报错提示传精确文件路径；
+  - 修复按 `.bib` 顺序盲猜 `[1]/[3]` 缺陷：取消基于 `.bib` 顺序与刊期 `number` 的盲猜重排，仅当存在显式编号文献表映射或 `--ref-map` 时才重排，否则保留原稿并输出只读 `numeric_diagnostics`；
+  - 非阻塞 `audit` 仅在 JSON/契约/`case_id`/`status` 失败时返回 `exit 1`，质量提醒归入 `warnings`；
+  - 已通过 `python -B local_eval/run_benchmark.py` 全量回归验证。

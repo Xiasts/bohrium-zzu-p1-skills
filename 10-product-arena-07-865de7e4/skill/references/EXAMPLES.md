@@ -19,12 +19,16 @@
   "case_id": "latex-example-001",
   "status": "success",
   "fixed_tex_path": "/app/output/main.tex",
+  "template_required_items": [
+    {"item": "documentclass", "value": "\\documentclass[conference]{IEEEtran}", "locator": "main.tex:1"},
+    {"item": "usepackage:hyperref", "value": "\\usepackage{hyperref}", "locator": "main.tex:3"}
+  ],
   "diff_summary": [
     {"file": "main.tex", "line": 4, "fix": "Added \\usepackage{booktabs} for \\toprule/\\midrule/\\bottomrule."},
     {"file": "main.tex", "line": 12, "fix": "Updated tabular column spec from {ll} to {lll} to prevent 3-column overflow."}
   ],
-  "build_provenance": {"engine": "pdflatex", "passes": ["pdflatex", "bibtex", "pdflatex", "pdflatex"], "compile_status": "compiled"},
+  "build_provenance": {"engine_used": "pdflatex", "status": "compiled", "commands_run": ["pdflatex ...", "bibtex main", "pdflatex ...", "pdflatex ..."]},
   "uncertainty": [],
-  "change_log": ["Ran static diagnose via latex_doctor.py", "Compiled multi-pass and verified via latex_doctor.py verify (0 errors)"]
+  "change_log": ["Ran static diagnose via latex_doctor.py", "Compiled multi-pass and verified via latex_doctor.py verify --baseline (0 errors)"]
 }
 ```

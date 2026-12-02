@@ -8,6 +8,11 @@
       "name": "lr",
       "value": "0.001",
       "source_file": "guessed_file.yaml"
+    },
+    {
+      "name": "epochs",
+      "value": "100",
+      "source_file": "configs/train.yaml"
     }
   ],
   "reproducibility_checklist": {},

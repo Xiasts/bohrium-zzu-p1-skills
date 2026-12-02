@@ -1,24 +1,29 @@
 # 使用与方法说明（USAGE）
 
 ## 1. 适用范围与核心特性
-- **聚焦方向**：由代码、配置、依赖文件、日志及输入描述自动抽取实验事实，生成完整 Methods & Experiments 章节（覆盖步骤、设置、参数、数据、对照、复现与限制六要素），严禁为了段落顺畅猜补任何数值。
-- **输入格式支持**：单文件或 `/input` 目录下的 `.yaml/.yml`（无 PyYAML 时自动走键值降级解析）、`.json`、`.toml/.ini/.cfg`、`.py`（含 `argparse` 默认值与关键超参）、`.sh`（含 CLI `--flag` 参数）、`.log/.txt/.md/.csv/.tsv/.docx/.pdf`，以及自动补充扫描 `case.json`/`task.md` 中内嵌的实验条件。
-- **输出契约兼容性**：优先遵循 `/input/case.json` 指定 `output_contract` 的全部字段，同时产出可编辑 Markdown 章节 `/app/output/methods_experiments.md`。
+- **聚焦方向**：从真实代码、配置文件、依赖清单、运行日志与实验文本中抽取可核验事实，生成覆盖六要素（步骤、环境、参数、数据划分、基线对照、复现性清单与具体失效边界）的纯学术正文与结构化结果。
+- **提示词与契约隔离**：`methods_auditor.py extract` 通过文件名黑名单（`case.json`、`task.md`、`prompt.md` 等）与内容指纹双重拦截，保证**从提示词与契约中抽取 0 条伪参数/伪指标**；`case.json` 仅在 `audit` 时用于校验 `case_id` 与 `output_contract`。
+- **输出纯净性**：主正文（`methods_section_text`、`experiments_section_text`、`methods_experiments.md`）只包含可直接投稿的纯净章节文本，严禁插入“改写前后对比”或“Skill Gain”元说明。
 
 ## 2. 命令与参数参考
 
-### 2.1 抽取实验事实与冲突扫描
+### 2.1 抽取实验事实、日志覆盖与冲突扫描
 ```bash
-python3 /skills/weekly-skill/scripts/methods_auditor.py extract /input --out /app/work/experiment_facts.json
+python3 -B /skills/weekly-skill/scripts/methods_auditor.py extract /input --out /app/work/experiment_facts.json
 ```
-输出 `/app/work/experiment_facts.json`，包含：`parameters`、`seeds`、`dependencies`、`metrics_observed`、`splits_observed` 与 `parameter_conflicts`（跨文件参数同名不同值冲突清单）。
+输出 `/app/work/experiment_facts.json`，包含：
+- `coverage_mode`（`full` / `config_only_no_metrics` / `prose_only_no_metrics` / `unreadable_partial` / `empty`）
+- `files_scanned`、`files_excluded`、`unreadable_files`
+- `parameters`、`seeds`、`dependencies`、`metrics_observed`、`splits_observed`
+- `configured_overrides`（带日志 `file:line` 证据的配置覆盖链）与 `unexplained_conflicts`（需交 `author_confirmation_needed` 的未解释冲突）
 
-### 2.2 参数溯源与一致性审计
+### 2.2 非阻塞参数溯源与契约审计
 ```bash
-python3 /skills/weekly-skill/scripts/methods_auditor.py audit \
+python3 -B /skills/weekly-skill/scripts/methods_auditor.py audit \
   --result /app/output/result.json \
   --facts /app/work/experiment_facts.json \
   --case /input/case.json
 ```
-- **硬拦截检查**：JSON 合法性、`case_id` 一致、缺失 `case.json` 必需字段、同一 `source_file` 下参数值与事实源矛盾（支持科学计数法如 `3e-4 == 0.0003`）、引用不存在的配置文件；
-- **非阻塞契约适配**：当 `case.json` 采用自定义字段（不含 `parameter_table`/`reproducibility_checklist`）时，仅作 warning 提示而不阻断 `exit 1`（如需强制严格结构门禁，可追加 `--strict`）。
+- **默认模式（非阻塞 `exit 0/1`）**：仅在缺失文件、非法 UTF-8 JSON、`case_id` 不一致、缺少 `case.json` 的 `output_contract` 必需字段或非法 `status` 时返回 `exit 1`；参数值差异、缺失可选字段、正文元评注或空泛限制等启发式检查均写入 `warnings`（`exit 0`）。
+- **严格模式（`--strict`）**：将启发式参数一致性和结构完整性诊断提升为 `errors`（`exit 1`），适合本地回归门禁。
+- **跨基线隔离**：参数表按每行声明的 `source_file` 独立比对（绝不跨文件拿 `train.yaml` 去否定 `baseline.yaml` 的同名参数）。

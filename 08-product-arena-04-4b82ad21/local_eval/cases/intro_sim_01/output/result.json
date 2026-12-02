@@ -1,7 +1,7 @@
 {
   "case_id": "intro-sim-01",
   "status": "success",
-  "introduction_text": "Multi-column academic PDFs require accurate reading-order reconstruction without interleaving columns or leaking headers [R1].",
+  "introduction_text": "Multi-column academic PDFs require accurate reading-order reconstruction on normalized [0, 1] layout scores without interleaving columns [R1], as summarized in [Table 1] and [Fig. 2].",
   "related_work_text": "Prior methods split into two lines: geometric heuristics [R1], which degrade on spanning captions, and vision-language models [R2], which incur prohibitive GPU latency under CPU container budgets.",
   "related_work_groups": [
     {
@@ -49,6 +49,24 @@
       ]
     }
   ],
+  "evidence_table": [
+    {
+      "contribution_id": "C1",
+      "claim": "Spanning-aware XY-cut reaches 1.00 accuracy in 0.26s CPU.",
+      "evidence_ids": [
+        "E1"
+      ],
+      "source_file": "materials.json",
+      "status": "verified"
+    }
+  ],
+  "citation_check": {
+    "cited_refs": [
+      "R1",
+      "R2"
+    ],
+    "all_valid": true
+  },
   "uncertainty": [
     {
       "item": "Evaluation on non-Latin three-column layouts",
@@ -56,7 +74,7 @@
     }
   ],
   "change_log": [
-    "Indexed 2 refs + 1 internal evidence item.",
+    "Indexed 2 refs + 1 internal evidence item (0 prompt items).",
     "Audited via intro_auditor.py (0 errors, 0 warnings)."
   ]
 }

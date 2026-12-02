@@ -1,0 +1,1 @@
+Read /input/case.json and output_contract required_fields. Please extract nanopublications and write /app/output/result.json.

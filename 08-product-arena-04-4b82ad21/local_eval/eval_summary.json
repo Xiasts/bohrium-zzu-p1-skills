@@ -1,7 +1,50 @@
 {
-  "baseline_audit": {
+  "prompt_exclusion_ok": true,
+  "contract_fails_rc1": true,
+  "comma_citation_and_math_safe": true,
+  "thin_case_author_check_ok": true,
+  "baseline_audit_default": {
+    "valid": true,
+    "error_count": 0,
+    "warning_count": 8,
+    "cited_refs": [
+      "R1",
+      "R2",
+      "R99"
+    ],
+    "literature_coverage_ratio": 1.0,
+    "citation_check": {
+      "cited_refs": [
+        "R1",
+        "R2",
+        "R99"
+      ],
+      "verified_in_index": [
+        "R1",
+        "R2"
+      ],
+      "unknown_citations": [
+        "R99"
+      ],
+      "placeholders": [],
+      "uncovered_index_refs": [],
+      "coverage_ratio": 1.0
+    },
+    "errors": [],
+    "warnings": [
+      "Related work must organize literature into >=2 thematic/methodological comparison groups ('related_work_groups').",
+      "Found generic cliché opening phrase(s); replace with concrete domain problem framing.",
+      "Fabricated or unknown citation 'R99' not in provided literature index.",
+      "Group 'All Papers' missing 'comparison_dimensions' or 'shared_limitations'.",
+      "Research gap 'G1' lacks 'derived_from_refs'.",
+      "Contribution 'Our method solves everything' lacks internal 'evidence_ids' or '[AUTHOR CHECK]' placeholder.",
+      "Missing explicit 'evidence_table' mapping each contribution to internal evidence or '[AUTHOR CHECK]'.",
+      "Missing 'citation_check' binding in result JSON."
+    ]
+  },
+  "baseline_audit_strict": {
     "valid": false,
-    "error_count": 4,
+    "error_count": 6,
     "warning_count": 2,
     "cited_refs": [
       "R1",
@@ -9,14 +52,33 @@
       "R99"
     ],
     "literature_coverage_ratio": 1.0,
+    "citation_check": {
+      "cited_refs": [
+        "R1",
+        "R2",
+        "R99"
+      ],
+      "verified_in_index": [
+        "R1",
+        "R2"
+      ],
+      "unknown_citations": [
+        "R99"
+      ],
+      "placeholders": [],
+      "uncovered_index_refs": [],
+      "coverage_ratio": 1.0
+    },
     "errors": [
       "Related work must organize literature into >=2 thematic/methodological comparison groups ('related_work_groups').",
       "Fabricated or unknown citation 'R99' not in provided literature index.",
       "Research gap 'G1' lacks 'derived_from_refs'.",
-      "Contribution 'Our method solves everything' lacks internal 'evidence_ids' mapping."
+      "Contribution 'Our method solves everything' lacks internal 'evidence_ids' or '[AUTHOR CHECK]' placeholder.",
+      "Missing explicit 'evidence_table' mapping each contribution to internal evidence or '[AUTHOR CHECK]'.",
+      "Missing 'citation_check' binding in result JSON."
     ],
     "warnings": [
-      "Found 2 generic cliché opening phrase(s); replace with concrete domain problem framing.",
+      "Found generic cliché opening phrase(s); replace with concrete domain problem framing.",
       "Group 'All Papers' missing 'comparison_dimensions' or 'shared_limitations'."
     ]
   },
@@ -29,6 +91,20 @@
       "R2"
     ],
     "literature_coverage_ratio": 1.0,
+    "citation_check": {
+      "cited_refs": [
+        "R1",
+        "R2"
+      ],
+      "verified_in_index": [
+        "R1",
+        "R2"
+      ],
+      "unknown_citations": [],
+      "placeholders": [],
+      "uncovered_index_refs": [],
+      "coverage_ratio": 1.0
+    },
     "errors": [],
     "warnings": []
   },

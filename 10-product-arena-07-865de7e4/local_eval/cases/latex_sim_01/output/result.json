@@ -5,7 +5,7 @@
   "diff_summary": [
     {
       "line": 2,
-      "fix": "Added \\usepackage{booktabs} and moved hyperref before cleveref."
+      "fix": "Added \\usepackage{amsmath,booktabs} and moved hyperref before cleveref."
     },
     {
       "line": 10,
@@ -20,16 +20,17 @@
     "status": "compiled",
     "engine_used": "pdflatex",
     "commands_run": [
-      "pdflatex -interaction=nonstopmode -output-directory=D:\\code\\codenew\\poer\\submissions\\10-product-arena-07-865de7e4\\local_eval\\cases\\latex_sim_01\\output\\build main.tex",
+      "pdflatex -interaction=nonstopmode -file-line-error -output-directory=D:\\code\\codenew\\poer\\submissions\\10-product-arena-07-865de7e4\\local_eval\\cases\\latex_sim_01\\output\\build main.tex",
       "bibtex main (cwd=D:\\code\\codenew\\poer\\submissions\\10-product-arena-07-865de7e4\\local_eval\\cases\\latex_sim_01\\output\\build)",
-      "pdflatex -interaction=nonstopmode -output-directory=D:\\code\\codenew\\poer\\submissions\\10-product-arena-07-865de7e4\\local_eval\\cases\\latex_sim_01\\output\\build main.tex",
-      "pdflatex -interaction=nonstopmode -output-directory=D:\\code\\codenew\\poer\\submissions\\10-product-arena-07-865de7e4\\local_eval\\cases\\latex_sim_01\\output\\build main.tex"
+      "pdflatex -interaction=nonstopmode -file-line-error -output-directory=D:\\code\\codenew\\poer\\submissions\\10-product-arena-07-865de7e4\\local_eval\\cases\\latex_sim_01\\output\\build main.tex",
+      "pdflatex -interaction=nonstopmode -file-line-error -output-directory=D:\\code\\codenew\\poer\\submissions\\10-product-arena-07-865de7e4\\local_eval\\cases\\latex_sim_01\\output\\build main.tex"
     ],
     "pdf_path": "D:\\code\\codenew\\poer\\submissions\\10-product-arena-07-865de7e4\\local_eval\\cases\\latex_sim_01\\output\\build\\main.pdf",
     "preview_pngs": [
       "D:\\code\\codenew\\poer\\submissions\\10-product-arena-07-865de7e4\\local_eval\\cases\\latex_sim_01\\output\\build\\preview_page-1.png"
     ],
     "bibtex_summary": {
+      "tool": "bibtex",
       "returncode": 0,
       "issues": [
         "Warning--empty journal in smith2024"

@@ -1,8 +1,25 @@
 {
   "status": "ok",
   "source_file": "D:\\code\\codenew\\poer\\submissions\\04-product-arena-09-0e8befd4\\local_eval\\cases\\nanopub_sim_01\\input\\paper.md",
+  "excluded_prompt_files": [],
+  "prompt_boilerplate_filtered": 0,
+  "pubinfo_hints": {
+    "doi": "unreported",
+    "year": "unreported",
+    "title": "Catalyst-X Performance Study",
+    "authors": []
+  },
   "total_paragraphs": 3,
   "candidate_count": 2,
+  "coverage_summary": {
+    "quantitative": 2,
+    "methodological": 0,
+    "limitation_or_negative": 0,
+    "sections_covered": [
+      "Catalyst-X Performance Study",
+      "3. Results"
+    ]
+  },
   "paragraphs": [
     {
       "para_id": "P001",
@@ -30,6 +47,9 @@
       "page": null,
       "section": "3. Results",
       "sentence": "At 450 K under N2 flow, Catalyst-X reduces activation energy by 0.25 eV and improves selectivity to 94.2% [1].",
+      "claim_categories": [
+        "quantitative"
+      ],
       "suggested_relations": [
         "improves",
         "decreases"
@@ -37,6 +57,7 @@
       "detected_conditions": [
         "At 450 K under N2 flow"
       ],
+      "has_compound_clauses": true,
       "evidence_type_hint": "cited_or_tentative"
     },
     {
@@ -45,12 +66,16 @@
       "page": null,
       "section": "3. Results",
       "sentence": "Previous work reported 81.0% selectivity using Catalyst-Y [2].",
+      "claim_categories": [
+        "quantitative"
+      ],
       "suggested_relations": [
         "reports_value"
       ],
       "detected_conditions": [
         "using Catalyst-Y [2]"
       ],
+      "has_compound_clauses": false,
       "evidence_type_hint": "cited_or_tentative"
     }
   ]

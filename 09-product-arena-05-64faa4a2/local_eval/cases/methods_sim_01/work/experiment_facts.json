@@ -1,11 +1,26 @@
 {
   "status": "ok",
+  "coverage_mode": "full",
   "files_scanned": [
     "configs/train.yaml",
     "logs/train.log",
-    "requirements.txt",
-    "case.json"
+    "requirements.txt"
   ],
+  "files_excluded": [
+    {
+      "file": "case.json",
+      "reason": "filename_blacklist"
+    },
+    {
+      "file": "copied_prompt.md",
+      "reason": "prompt_hash_match"
+    },
+    {
+      "file": "task.md",
+      "reason": "filename_blacklist"
+    }
+  ],
+  "unreadable_files": [],
   "parameters": [
     {
       "name": "lr",
@@ -64,5 +79,7 @@
       "line": 1
     }
   ],
+  "configured_overrides": [],
+  "unexplained_conflicts": [],
   "parameter_conflicts": []
 }

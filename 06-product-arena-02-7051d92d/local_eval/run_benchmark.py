@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Local Baseline vs Skill benchmark for Challenge 06 (Academic Language Polishing)."""
+"""Local Baseline vs Skill benchmark & v3.0.0 feature test suite for Challenge 06 (Academic Language Polishing)."""
 
 from __future__ import annotations
 
 import json
 import sys
+import tempfile
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 sys.dont_write_bytecode = True
 
@@ -15,16 +16,21 @@ SCRIPTS = ROOT / "skill" / "scripts"
 CASES = Path(__file__).resolve().parent / "cases"
 
 sys.path.insert(0, str(SCRIPTS))
-from polish_auditor import audit_polishing, export_diff_artifacts, index_manuscript  # noqa: E402
+from polish_auditor import audit_polishing, export_diff_artifacts, index_manuscript, verify_claim  # noqa: E402
 
 
 def run_eval() -> Dict[str, Any]:
+    failures: List[str] = []
+
     c1 = CASES / "polish_sim_01"
     (c1 / "input").mkdir(parents=True, exist_ok=True)
     (c1 / "work").mkdir(parents=True, exist_ok=True)
     (c1 / "output").mkdir(parents=True, exist_ok=True)
 
-    draft = """These results suggests that our graph net may reduce MAE by 14.5% under low-temperature settings [1]. In Fig. 2, we observes a lot of noise when batch size equals 8."""
+    draft = (
+        "These results suggests that our graph net may reduce MAE by 14.5% under low-temperature settings [1]. "
+        "In Fig. 2, we observes a lot of noise when batch size equals 8."
+    )
     src_file = c1 / "input" / "draft.md"
     src_file.write_text(draft, encoding="utf-8")
     case_json = {
@@ -34,13 +40,14 @@ def run_eval() -> Dict[str, Any]:
             "required_fields": ["case_id", "status", "glossary", "polished_text", "edits", "uncertainty", "change_log"]
         },
     }
-    (c1 / "input" / "case.json").write_text(json.dumps(case_json, ensure_ascii=False, indent=2), encoding="utf-8")
+    case_path = c1 / "input" / "case.json"
+    case_path.write_text(json.dumps(case_json, ensure_ascii=False, indent=2), encoding="utf-8")
 
     idx_path = c1 / "work" / "manuscript_index.json"
     idx_data = index_manuscript(src_file)
     idx_path.write_text(json.dumps(idx_data, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # Baseline simulation: removes 'may' and adds 'proves', drops '[1]', changes 14.5% -> 15%, keeps disallowed 'graph net'
+    # 1. Baseline simulation: strips 'may', adds 'proves', drops '[1]', alters 14.5% -> 15%, keeps disallowed 'graph net'
     base_res = {
         "case_id": "polish-sim-01",
         "status": "success",
@@ -67,9 +74,12 @@ def run_eval() -> Dict[str, Any]:
     }
     base_path = c1 / "work" / "baseline_result.json"
     base_path.write_text(json.dumps(base_res, ensure_ascii=False, indent=2), encoding="utf-8")
-    base_audit = audit_polishing(base_path, index_path=idx_path, case_path=c1 / "input" / "case.json")
+    base_lenient = audit_polishing(base_path, index_path=idx_path, case_path=case_path, strict=False)
+    base_strict = audit_polishing(base_path, index_path=idx_path, case_path=case_path, strict=True)
+    if not base_lenient["valid"] or base_strict["valid"] or len(base_strict["conservation_issues"]) < 3 or len(base_strict["terminology_mismatches"]) < 1:
+        failures.append(f"Baseline lenient/strict audit check failed: lenient={base_lenient}, strict={base_strict}")
 
-    # With Skill
+    # 2. With Skill (card-lite + clean polished_text + zero in-body comparison)
     skill_res = {
         "case_id": "polish-sim-01",
         "status": "success",
@@ -77,62 +87,109 @@ def run_eval() -> Dict[str, Any]:
         "polished_text": "These results suggest that the proposed graph neural network may reduce MAE by 14.5% under low-temperature settings [1]. In Fig. 2, substantial noise is observed when the batch size is 8.",
         "edits": [
             {
-                "sent_id": "S001",
+                "sent_id": "C001",
                 "original": idx_data["sentences"][0]["text"],
                 "revised": "These results suggest that the proposed graph neural network may reduce MAE by 14.5% under low-temperature settings [1].",
                 "edit_type": "grammar+terminology",
-                "rationale": "Corrected subject-verb agreement ('suggests'->'suggest'), standardized 'graph net'->'graph neural network', preserved hedge 'may', figure 14.5%, and citation [1].",
+                "rationale": "Fixed 'suggests'->'suggest', standardized 'graph net'->'graph neural network', preserved hedge 'may', 14.5%, and [1].",
                 "risk_flag": "none",
-            },
-            {
-                "sent_id": "S002",
-                "original": idx_data["sentences"][1]["text"],
-                "revised": "In Fig. 2, substantial noise is observed when the batch size is 8.",
-                "edit_type": "grammar+register",
-                "rationale": "Corrected 'we observes' and replaced informal 'a lot of' while keeping Fig. 2 and batch size 8.",
-                "risk_flag": "none",
-            },
+            }
         ],
         "uncertainty": [{"item": "Exact temperature threshold of 'low-temperature settings'", "reason": "Not numerically specified in draft"}],
-        "change_log": ["Indexed 2 sentences via polish_auditor.py", "Audited qualifier, number, citation, and terminology conservation (0 errors)."],
+        "change_log": ["Route: short_excerpt; applied card-lite substantive edits with zero in-body comparison bloat."],
     }
     skill_path = c1 / "output" / "result.json"
     skill_path.write_text(json.dumps(skill_res, ensure_ascii=False, indent=2), encoding="utf-8")
-    skill_audit = audit_polishing(skill_path, index_path=idx_path, case_path=c1 / "input" / "case.json")
+    skill_audit = audit_polishing(skill_path, index_path=idx_path, case_path=case_path, strict=True)
+    if not skill_audit["valid"] or skill_audit["error_count"] != 0 or skill_audit["warning_count"] != 0:
+        failures.append(f"With-skill strict audit failed: {skill_audit}")
 
+    # 3. Card-lite + sentence split/merge invariance (2 sentences merged or 1 split, only 1 partial edit card)
+    with tempfile.TemporaryDirectory(prefix="ch06_v3_") as tmp:
+        td = Path(tmp)
+        split_src = td / "section.md"
+        split_src.write_text(
+            "With the rapid development of ML, our method achieves 92.4% accuracy at 300 K [1], and it may reduce latency by 12 ms [2]. "
+            "Fig. 1 shows the loss curve. Table 2 lists ablation numbers.",
+            encoding="utf-8",
+        )
+        split_idx = td / "split_idx.json"
+        split_idx_data = index_manuscript(split_src)
+        split_idx.write_text(json.dumps(split_idx_data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+        split_res_path = td / "split_res.json"
+        split_res_path.write_text(json.dumps({
+            "case_id": "split-01",
+            "status": "success",
+            "polished_text": (
+                "Our method achieves 92.4% accuracy at 300 K [1]. "
+                "Furthermore, it may reduce latency by 12 ms [2]. "
+                "Fig. 1 shows the loss curve, while Table 2 lists the ablation results."
+            ),
+            "edits": [
+                {
+                    "sent_id": "C001",
+                    "original": "With the rapid development of ML, our method achieves 92.4% accuracy at 300 K [1], and it may reduce latency by 12 ms [2].",
+                    "revised": "Our method achieves 92.4% accuracy at 300 K [1]. Furthermore, it may reduce latency by 12 ms [2].",
+                    "edit_type": "chinglish+split",
+                    "rationale": "Removed opening cliché and split compound clause while preserving 92.4%, 300 K, 12 ms, [1], [2], and hedge 'may'.",
+                }
+            ],
+            "uncertainty": [],
+        }, ensure_ascii=False), encoding="utf-8")
+        split_strict = audit_polishing(split_res_path, index_path=split_idx, strict=True)
+        vc_split = verify_claim(split_idx_data["full_text"], json.loads(split_res_path.read_text(encoding="utf-8"))["polished_text"])
+        if not split_strict["valid"] or not vc_split["conservation_ok"]:
+            failures.append(f"Split/merge + partial card-lite failed: audit={split_strict}, vc={vc_split}")
+
+        # 4. verify_claim detects unit swap (300 K -> 300 C), Fig->Table swap, and in-body comparison bloat
+        vc_bad = verify_claim(
+            "Accuracy is 92.4% at 300 K in Fig. 1 [1]. These results may hold.",
+            "Accuracy is 92.4% at 300 C in Table 1. These results prove it.\n\n## Before vs After\nImproved fluency.",
+            glossary=[{"preferred": "graph neural network", "disallowed_variants": ["graph net"]}],
+        )
+        iss_types = {i["issue"] for i in vc_bad["issues"]}
+        if vc_bad["conservation_ok"] or not {"unit_mismatch", "fig_tab_eq_mismatch", "citation_mismatch", "all_hedging_stripped", "epistemic_overclaim_added"}.issubset(iss_types) or not vc_bad["comparison_bloat_hits"]:
+            failures.append(f"verify_claim failed to detect expected violations: {vc_bad}")
+
+        # 5. Boilerplate exclusion (task.md + case.json ignored when draft.md exists) + 3-way route detection
+        bp_dir = td / "bp_dir"
+        bp_dir.mkdir()
+        (bp_dir / "draft.md").write_text("Reviewer #1: Please clarify 14.5%.\n\nResponse: We thank the reviewer for noting 14.5%.", encoding="utf-8")
+        (bp_dir / "task.md").write_text("## Task Instructions\nSee output_contract and write /app/output/result.json.\nWith the rapid development of bogus text, 999% fail.", encoding="utf-8")
+        (bp_dir / "case.json").write_text(json.dumps({"case_id": "bp-1", "prompt": "Polish text with 888% bogus metric", "output_contract": {"required": ["case_id", "status"]}}), encoding="utf-8")
+        bp_idx = index_manuscript(bp_dir)
+        if (
+            bp_idx["files_indexed"] != ["draft.md"]
+            or "999%" in bp_idx["full_text"]
+            or "888%" in bp_idx["full_text"]
+            or bp_idx["recommended_route"] != "rebuttal_or_mixed"
+        ):
+            failures.append(f"Boilerplate exclusion / route detection failed: {bp_idx}")
+
+        # 6. Contract failure exits invalid (missing output_contract field, case_id mismatch, invalid status)
+        bad_contract = td / "bad_contract.json"
+        bad_contract.write_text(json.dumps({"case_id": "wrong-id", "status": "bogus"}), encoding="utf-8")
+        bad_audit = audit_polishing(bad_contract, case_path=bp_dir / "case.json", strict=False)
+        if bad_audit["valid"] or bad_audit["error_count"] < 2:
+            failures.append(f"Contract failure audit should be invalid: {bad_audit}")
+
+    # 7. Existing regressions: no false positive on 12.5 % -> 12.5% and double hedge condense, diagnostics, export-diff, missing_file
     missing_idx = index_manuscript(CASES / "missing_draft.md")
-
-    # Regression: Fig. 1 -> Table 1 swap and capitalized "Graph net" must be caught
-    swap_path = c1 / "work" / "swap_tmp.json"
-    swap_path.write_text(json.dumps({
-        "case_id": "polish-sim-01",
-        "status": "success",
-        "glossary": [{"preferred": "graph neural network", "disallowed_variants": ["graph net"]}],
-        "polished_text": "Graph net shows Table 1 results.",
-        "edits": [{"sent_id": "S001", "original": "See Fig. 1.", "revised": "See Table 1.", "edit_type": "x", "rationale": "y"}],
-        "uncertainty": [],
-    }), encoding="utf-8")
-    swap_audit = audit_polishing(swap_path, case_path=c1 / "input" / "case.json")
-    swap_path.unlink(missing_ok=True)
-    swap_caught = any(ci["issue"] == "fig_tab_eq_mismatch" for ci in swap_audit["conservation_issues"]) and len(swap_audit["terminology_mismatches"]) == 1
-
-    # Regression 2: Fixing "12.5 %" -> "12.5%" and condensing redundant hedges "may possibly suggest" -> "suggests" must NOT false-error;
-    # stripping ALL hedges ("may possibly suggest" -> "proves" or "shows") MUST still trigger error!
     edge_path = c1 / "work" / "edge_tmp.json"
     edge_path.write_text(json.dumps({
         "case_id": "polish-sim-01",
         "status": "success",
         "glossary": [],
         "polished_text": "These results suggest a 12.5% drop under these conditions.",
-        "edits": [{"sent_id": "S001", "original": "These results may possibly suggest a 12.5 % drop.", "revised": "These results suggest a 12.5% drop.", "edit_type": "conciseness", "rationale": "Condensed redundant double hedge and fixed % spacing."}],
+        "edits": [{"sent_id": "C001", "original": "These results may possibly suggest a 12.5 % drop.", "revised": "These results suggest a 12.5% drop.", "edit_type": "conciseness", "rationale": "Condensed double hedge and fixed % spacing."}],
         "uncertainty": [],
         "change_log": ["Regression test"],
     }, ensure_ascii=False), encoding="utf-8")
-    edge_audit = audit_polishing(edge_path, case_path=c1 / "input" / "case.json")
+    edge_audit = audit_polishing(edge_path, case_path=case_path, strict=True)
     edge_path.unlink(missing_ok=True)
     no_false_positive = edge_audit["valid"] and edge_audit["error_count"] == 0
 
-    # Regression 3: Multi-format indexing (.json input + Chinglish + US/UK + undefined acronym) + export-diff
     diag_json = c1 / "work" / "diag_tmp.json"
     diag_json.write_text(json.dumps({"manuscript": "With the rapid development of AI, our XYZM method optimize model behavior and optimise modelling accuracy."}), encoding="utf-8")
     diag_idx = index_manuscript(diag_json)
@@ -143,29 +200,22 @@ def run_eval() -> Dict[str, Any]:
         and any(s["type"] == "us_uk_mix" for s in diag_idx["style_inconsistencies"])
     )
     diff_exp = export_diff_artifacts(skill_path, c1 / "output")
-    diff_ok = (c1 / "output" / "polished_manuscript.md").is_file() and (c1 / "output" / "revision_diff.md").is_file()
+    ms_out_txt = (c1 / "output" / "polished_manuscript.md").read_text(encoding="utf-8")
+    diff_ok = (c1 / "output" / "polished_manuscript.md").is_file() and (c1 / "output" / "revision_diff.md").is_file() and "Before" not in ms_out_txt
 
-    passed = (
-        idx_data["total_sentences"] == 2
-        and (not base_audit["valid"])
-        and len(base_audit["conservation_issues"]) >= 3
-        and len(base_audit["terminology_mismatches"]) >= 1
-        and swap_caught
-        and no_false_positive
-        and diag_caught
-        and diff_ok
-        and skill_audit["valid"]
-        and skill_audit["error_count"] == 0
-        and skill_audit["warning_count"] == 0
-        and missing_idx["status"] == "missing_file"
-    )
+    if not (no_false_positive and diag_caught and diff_ok and missing_idx["status"] == "missing_file"):
+        failures.append("Core regression checks failed.")
+
+    passed = len(failures) == 0
     summary = {
-        "baseline_audit": base_audit,
+        "baseline_lenient_valid": base_lenient["valid"],
+        "baseline_strict_audit": base_strict,
         "with_skill_audit": skill_audit,
         "regression_no_false_positive": no_false_positive,
         "regression_diagnostics": diag_caught,
         "diff_export": diff_exp,
         "missing_file_status": missing_idx["status"],
+        "failures": failures,
         "all_checks_passed": passed,
     }
     (Path(__file__).resolve().parent / "eval_summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")

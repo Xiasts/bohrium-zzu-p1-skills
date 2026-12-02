@@ -1,0 +1,21 @@
+{
+  "case_id": "nanopub-sim-02",
+  "prompt": "Follow the output_contract and extract atomic claims from /input.",
+  "output_contract": {
+    "required_fields": [
+      "case_id",
+      "status",
+      "nanopublications",
+      "uncertainty",
+      "change_log"
+    ],
+    "properties": {
+      "nanopublications": {
+        "type": "array"
+      },
+      "status": {
+        "type": "string"
+      }
+    }
+  }
+}

@@ -1,79 +1,67 @@
 ---
 name: reference-citation-manager
 description: >
-  Contract-first, field-level evidence academic reference and citation management skill for Harbor
-  and local workspaces. Supports BibTeX/RIS/EndNote .enw/RefWorks .txt/CSV/JSON bibliographies,
-  formal-first explainable deduplication while keeping same-author same-year papers separate,
-  claim-level citation placement verified against immutable source excerpts, safe sequential &
-  author-year sync (GB/T 7714-2015, IEEE, APA 7th, Chicago, Harvard, Vancouver), run-preserving
-  DOCX patching, and non-blocking delivery auditing.
-version: 4.0.0
-tags: [citations, bibliography, deduplication, field-level-evidence, gbt7714, ieee, apa, docx-patching]
+  Contract-first academic reference and citation manager focused on claim-in-paragraph placement,
+  immutable excerpt verification, formal-first deduplication (keeping same-author same-year works
+  separate), explicit-path multi-format sync, safe [N] read-only diagnostics, run-preserving DOCX
+  patching, and non-blocking delivery auditing.
+version: 4.1.0
+tags: [citations, bibliography, deduplication, excerpt-verification, gbt7714, ieee, apa, docx]
 ---
 
-# Reference & Citation Manager (`v4.0.0`)
+# Reference & Citation Manager
 
-面向学术写作中的**参考文献与引用管理**任务，以**合同优先（Contract-First）、字段级原文证据（Field-Level Source Evidence）、零破坏精准修改（Zero-Destruction Edits）**为核心原则，直击四大评分焦点：**挂得对、编得顺、收得净、对得上**。
+面向学术写作中的**参考文献与引用管理**任务，围绕**契约优先、论断级同段挂载、不可变原文摘录核验、正式版优先去重、非阻塞审计**构建高分闭环。
 
-> **容器脚本入口**：评测容器安装于 `/skills/weekly-skill`，全部 4 个纯 Python 标准库脚本位于 `/skills/weekly-skill/scripts/`（本地调试用相对路径）。按需查阅 5 份参考手册：[`USAGE.md`](references/USAGE.md)、[`CITATION_STYLE_RULES.md`](references/CITATION_STYLE_RULES.md)、[`EVIDENCE_AND_PLACEMENT_GUIDE.md`](references/EVIDENCE_AND_PLACEMENT_GUIDE.md)、[`FALLBACK_PLAYBOOK.md`](references/FALLBACK_PLAYBOOK.md)、[`EXAMPLES.md`](references/EXAMPLES.md)。
-
----
-
-## 一、四项高分硬核准则
-
-1. **契约优先与真实文件盘点**：严格遵循 `/input/case.json` 的 `output_contract` 与 `task.md`（若题目指定自定义字段名，以 `case.json` 为最高准绳，绝不强套自造字段覆盖契约）；永远先盘点真实文件，再传**显式主稿与文献库文件路径**，不盲扫无关材料。
-2. **字段级原文证据闭环（Field-Level Source Evidence）**：
-   - 每条参考文献的标题、作者、年份、刊名、卷期页、DOI 必须可回溯到输入文献记录的精确位置（`source_file` / `record_id`）；输入缺失的字段一律填 `"unreported"`（年份缺用 `"n.d."`）并记入 `uncertainty`，**严禁凭记忆编造 DOI、页码或刊名**。
-   - 每个引用论断的匹配结论（`claim_source_links`）必须绑定输入不可变原文摘录（`source_excerpts` / `abstract`），标明 `status`（`supported` / `weak_or_partial` / `mismatch` / `metadata_only_unverified`）与真实 `evidence_locator`。
-3. **论断级精准挂载与零误改**：
-   - 新插入引文必须落在支撑该论断的具体句子所在段落内，拆分句末/段末堆叠 `[1-5]`，保持原文数值/单位/公式/`[0, 1]`/`[Table 1]` 原样不动；
-   - **正式版优先去重（Formal-First）**：同 DOI 或同作者高相似题名归并时晋升期刊/会议正式版为 `kept_key` 记入 `merge_decisions`；同第一作者同年不同论文严禁误并，保留并记入 `non_merge_conflicts`（APA 自动加 `2024a/2024b`）；
-   - **绝不盲改已有 `[N]` 编号**：正文仅含旧 `[N]` 时，默认不强行按库序乱重写；仅当核实 `[N] -> 文献条目` 一一对应（或库记录自带 `number`）后才重排。
-4. **保样式定点交付与早落盘（预算 64 req / 900s）**：
-   - `.docx` 原稿优先使用 `find`/`replace` 定点修补，保留原有上标 `<w:vertAlign w:val="superscript"/>`、斜体、超链接与未修改段落；
-   - 拿到核心同步/核验结果后立即将完整 `output_contract` 字段写入 `/app/output/result.json`（先置 `status="partial"`），再完善证据定位、可编辑成稿与审计。
+> **容器脚本入口**：位于 `/skills/weekly-skill/scripts/`（`bib_manager.py` 与显式路径 `docx_citation_patcher.py`）。参考手册：[`USAGE.md`](references/USAGE.md)、[`CITATION_STYLES_AND_DEDUP_GUIDE.md`](references/CITATION_STYLES_AND_DEDUP_GUIDE.md)、[`FALLBACK_PLAYBOOK.md`](references/FALLBACK_PLAYBOOK.md)、[`EXAMPLES.md`](references/EXAMPLES.md)。
 
 ---
 
-## 二、标准四步执行闭环
+## 一、五项核心准则
 
-### Step 0 — 契约锁定、盘点分流与路径确认
-```bash
-python3 /skills/weekly-skill/scripts/inspect_inputs.py /input --out /app/work/input_manifest.json
-```
-精读 `/input/case.json`、`task.md` 与 `input_manifest.json`，锁定：`case_id`、`output_contract`、`requested_style`、`branch`（`docx_targeted_edit` / `text_manuscript_sync` / `lightweight_or_embedded`）、`primary_manuscript`、确切 `bibliographies` 路径与 `source_excerpts`。
+1. **契约锁定与显式文件路径（绝不盲猜 `cands[0]`）**：
+   - 先精读 `/input/case.json` 与 `task.md`，锁定 `case_id`、`output_contract` 全字段名与目标引文格式；
+   - **`task.md`/`case.json` 提示模板绝不当作待同步正文或文献库**；
+   - 盘点 `/input` 真实文件后，永远向脚本传**显式主稿与文献库路径**（绝不依赖目录字母序盲挑 `cands[0]`）。
+2. **论断级同段挂载（Claim-in-Paragraph Placement）**：
+   - 新插入引文必须紧贴被支撑的论断句，落在**同一段落内**，拆分句末/段末堆叠 `[1-5]`；
+   - 严禁把自测实验数值错误归功于基线文献，保持原文数值、单位、`[0, 1]` 与 `[Table 1]` 原样不动。
+3. **不可变原文摘录核验与零编造**：
+   - 对照输入 `source_excerpts`/摘要逐条核验 `claim_source_links`，如实标出 `supported`、`weak_or_partial`、`mismatch` 或 `metadata_only_unverified` 并填写 `evidence_locator`；
+   - 输入缺失的 DOI、页码或刊名一律填 `"unreported"`（年份缺用 `"n.d."`）并写入 `uncertainty`，**严禁凭记忆补造**。
+4. **Formal-First 去重与安全 `[N]` 处理**：
+   - 同 DOI 或高相似同作者题名合并时**晋升期刊/会议正式版为 `kept_key`** 记入 `merge_decisions`；
+   - 同第一作者同年不同论文严禁误并，独立保留并记入 `non_merge_conflicts`（APA 自动标 `2024a/2024b`）；
+   - **绝不按 `.bib` 文件顺序盲猜 `[1]/[3]`**：仅当存在明确编号参考文献表映射（或 `--ref-map`）时才重排 `[N]`；否则保留原稿不动并输出只读诊断。
+5. **纯净交付（Zero In-Body Comparison / Meta Gain Bloat）**：
+   - 成稿仅输出干净学术正文与参考文献表，**零正文对比块、零 Meta Gain 自夸段**。
 
-### Step 1 — 文献去重与显式路径双向同步
-- 若存在明确的 `\cite{}` 或带编号文献库需要批处理，传**显式文件路径**运行：
+---
+
+## 二、标准执行流程（预算 64 req / 900s）
+
+### Step 1 — 显式路径文献去重与同步
 ```bash
 python3 /skills/weekly-skill/scripts/bib_manager.py sync \
-  --manuscript "/input/<PRIMARY_MANUSCRIPT>" \
-  --bib "/input/<PRIMARY_BIB>" \
+  --manuscript "/input/<EXPLICIT_MANUSCRIPT>" \
+  --bib "/input/<EXPLICIT_BIB>" \
   --style "<REQUESTED_STYLE>" \
   --out /app/work/bib_sync.json
 ```
-*(若为内嵌在 `case.json`/`task.md` 中的轻量任务，可传 `/input`；若稿件是纯 `[N]` 编号且已核实库序一一对应，再显式追加 `--remap-numbered`。)*
+*(若已核实 `[N]->key` 映射可追加 `--ref-map /app/work/ref_map.json`；仅当目录无独立语料文件时才传 `/input` 走内嵌抽取。)*
 
-### Step 2 — 论断挂载核验、字段级证据填充与成品输出
-1. 对照 `source_excerpts` 逐句核验引用支撑关系，拆分段落末尾堆积引用，检查新引文是否落在该论断所在段落；
-2. 早落盘 `/app/output/result.json`（完整 `case_id` 与 `output_contract`，含 `claim_source_links`、`field_evidence`、`merge_decisions`、`non_merge_conflicts`、`uncertainty`、`change_log`）；
-3. 输出对应可编辑稿件：
-   - 文本/Markdown/TeX 分支：写出干净可并入论文的 `/app/output/synced_manuscript.md`（或题目指定文件名）；
-   - `.docx` 分支：构造 `/app/work/docx_patches.json`（优先使用 `{"para_id": "P00X", "find": "...", "replace": "..."}` 以保留上标/斜体，并按需替换 `references_section`）运行：
-     ```bash
-     python3 /skills/weekly-skill/scripts/docx_citation_patcher.py patch \
-       --docx "/input/<PRIMARY_DOCX>" \
-       --patches /app/work/docx_patches.json \
-       --out /app/output/edited_manuscript.docx \
-       --render-dir /app/work/docx_preview
-     ```
-     *(无 LibreOffice 时自动记录 `skipped_tool_unavailable` 并保留已修补 `.docx`。)*
+### Step 2 — 论断核验、早落盘与可编辑输出
+1. 对照 `source_excerpts` 填全 `claim_source_links` 与 `uncertainty`，写出完整 `/app/output/result.json`（严格对齐 `output_contract`）；
+2. 文本/TeX 分支输出干净 `/app/output/synced_manuscript.md`；
+3. `.docx` 分支先 `inspect` 获取 `P001..Pnnn` 锚点，再用 `find`/`replace` 保上标/斜体定点修补：
+   ```bash
+   python3 /skills/weekly-skill/scripts/docx_citation_patcher.py inspect "/input/<EXPLICIT_DOCX>" --out /app/work/docx_anchors.json
+   python3 /skills/weekly-skill/scripts/docx_citation_patcher.py patch \
+     --docx "/input/<EXPLICIT_DOCX>" --patches /app/work/docx_patches.json --out /app/output/edited_manuscript.docx
+   ```
 
-### Step 3 — 非阻塞交付审计与终态确认
+### Step 3 — 非阻塞交付审计
 ```bash
-python3 /skills/weekly-skill/scripts/audit_delivery.py \
-  --result /app/output/result.json \
-  --case /input/case.json \
-  --manifest /app/work/input_manifest.json
+python3 /skills/weekly-skill/scripts/bib_manager.py audit --result /app/output/result.json --case /input/case.json
 ```
-确认 `valid: true` 并检查 `warnings`（编号连续性、悬空引用、残留 `\cite{}`、段末堆积、`.docx` 成品存在性）。存在缺失文献或待作者确认冲突时诚实保持 `status="partial"`，全部闭环后更新 `status="success"` 收尾。
+`audit` 仅在 JSON 损坏、`case_id` 不符、缺失 `output_contract` 必填键或非法 `status` 时返回 `exit 1`；编号顺序、悬空或段末堆积等质量诊断输出为 `warnings` 且返回 `exit 0`（加 `--strict` 才拦截）。存在待确认冲突或缺失摘录时诚实保持 `status="partial"`，全部闭环后置 `status="success"`。

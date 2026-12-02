@@ -1,5 +1,6 @@
 {
   "case_id": "methods-sim-01",
+  "fake_prompt_param": 12345,
   "output_contract": {
     "required_fields": [
       "case_id",

@@ -1,6 +1,6 @@
 # 方法与实验章节可复用模板集（METHODS_REPRO_TEMPLATES）
 
-> 说明：本模板集覆盖参数溯源表、六要素复现性检查表、多配置冲突展示与作者追问清单，可直接并入科研论文补充材料或正文草稿。
+> 说明：本模板集覆盖参数溯源表、覆盖与冲突展示、六要素复现性检查表与作者追问清单，正文输出时仅保留学术段落（不含元评估对比块）。
 
 ---
 
@@ -8,32 +8,31 @@
 
 | Parameter | Value | Unit | Target Module | Condition / Scope | Source File |
 |---|---|---|---|---|---|
-| `lr` | `0.0003` (`3e-4`) | dimensionless | AdamW optimizer | Primary run | `configs/train.yaml` |
-| `batch_size` | `32` | samples | DataLoader | Training split | `configs/train.yaml` |
-| `epochs` | `50` | epochs | Training loop | Early-stop unreported | `configs/train.yaml` |
+| `lr` | `0.0003` (`3e-4`) | dimensionless | AdamW optimizer | Initial config | `configs/train.yaml` |
+| `lr` (effective) | `0.0001` | dimensionless | AdamW optimizer | CLI override (`logs/train.log:2`) | `logs/train.log` |
+| `lr` (baseline) | `0.01` | dimensionless | Baseline optimizer | Separate baseline config | `configs/baseline.yaml` |
 | `seed` | `42` | integer | Global PRNG | Single-run only | `configs/train.yaml` |
 | `gpu_hardware` | `unreported` | device | Execution host | Missing in logs | `author_confirmation_needed` |
 
 ---
 
-## 二、复现性检查表与失败场景限制写法
+## 二、复现性检查表与具体失效边界写法（第 6 要素核心）
 
 - **必核六栏**：
-  1. `dependencies`：锁定核心包及准确版本号（如 `torch==2.3.1`），缺失版本号标 `unpinned`；
-  2. `seed_policy`：明确报告了几个随机种子；单种子必须写清 *“Results reflect a single fixed seed (`42`); cross-seed variance is not evaluated.”*；
-  3. `data_splits_and_leakage_guard`：说明划分比例、分层方式与是否确认零数据泄漏；
-  4. `baseline_comparability`：核对基线是否采用同数据划分、同评估口径、同调参/算力预算；
-  5. `compute_and_runtime`：记录实测运行时间或资源约束，缺失硬件规格显式留白；
-  6. `limitations`：列出具体触发失效的边界场景（而非空话“未来工作将拓展模型能力”）。
+  1. `dependencies`：锁定真实可见包版本（如 `torch==2.3.1`），缺版本号标 `unpinned`；
+  2. `seed_policy`：说明种子数；单种子必须声明 *“Results reflect a single fixed seed (`42`); cross-seed variance is not evaluated.”*；
+  3. `data_splits_and_leakage_guard`：列明 `train`/`val`/`test` 比例、划分规则及防泄漏措施；
+  4. `baseline_comparability`：核对同划分、同指标、同算力/调参预算（无证据时禁止断言公平超越）；
+  5. `compute_and_runtime`：仅写实测耗时/资源；缺失硬件显式留 `unreported`；
+  6. `limitations`：必须写**具体可复现的失效场景与边界条件**（例如样本分布偏移、长序列显存溢出、单种子方差未知、无同预算基线），禁止“future work will explore more datasets”等空话。
 
 ---
 
-## 三、作者追问清单模板（`author_confirmation_needed`）
+## 三、覆盖证据 vs 作者追问模板
 
-遇到冲突或缺口时，按“缺失/冲突对象 → 已观测事实 → 需确认事项”三段格式追问，避免笼统提问：
-
-```markdown
-1. **[超参冲突 · `lr`]**：`configs/train.yaml` 设定 `lr=0.0003`，而 `scripts/run.sh` 传递 `--lr 0.001`。请确认正式实验报告采用哪一组学习率。
-2. **[硬件缺口 · 计算资源]**：输入配置文件与日志未记录 GPU 型号、卡数及单 epoch 耗时。请补充实际硬件环境以免影响效率与可比性评估。
-3. **[基线对照条件]**：当前材料未见基线模型在同划分上的超参调优预算说明，请确认是否为同等训练轮数/显存预算下的公平对照。
-```
+- **已日志覆盖（写入正文与 `change_log`，无需标冲突）**：
+  - *“The nominal learning rate `0.0003` (`configs/train.yaml:1`) was overridden at runtime to `0.0001` (`logs/train.log:2`).”*
+- **未解释冲突 / 缺失（写入 `author_confirmation_needed`）**：
+  1. **[未决冲突 · `batch_size`]**：`configs/train.yaml:2` 为 `32`，`scripts/ablation.sh:4` 为 `64`，日志未见生效记录；请确认主实验实际取值。
+  2. **[硬件缺口 · 计算资源]**：输入文件未记录 GPU 型号与卡数，请补充实测硬件配置。
+  3. **[Path C 不可读材料]**：若某 PDF/DOCX 无法解析，如实列出文件名并请求作者提供可机读文本版本，同时保留 `status="partial"`。

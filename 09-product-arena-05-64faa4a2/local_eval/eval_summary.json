@@ -2,24 +2,51 @@
   "facts_summary": {
     "params": 4,
     "seeds": 1,
-    "metrics": 1
+    "metrics": 1,
+    "files_excluded": 3
   },
-  "baseline_audit": {
+  "prompt_exclusion_ok": true,
+  "override_vs_conflict_ok": true,
+  "cross_baseline_ok": true,
+  "pathc_partial_ok": true,
+  "contract_fails_rc1": true,
+  "baseline_audit_default": {
+    "valid": true,
+    "error_count": 0,
+    "warning_count": 4,
+    "parameter_rows_checked": 2,
+    "parameter_mismatches": [
+      {
+        "param": "epochs",
+        "source_file": "configs/train.yaml",
+        "table_value": "100",
+        "config_value": "50"
+      }
+    ],
+    "errors": [],
+    "warnings": [
+      "Parameter 'lr' cites nonexistent source_file 'guessed_file.yaml'.",
+      "Parameter table mismatches against configs/logs: [{'param': 'epochs', 'source_file': 'configs/train.yaml', 'table_value': '100', 'config_value': '50'}]",
+      "Missing 'reproducibility_checklist'.",
+      "Missing concrete failure-scenario 'limitations' or 'author_confirmation_needed'."
+    ]
+  },
+  "baseline_audit_strict": {
     "valid": false,
     "error_count": 3,
     "warning_count": 1,
-    "parameter_rows_checked": 1,
+    "parameter_rows_checked": 2,
     "parameter_mismatches": [
       {
-        "param": "lr",
-        "source_file": "guessed_file.yaml",
-        "table_value": "0.001",
-        "config_value": "0.0003"
+        "param": "epochs",
+        "source_file": "configs/train.yaml",
+        "table_value": "100",
+        "config_value": "50"
       }
     ],
     "errors": [
       "Parameter 'lr' cites nonexistent source_file 'guessed_file.yaml'.",
-      "Parameter table mismatches against configs/logs: [{'param': 'lr', 'source_file': 'guessed_file.yaml', 'table_value': '0.001', 'config_value': '0.0003'}]",
+      "Parameter table mismatches against configs/logs: [{'param': 'epochs', 'source_file': 'configs/train.yaml', 'table_value': '100', 'config_value': '50'}]",
       "Missing 'reproducibility_checklist'."
     ],
     "warnings": [

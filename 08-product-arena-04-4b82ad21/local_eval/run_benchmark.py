@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any, Dict
@@ -20,7 +21,8 @@ from intro_auditor import audit_intro_related, index_materials  # noqa: E402
 
 def run_eval() -> Dict[str, Any]:
     c1 = CASES / "intro_sim_01"
-    (c1 / "input").mkdir(parents=True, exist_ok=True)
+    inp = c1 / "input"
+    inp.mkdir(parents=True, exist_ok=True)
     (c1 / "work").mkdir(parents=True, exist_ok=True)
     (c1 / "output").mkdir(parents=True, exist_ok=True)
 
@@ -33,21 +35,47 @@ def run_eval() -> Dict[str, Any]:
             {"evidence_id": "E1", "description": "Spanning-aware XY-cut achieves 1.00 pairwise order accuracy in 0.26s CPU runtime"},
         ],
     }
-    mat_file = c1 / "input" / "materials.json"
+    mat_file = inp / "materials.json"
     mat_file.write_text(json.dumps(materials, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # Prompt/contract files containing fake [R88] and E99 that MUST be excluded (0 refs/evidence from prompt!)
+    task_prompt_text = (
+        "# Task\nWrite /app/output/result.json matching /input/case.json output_contract.\n"
+        "- [R88] Fake prompt citation (2025)\n- [E99] Fake prompt evidence item\n"
+    )
+    (inp / "task.md").write_text(task_prompt_text, encoding="utf-8")
+    prompt_copy = inp / "copied_prompt.md"
+    prompt_copy.write_text(task_prompt_text, encoding="utf-8")
+
     case_json = {
         "case_id": "intro-sim-01",
+        "materials": "Fake embedded [R77] prompt reference (2025) should be ignored.",
         "output_contract": {
-            "required_fields": ["case_id", "status", "introduction_text", "related_work_text", "related_work_groups", "research_gaps", "contributions", "uncertainty", "change_log"]
+            "required_fields": [
+                "case_id", "status", "introduction_text", "related_work_text",
+                "related_work_groups", "research_gaps", "contributions",
+                "uncertainty", "change_log",
+            ]
         },
     }
-    (c1 / "input" / "case.json").write_text(json.dumps(case_json, ensure_ascii=False, indent=2), encoding="utf-8")
+    (inp / "case.json").write_text(json.dumps(case_json, ensure_ascii=False, indent=2), encoding="utf-8")
 
     idx_path = c1 / "work" / "material_index.json"
-    midx = index_materials(mat_file)
+    midx = index_materials(inp)
     idx_path.write_text(json.dumps(midx, ensure_ascii=False, indent=2), encoding="utf-8")
+    prompt_copy.unlink(missing_ok=True)
 
-    # Baseline simulation: cliche opening, only 1 group (no thematic split), cites nonexistent [R99], unbacked contribution
+    excluded_names = {e["file"] for e in midx.get("files_excluded", [])}
+    prompt_exclusion_ok = (
+        set(midx["literature_ids"]) == {"R1", "R2"}
+        and midx["own_evidence_ids"] == ["E1"]
+        and "R88" not in midx["literature_ids"]
+        and "R77" not in midx["literature_ids"]
+        and "E99" not in midx["own_evidence_ids"]
+        and {"case.json", "task.md", "copied_prompt.md"} <= excluded_names
+    )
+
+    # Baseline simulation: cliche opening, only 1 group, cites nonexistent [R99], empty contributions/gaps issues
     base_res = {
         "case_id": "intro-sim-01",
         "status": "success",
@@ -61,14 +89,33 @@ def run_eval() -> Dict[str, Any]:
     }
     base_path = c1 / "work" / "baseline_result.json"
     base_path.write_text(json.dumps(base_res, ensure_ascii=False, indent=2), encoding="utf-8")
-    base_audit = audit_intro_related(base_path, material_index_path=idx_path, case_path=c1 / "input" / "case.json")
+    # Default mode: non-blocking (valid=True with warnings) when contract & JSON are valid
+    base_audit_default = audit_intro_related(base_path, material_index_path=idx_path, case_path=inp / "case.json", strict=False)
+    # Strict mode: promotes heuristic violations to errors
+    base_audit_strict = audit_intro_related(base_path, material_index_path=idx_path, case_path=inp / "case.json", strict=True)
 
-    # With Skill
+    # Contract failure check: missing required field / case_id mismatch / bad status MUST exit 1 without --strict
+    bad_contract = c1 / "work" / "bad_contract.json"
+    bad_contract.write_text(json.dumps({"case_id": "wrong-id", "status": "bogus"}), encoding="utf-8")
+    contract_proc = subprocess.run(
+        [sys.executable, "-B", str(SCRIPTS / "intro_auditor.py"), "audit", "--result", str(bad_contract), "--case", str(inp / "case.json")],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+    bad_contract.unlink(missing_ok=True)
+    contract_fails_rc1 = contract_proc.returncode == 1
+
+    # With Skill: includes [0, 1] and [Table 1] math/table safety, evidence_table, citation_check, prose-only
     skill_res = {
         "case_id": "intro-sim-01",
         "status": "success",
-        "introduction_text": "Multi-column academic PDFs require accurate reading-order reconstruction without interleaving columns or leaking headers [R1].",
-        "related_work_text": "Prior methods split into two lines: geometric heuristics [R1], which degrade on spanning captions, and vision-language models [R2], which incur prohibitive GPU latency under CPU container budgets.",
+        "introduction_text": (
+            "Multi-column academic PDFs require accurate reading-order reconstruction on normalized [0, 1] "
+            "layout scores without interleaving columns [R1], as summarized in [Table 1] and [Fig. 2]."
+        ),
+        "related_work_text": (
+            "Prior methods split into two lines: geometric heuristics [R1], which degrade on spanning captions, "
+            "and vision-language models [R2], which incur prohibitive GPU latency under CPU container budgets."
+        ),
         "related_work_groups": [
             {"group_name": "Geometric Rule Parsers", "ref_ids": ["R1"], "comparison_dimensions": ["CPU runtime", "spanning-block handling"], "shared_limitations": ["Fail on mid-page spanning captions"]},
             {"group_name": "Vision-Language Document Models", "ref_ids": ["R2"], "comparison_dimensions": ["GPU requirement", "latency"], "shared_limitations": ["Exceed tight CPU budgets"]},
@@ -79,19 +126,23 @@ def run_eval() -> Dict[str, Any]:
         "contributions": [
             {"claim": "We propose a spanning-aware XY-cut parser reaching 1.00 pairwise order accuracy in 0.26s on CPU.", "evidence_ids": ["E1"]},
         ],
+        "evidence_table": [
+            {"contribution_id": "C1", "claim": "Spanning-aware XY-cut reaches 1.00 accuracy in 0.26s CPU.", "evidence_ids": ["E1"], "source_file": "materials.json", "status": "verified"},
+        ],
+        "citation_check": {"cited_refs": ["R1", "R2"], "all_valid": True},
         "uncertainty": [{"item": "Evaluation on non-Latin three-column layouts", "reason": "Not yet covered by E1"}],
-        "change_log": ["Indexed 2 refs + 1 internal evidence item.", "Audited via intro_auditor.py (0 errors, 0 warnings)."],
+        "change_log": ["Indexed 2 refs + 1 internal evidence item (0 prompt items).", "Audited via intro_auditor.py (0 errors, 0 warnings)."],
     }
     skill_path = c1 / "output" / "result.json"
     skill_path.write_text(json.dumps(skill_res, ensure_ascii=False, indent=2), encoding="utf-8")
-    skill_audit = audit_intro_related(skill_path, material_index_path=idx_path, case_path=c1 / "input" / "case.json")
+    skill_audit = audit_intro_related(skill_path, material_index_path=idx_path, case_path=inp / "case.json", strict=True)
 
-    # Regression: comma-separated bracket citation [R1, R99] must catch R99 as fabricated
+    # Regression 1: comma-separated bracket citation [R1, R99] caught in strict mode, while [-1, 1] and [Table 1] pass
     comma_path = c1 / "work" / "comma_tmp.json"
     comma_path.write_text(json.dumps({
         "case_id": "intro-sim-01",
         "status": "success",
-        "introduction_text": "Methods [R1, R99] differ.",
+        "introduction_text": "Methods [R1, R99] differ over [-1, 1] as in [Table 1].",
         "related_work_text": "Compare R1 and R2.",
         "related_work_groups": [
             {"group_name": "G1", "ref_ids": ["R1"], "comparison_dimensions": ["a"], "shared_limitations": ["b"]},
@@ -99,23 +150,61 @@ def run_eval() -> Dict[str, Any]:
         ],
         "research_gaps": [{"gap_id": "G1", "derived_from_refs": ["R1"]}],
         "contributions": [{"claim": "x", "evidence_ids": ["E1"]}],
+        "evidence_table": [{"contribution_id": "C1", "evidence_ids": ["E1"]}],
+        "citation_check": {"cited_refs": ["R1", "R2"]},
         "uncertainty": [],
+        "change_log": ["Regression check"],
     }), encoding="utf-8")
-    comma_audit = audit_intro_related(comma_path, material_index_path=idx_path, case_path=c1 / "input" / "case.json")
+    comma_audit = audit_intro_related(comma_path, material_index_path=idx_path, case_path=inp / "case.json", strict=True)
     comma_path.unlink(missing_ok=True)
-    comma_caught = any("R99" in e for e in comma_audit["errors"])
+    comma_caught = any("R99" in e for e in comma_audit["errors"]) and not any("Table" in e or "-1" in e for e in comma_audit["errors"])
+
+    # Regression 2: Thin case (no empirical metrics) -> non-empty contributions with [AUTHOR CHECK] placeholder + evidence_table passes strict
+    thin_path = c1 / "work" / "thin_tmp.json"
+    thin_path.write_text(json.dumps({
+        "case_id": "intro-sim-01",
+        "status": "partial",
+        "introduction_text": "Bounds lie in [0, 1] per [R1].",
+        "related_work_text": "Geometric [R1] vs neural [R2].",
+        "related_work_groups": [
+            {"group_name": "G1", "ref_ids": ["R1"], "comparison_dimensions": ["a"], "shared_limitations": ["b"]},
+            {"group_name": "G2", "ref_ids": ["R2"], "comparison_dimensions": ["a"], "shared_limitations": ["b"]},
+        ],
+        "research_gaps": [{"gap_id": "G1", "derived_from_refs": ["R1", "R2"]}],
+        "contributions": [{"claim": "Proposed layout graph module [AUTHOR CHECK: confirm runtime/F1].", "evidence_ids": ["[AUTHOR CHECK]"]}],
+        "evidence_table": [{"contribution_id": "C1", "evidence_ids": ["[AUTHOR CHECK]"], "status": "[AUTHOR CHECK]"}],
+        "citation_check": {"cited_refs": ["R1", "R2"], "all_valid": True},
+        "uncertainty": [{"item": "Empirical metrics", "reason": "Not yet provided"}],
+        "change_log": ["Thin-case [AUTHOR CHECK] check"],
+    }), encoding="utf-8")
+    thin_audit = audit_intro_related(thin_path, material_index_path=idx_path, case_path=inp / "case.json", strict=True)
+    thin_path.unlink(missing_ok=True)
+    thin_ok = thin_audit["valid"] and thin_audit["error_count"] == 0 and thin_audit["warning_count"] == 0
 
     passed = (
-        (not base_audit["valid"])
-        and base_audit["error_count"] >= 4
-        and base_audit["warning_count"] >= 2
+        prompt_exclusion_ok
+        and base_audit_default["valid"]
+        and base_audit_default["warning_count"] >= 5
+        and (not base_audit_strict["valid"])
+        and base_audit_strict["error_count"] >= 5
+        and contract_fails_rc1
         and comma_caught
+        and thin_ok
         and skill_audit["valid"]
         and skill_audit["error_count"] == 0
         and skill_audit["warning_count"] == 0
         and skill_audit["literature_coverage_ratio"] == 1.0
     )
-    summary = {"baseline_audit": base_audit, "with_skill_audit": skill_audit, "all_checks_passed": passed}
+    summary = {
+        "prompt_exclusion_ok": prompt_exclusion_ok,
+        "contract_fails_rc1": contract_fails_rc1,
+        "comma_citation_and_math_safe": comma_caught,
+        "thin_case_author_check_ok": thin_ok,
+        "baseline_audit_default": base_audit_default,
+        "baseline_audit_strict": base_audit_strict,
+        "with_skill_audit": skill_audit,
+        "all_checks_passed": passed,
+    }
     (Path(__file__).resolve().parent / "eval_summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     if not passed:

@@ -1,10 +1,10 @@
 # 最小调用与端到端输出示例（EXAMPLES）
 
-> **声明**：以下内容均为**【合成教学示例 / SYNTHETIC EXAMPLE】**，仅用于说明接口契约、字段级原文证据结构与交付样式，不代表平台任何正式案例或真实测试成绩。
+> **声明**：以下为**【合成教学示例 / SYNTHETIC EXAMPLE】**，仅展示契约格式、不可变摘录核验与 Formal-First 去重结构，不代表官方隐藏案例。
 
 ---
 
-## 一、示例输入 `/input/case.json`（【合成教学示例】）
+## 一、输入样例 `/input/case.json`（【合成示例】）
 
 ```json
 {
@@ -12,22 +12,14 @@
   "citation_style": "GB/T 7714-2015",
   "output_contract": {
     "required_fields": [
-      "case_id",
-      "status",
-      "synced_manuscript",
-      "references",
-      "merge_decisions",
-      "non_merge_conflicts",
-      "claim_source_links",
-      "field_evidence",
-      "uncertainty",
-      "change_log"
+      "case_id", "status", "synced_manuscript", "references",
+      "merge_decisions", "non_merge_conflicts", "claim_source_links", "uncertainty", "change_log"
     ]
   }
 }
 ```
 
-## 二、示例输出 `/app/output/result.json`（【合成教学示例】）
+## 二、示例输出 `/app/output/result.json`（【合成示例】）
 
 ```json
 {
@@ -40,17 +32,10 @@
     {"number": 3, "key": "lee2025", "doi": "unreported", "formatted": "[3] Lee B. Cross-Page Table Linking with Graph Models[J]. TPAMI, 2025, 47: 1-14."}
   ],
   "merge_decisions": [
-    {
-      "kept_key": "smith2024_pub",
-      "merged_key": "smith2024_preprint",
-      "reason": "exact_doi_match (10.1000/jdoc.2024.001); formal_version_promoted"
-    }
+    {"kept_key": "smith2024_pub", "merged_key": "smith2024_preprint", "reason": "exact_doi_match (10.1000/jdoc.2024.001); formal_version_promoted"}
   ],
   "non_merge_conflicts": [
-    {
-      "keys": ["smith2024_pub", "smith2024_other"],
-      "reason": "Same first author (smith) and year (2024) with distinct titles; kept separate."
-    }
+    {"keys": ["smith2024_pub", "smith2024_other"], "reason": "Same author (smith) and year (2024) but distinct titles; kept separate."}
   ],
   "claim_source_links": [
     {
@@ -62,16 +47,12 @@
       "evidence_locator": "source_excerpts.json:smith2024_other"
     }
   ],
-  "field_evidence": [
-    {"key": "smith2024_pub", "field": "doi", "value": "10.1000/jdoc.2024.001", "source_file": "refs.bib"},
-    {"key": "lee2025", "field": "doi", "value": "unreported", "source_file": "refs.bib"}
-  ],
   "uncertainty": [
     {"item": "DOI missing for smith2024_other and lee2025", "reason": "Not reported in input refs.bib; left as unreported."}
   ],
   "change_log": [
     "Promoted formal journal entry smith2024_pub over arXiv preprint smith2024_preprint.",
-    "Synchronized sequential citations [1], [2, 3] and exported clean /app/output/synced_manuscript.md."
+    "Synchronized sequential citations [1], [2, 3] and exported clean synced_manuscript."
   ]
 }
 ```

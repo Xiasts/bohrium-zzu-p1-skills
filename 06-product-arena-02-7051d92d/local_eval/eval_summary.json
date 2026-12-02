@@ -1,5 +1,6 @@
 {
-  "baseline_audit": {
+  "baseline_lenient_valid": true,
+  "baseline_strict_audit": {
     "valid": false,
     "error_count": 2,
     "warning_count": 0,
@@ -7,7 +8,6 @@
     "mean_minimal_edit_similarity": 0.783,
     "conservation_issues": [
       {
-        "sent_id": "S001",
         "issue": "number_mismatch",
         "missing": [
           "14.5%"
@@ -17,14 +17,13 @@
         ]
       },
       {
-        "sent_id": "S001",
-        "issue": "citation_dropped",
+        "issue": "citation_mismatch",
         "missing": [
           "[1]"
-        ]
+        ],
+        "added": []
       },
       {
-        "sent_id": "S001",
         "issue": "all_hedging_stripped",
         "orig_hedges": [
           "suggests",
@@ -32,7 +31,6 @@
         ]
       },
       {
-        "sent_id": "S001",
         "issue": "epistemic_overclaim_added",
         "added_strong": [
           "prove"
@@ -46,8 +44,9 @@
       }
     ],
     "hype_remaining": [],
+    "comparison_bloat_hits": [],
     "errors": [
-      "4 meaning/fact conservation violations detected.",
+      "4 document-level conservation diagnostics detected.",
       "1 inconsistent terminology variants found in polished_text."
     ],
     "warnings": []
@@ -56,11 +55,12 @@
     "valid": true,
     "error_count": 0,
     "warning_count": 0,
-    "edits_checked": 2,
-    "mean_minimal_edit_similarity": 0.7615,
+    "edits_checked": 1,
+    "mean_minimal_edit_similarity": 0.887,
     "conservation_issues": [],
     "terminology_mismatches": [],
     "hype_remaining": [],
+    "comparison_bloat_hits": [],
     "errors": [],
     "warnings": []
   },
@@ -69,8 +69,9 @@
   "diff_export": {
     "polished_manuscript": "D:\\code\\codenew\\poer\\submissions\\06-product-arena-02-7051d92d\\local_eval\\cases\\polish_sim_01\\output\\polished_manuscript.md",
     "revision_diff": "D:\\code\\codenew\\poer\\submissions\\06-product-arena-02-7051d92d\\local_eval\\cases\\polish_sim_01\\output\\revision_diff.md",
-    "edits_exported": 2
+    "edits_exported": 1
   },
   "missing_file_status": "missing_file",
+  "failures": [],
   "all_checks_passed": true
 }
