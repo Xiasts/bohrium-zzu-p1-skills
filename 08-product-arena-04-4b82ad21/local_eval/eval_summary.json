@@ -1,5 +1,6 @@
 {
   "prompt_exclusion_ok": true,
+  "v4_bundle_ok": true,
   "contract_fails_rc1": true,
   "comma_citation_and_math_safe": true,
   "thin_case_author_check_ok": true,

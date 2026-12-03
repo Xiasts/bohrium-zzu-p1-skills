@@ -1,10 +1,10 @@
-# 最小调用与 `card-lite` 示例（EXAMPLES）
+# 最小调用与 `card-lite` 示例（EXAMPLES · v4.0.0）
 
-> **声明**：以下内容均为**【合成教学示例 / SYNTHETIC EXAMPLE】**，仅用于展示 `card-lite` 卡片规范、纯净正文交付与脚本接口，不代表官方测试案例。
+> **声明**：以下内容均为**【合成教学示例 / SYNTHETIC EXAMPLE】**，仅用于展示 `card-lite` 卡片规范、纯净正文交付与脚本接口，不代表官方测试案例。更完整的多段长稿全流程示范见 [`WORKED_EXAMPLE_FULL.md`](WORKED_EXAMPLE_FULL.md)。
 
 ---
 
-## 一、输入样例 `/input/case.json` 与 `/input/draft.md`（【示例】）
+## 一、输入样例 `/input/case.json` 与 `/input/draft.md`（【合成教学示例】）
 
 ```json
 {
@@ -77,4 +77,4 @@ python3 /skills/weekly-skill/scripts/polish_auditor.py audit --result /app/outpu
   ]
 }
 ```
-*(说明：导出后的 `/app/output/polished_manuscript.md` 仅含 `polished_text` 纯净正文，无对比表或增益总结。)*
+*(说明：导出后的 `/app/output/polished_manuscript.md` 仅含 `polished_text` 纯净正文，零对比块、零 Meta Gain 段。)*

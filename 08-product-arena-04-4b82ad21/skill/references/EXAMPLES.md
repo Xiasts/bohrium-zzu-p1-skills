@@ -1,8 +1,8 @@
 # 最小调用与正反对照示例（EXAMPLES）
 
-> **声明**：以下内容均为**自备模拟示例（EXAMPLE）**，非平台正式案例。
+> **声明**：以下内容均为**合成教学示例（SYNTHETIC EXAMPLE）**，仅作接口与流程示意，非平台正式测试案例。端到端完整长示例见 [`WORKED_EXAMPLE_FULL.md`](WORKED_EXAMPLE_FULL.md)。
 
-## 一、输入 `/input/case.json`（【示例】）
+## 一、输入 `/input/case.json`（【合成教学示例 / SYNTHETIC EXAMPLE】）
 ```json
 {
   "case_id": "intro-example-001",
@@ -16,7 +16,7 @@
 }
 ```
 
-## 二、标准输出 `/app/output/result.json`（【示例 / EXAMPLE】）
+## 二、标准输出 `/app/output/result.json`（【合成教学示例 / SYNTHETIC EXAMPLE】）
 ```json
 {
   "case_id": "intro-example-001",
@@ -32,18 +32,12 @@
   "evidence_table": [{"contribution_id": "C1", "claim": "Spanning-aware XY-cut achieves 1.00 order accuracy in 0.26s CPU.", "evidence_ids": ["E1"], "status": "verified"}],
   "citation_check": {"cited_refs": ["R1", "R2"], "all_valid": true},
   "uncertainty": [],
-  "change_log": ["Indexed 2 refs and 1 internal evidence item", "Audited via intro_auditor.py (0 errors)"]
+  "change_log": ["Read /input materials natively + indexed 2 refs and 1 internal evidence item", "Audited via intro_auditor.py (0 errors)"]
 }
 ```
 
-## 三、好坏写法对照（Good vs. Bad Few-Shot Examples）
+## 三、关键正反写法速览（更多见 [`GOOD_VS_BAD_FEW_SHOT.md`](GOOD_VS_BAD_FEW_SHOT.md)）
 
-1. **开篇约束（Move 1）**：
-   - **Bad**: *"In recent years, PDF parsing has attracted widespread attention [R99]. Before vs After Skill Gain: +20%."*（空洞套话 + 编造文献 + 正文夹带元增益块）
-   - **Good**: *"Multi-column academic PDFs require sub-second reading-order recovery under strict CPU memory limits and normalized [0, 1] confidence bounds [R1]."*（具体约束 + 保留数学区间 `[0, 1]` + 真实文献）
-2. **相关工作对比（Move 2a）**：
-   - **Bad**: *"Smith [R1] proposed XY-cut. Lee [R2] proposed a VLM."*（逐篇流水账，无分组无维度）
-   - **Good**: *"Prior parsers split into geometric heuristics [R1] and VLMs [R2]; while heuristics run on CPU yet break on spanning captions, VLMs handle complex layouts at prohibitive GPU latency."*（双路线 + 统一维度 + 共同局限）
-3. **无实证薄案例的贡献声明（Completeness Grid Fallback）**：
-   - **Bad**: `"contributions": []` 或 `"Our method beats all SOTA by 15%."`（空贡献或凭空编造指标）
-   - **Good**: `"contributions": [{"claim": "Proposed layout-graph fusion module [AUTHOR CHECK: confirm F1 and runtime on benchmark split].", "evidence_ids": ["[AUTHOR CHECK]"]}]` + `"status": "partial"`（贡献永不为空 + 诚实占位）
+1. **开篇约束（Move 1a）**：禁 *"In recent years... Before vs After Skill Gain"*；须首段直击具体约束并保留 `[0, 1]` 等真实数值区间。
+2. **相关工作对比（Move 1b）**：禁逐篇流水账；须归并 ≥2 条技术路线并在统一维度下对比共同局限。
+3. **薄案例贡献声明**：禁输出 `"contributions": []`；须保留聚焦方法贡献并标注 `[AUTHOR CHECK]` 与 `status="partial"`。

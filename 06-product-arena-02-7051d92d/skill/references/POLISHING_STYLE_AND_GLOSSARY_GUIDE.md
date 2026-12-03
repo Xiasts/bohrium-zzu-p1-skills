@@ -1,50 +1,27 @@
-# 学术润色体裁规范、术语治理与 `card-lite` 指南
+# 学术润色体裁规范、术语治理与 `card-lite` 总览（POLISHING_STYLE_AND_GLOSSARY_GUIDE）
 
-本手册提供学术语言润色标准、体裁矩阵、中式英语最小改写模式、`card-lite` 3 卡片示范及文档级守恒清单。
-
----
-
-## 一、五类目标体裁与语域规范（Register Matrix）
-
-| 目标体裁 | 人称与时态约定 | 句法风格偏好 | 禁用表达（必须消除） |
-|---|---|---|---|
-| **英文期刊全文** (`journal_manuscript`) | Methods 用一般过去时、公认结论用现在时；客体主语优先 | 精确紧凑、避免主观宣传副词 | `very good`, `obviously`, `amazing`, `a lot of`, `revolutionary` |
-| **英文摘要** (`abstract`) | 背景/结论用现在时，设计与实测结果用过去时 | 4 要素浓缩（目的→方法→量化结果→谨慎意义） | 长定语堆砌、未定义缩写、过度泛化 |
-| **基金申请书** (`grant_proposal`) | 拟开展工作用未来时/主动预期，基础用过去/现在时 | 问题驱动、边界清晰、突出科学痛点 | 空泛铺垫 (`with the rapid development`)、口号结论 |
-| **审稿回复** (`rebuttal`) | 礼貌客观 (`We thank the reviewer...`) | **原样保留审稿人引文**；作者段先结论+行号再给实证 | 防御性情绪词、空头承诺不标改动位置 |
-| **中文核心/学位论文** | 避免欧化长定语与重复主语；因果严谨 | 动宾清晰、专业术语前后唯一 | 机器直译腔、口语词 (`非常好的`, `显而易见`) |
+本文件为总览索引；完整细则已拆分为可直查专项库：
+- 60+ 中式英语与口语夸大对照表 → [`CHINGLISH_AND_HYPE_LEXICON.md`](CHINGLISH_AND_HYPE_LEXICON.md)
+- 四阶限定守恒阶梯与五类硬守恒实体 → [`EPISTEMIC_AND_FACT_CONSERVATION.md`](EPISTEMIC_AND_FACT_CONSERVATION.md)
+- 五类体裁模板与 IMRaD / Rebuttal 骨架 → [`GENRE_AND_REGISTER_TEMPLATES.md`](GENRE_AND_REGISTER_TEMPLATES.md)
+- `card-lite` 规范与三路薄案例分流 → [`CARD_LITE_AND_ROUTING_GUIDE.md`](CARD_LITE_AND_ROUTING_GUIDE.md)
 
 ---
 
-## 二、常见中式英语与冗余腔调最小编辑模式
+## 一、术语锁与缩写一致性标准（`glossary` Schema）
 
-| 常见原句模式 | 问题类型 | 推荐最小学术改写 |
-|---|---|---|
-| `With the rapid development of X, ...` | 空洞套话 | 直接入题：`Accurate modeling of X requires...` |
-| `In recent years, more and more researchers focus on...` | 冗余+口语 `more and more` | `Increasing attention has centered on [specific challenge]...` |
-| `X plays an important role in Y.` | 信息量过低 | 写明具体机制：`X governs / regulates Y [under condition C].` |
-| `According to the above analysis, we can draw a conclusion that...` | 翻译腔+赘余 | `These results indicate that...` / `Collectively, these findings suggest...` |
-| `can be able to` / `in order to achieve the purpose of` | 语法冗余 | `can` / `to` |
-| `make a great contribution to` | 宣传化措辞 | `contributes substantially to` / 写明可量化提升 |
+```json
+[
+  {
+    "preferred": "graph neural network (GNN)",
+    "disallowed_variants": ["graph net", "GNN network", "graph-neural-net"],
+    "note": "First occurrence expands full name; remaining text uses GNN or full form consistently."
+  }
+]
+```
 
----
-
-## 三、三阶认知限定强度守恒准则
-
-1. **强实证级**（仅原文已给出统计显著性或严格证明时可用）：`demonstrates`, `establishes`, `confirms`
-2. **中度推断级**（常规实测支持，不可升格为证明）：`indicates`, `suggests`, `supports`, `shows`
-3. **谨慎探索级**（原文含 `may / might / could / partially / appears to`，润色后**必须保留同等保守级别**）：`may`, `might`, `appears to`, `tends to`, `under the tested conditions`
-- 允许精简纯语义叠词（`may possibly suggest` → `suggests`），**严禁**升格为 `proves / definitively / always / guarantees`。
-
----
-
-## 四、`card-lite` 规范（示范 3 张卡片；生产只记实质改稿）
-
-1. **长稿节省预算原则**：正式交付无需为未改动或仅调标点冠词的句子逐句写 JSON 卡片；仅记录实质改稿（术语统一、去中式英语、限定修正、句式拆并）或关键改稿摘要即可。
-2. **标准 3 卡片示范**：
-   - **卡片 1（术语+去套话）**：`sent_id: "C001"`, `edit_type: "chinglish+terminology"`, `original -> revised`, `rationale: "Removed opening cliché, unified 'graph net'->'graph neural network', preserved 14.5% and [1]."`
-   - **卡片 2（语法+语域+拆句）**：`sent_id: "C002"`, `edit_type: "grammar+register+split"`, `original -> revised`, `rationale: "Fixed subject-verb agreement, replaced 'a lot of'->'substantial', split long clause while keeping Fig. 2."`
-   - **卡片 3（限定守恒）**：`sent_id: "C003"`, `edit_type: "qualifier"`, `original -> revised`, `rationale: "Condensed redundant 'may possibly suggest'->'suggests' without escalating certainty."`
-3. **纯净正文与文档级守恒**：
-   - `polished_text` 与 `polished_manuscript.md` **严禁夹带对比表或增益总结**；
-   - 全篇统一 `glossary` 术语、美/英拼写与连字符，并通过 `verify-claim` 校验全篇数字、单位（`%`, `K`, `GB`, `eV` 等）、引用、`Fig./Table/Eq.` 与限定强度。
+## 二、全篇一致性 4 项硬检查
+1. **缩写首次定义**：非通用缩写（不在 `MAE`, `RMSE`, `GPU`, `NMR` 等常识表中）在正文首次出现时须展开为 `Full Name (ACRONYM)`；若原文全篇未提供全称，严禁凭空猜测，标 `[AUTHOR CHECK]` 并写入 `uncertainty`。
+2. **英美拼写二选一贯通**：美式（`analyze`, `behavior`, `modeling`, `optimize`）或英式（`analyse`, `behaviour`, `modelling`, `optimise`）全篇一致。
+3. **复合形容词连字符统一**：`real-time`, `end-to-end`, `large-scale`, `state-of-the-art` 作前置定语时统一加连字符。
+4. **纯净交付与零对比块**：`polished_text` 与 `polished_manuscript.md` 只留干净学术正文，绝不夹带对比总结或 `Meta Gain` 段。

@@ -8,3 +8,4 @@
 | **Path C：材料不可读/加密/纯扫描 PDF** | `unreadable_files` 非空（如加密 PDF、损坏 DOCX） | **严禁输出 `status="failed"`（FAIL）**！尽可能从可读文件抢救已证实事实，明确列出不可读文件名及原因，走 Path C 降级交付 | `partial` |
 | **缺少基线同预算证据** | 未给出基线训练轮数、调参次数或硬件对比条件 | 明确写明“基线同预算条件未在输入材料中证实，不作严格公平超越断言”，纳入 `limitations` | `partial` |
 | **缺少跨种子方差或具体限制** | 仅见单个 `seed` 或泛泛限制说明 | 在 `reproducibility_checklist` 与 `limitations` 写清“单种子结果，缺跨种子方差”及具体失败触发条件 | `partial` |
+| **自定义 `output_contract`** | `case.json` 使用陌生必需键名 | 严格按 `case.json` 要求键名构造 `result.json`，绝不硬塞未定义键破坏契约；`methods_auditor.py audit` 默认非阻塞放行 | `success` / `partial` |
