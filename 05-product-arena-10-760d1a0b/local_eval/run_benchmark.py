@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import json
-import subprocess
 import sys
 from pathlib import Path
 from typing import Any, Dict
@@ -70,7 +69,7 @@ def run_eval() -> Dict[str, Any]:
     cidx = index_corpus(inp)
     idx_path.write_text(json.dumps(cidx, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # Baseline simulation: leaks Paper 1 DOI onto secondary, cites fabricated PDF page 1, omits non_merge_conflicts, 1 query
+    # Baseline simulation: leaks Paper 1 DOI onto secondary, cites fabricated PDF page 1, provides only 1 query
     base_res = {
         "case_id": "kg-sim-01",
         "status": "success",
@@ -87,12 +86,9 @@ def run_eval() -> Dict[str, Any]:
     }
     base_path = c1 / "work" / "baseline_result.json"
     base_path.write_text(json.dumps(base_res, ensure_ascii=False, indent=2), encoding="utf-8")
-    # Default mode still catches strict contract + DOI leakage + page-1 fabrication (>=3 errors) + heuristic warnings
-    base_audit_default = verify_kg_result(base_path, corpus_index_path=idx_path, case_path=inp / "case.json", strict=False)
-    # Strict mode promotes all heuristic errors too (>=6 errors)
-    base_audit_strict = verify_kg_result(base_path, corpus_index_path=idx_path, case_path=inp / "case.json", strict=True)
+    base_audit = verify_kg_result(base_path, corpus_index_path=idx_path, case_path=inp / "case.json")
 
-    # With Skill (also tests whitespace/punctuation-tolerant quote: "Cu–Zn-01 exhibits 88 % Faradaic efficiency")
+    # With Skill
     kg = {
         "nodes": [
             {
@@ -121,7 +117,7 @@ def run_eval() -> Dict[str, Any]:
                 "node_id": "N_P2_CUZN",
                 "label": "Sample Cu-Zn-01 (550 K)",
                 "entity_type": "Material",
-                "evidence": [{"source_id": "secondary", "paragraph_id": "jats-p2-sec3-1", "quote": "Sample Cu\u2013Zn-01 exhibits 88 % Faradaic efficiency"}],
+                "evidence": [{"source_id": "secondary", "paragraph_id": "jats-p2-sec3-1", "quote": "Sample Cu-Zn-01 exhibits 88% Faradaic efficiency"}],
             },
         ],
         "edges": [
@@ -171,9 +167,9 @@ def run_eval() -> Dict[str, Any]:
     graphml_text = export_graphml(kg)
     graphml_path.write_text(graphml_text, encoding="utf-8")
 
-    skill_audit = verify_kg_result(skill_path, corpus_index_path=idx_path, case_path=inp / "case.json", strict=True)
+    skill_audit = verify_kg_result(skill_path, corpus_index_path=idx_path, case_path=inp / "case.json")
 
-    # Regression 1: JATS XML secondary-publisher.xml parsing
+    # Regression: JATS XML secondary-publisher.xml parsing + error on fabricated page 1
     jats_dir = c1 / "work" / "jats_test"
     jats_dir.mkdir(parents=True, exist_ok=True)
     (jats_dir / "secondary-publisher.xml").write_text(
@@ -183,43 +179,11 @@ def run_eval() -> Dict[str, Any]:
     jats_idx = index_corpus(jats_dir)
     jats_ok = any(p["paragraph_id"] == "jats-xml-p1" for p in jats_idx["paragraphs"])
 
-    # Regression 2: material.json without source_id MUST NOT blindly force 'primary' when secondary markers exist
-    mat_dir = c1 / "work" / "mat_infer_test"
-    mat_dir.mkdir(parents=True, exist_ok=True)
-    (mat_dir / "material.json").write_text(json.dumps({
-        "papers": [
-            {"role": "primary", "paragraphs": [{"paragraph_id": "p1-1", "text": "Primary paragraph."}]},
-            {"section": "Secondary Paper Results", "paragraphs": [{"paragraph_id": "jats-p2-1", "text": "Secondary paragraph."}]},
-        ]
-    }), encoding="utf-8")
-    mat_idx = index_corpus(mat_dir)
-    (mat_dir / "material.json").unlink(missing_ok=True)
-    mat_dir.rmdir()
-    mat_infer_ok = mat_idx["source_paragraph_counts"] == {"primary": 1, "secondary": 1}
-
-    # Regression 3: non-blocking custom contract + heuristic warning (no --strict -> exit 0)
-    cust_case = c1 / "work" / "cust_case.json"
-    cust_res = c1 / "work" / "cust_res.json"
-    cust_case.write_text(json.dumps({"case_id": "c-cust", "output_contract": {"required": ["case_id", "status", "custom_deliverable"]}}), encoding="utf-8")
-    cust_res.write_text(json.dumps({"case_id": "c-cust", "status": "success", "custom_deliverable": {"ok": True}}), encoding="utf-8")
-    cust_proc = subprocess.run(
-        [sys.executable, "-B", str(SCRIPTS / "verify_kg.py"), "--result", str(cust_res), "--case", str(cust_case)],
-        capture_output=True, text=True, encoding="utf-8", errors="replace",
-    )
-    cust_case.unlink(missing_ok=True)
-    cust_res.unlink(missing_ok=True)
-    non_blocking_ok = cust_proc.returncode == 0
-
     passed = (
         cidx["source_paragraph_counts"] == {"primary": 2, "secondary": 2}
         and jats_ok
-        and mat_infer_ok
-        and non_blocking_ok
-        and (not base_audit_default["valid"])
-        and base_audit_default["error_count"] >= 3
-        and base_audit_default["warning_count"] >= 2
-        and (not base_audit_strict["valid"])
-        and base_audit_strict["error_count"] >= 6
+        and (not base_audit["valid"])
+        and base_audit["error_count"] >= 6
         and skill_audit["valid"]
         and skill_audit["error_count"] == 0
         and skill_audit["warning_count"] == 0
@@ -230,10 +194,7 @@ def run_eval() -> Dict[str, Any]:
     )
     summary = {
         "corpus_counts": cidx["source_paragraph_counts"],
-        "material_infer_ok": mat_infer_ok,
-        "non_blocking_custom_ok": non_blocking_ok,
-        "baseline_audit_default": base_audit_default,
-        "baseline_audit_strict": base_audit_strict,
+        "baseline_audit": base_audit,
         "with_skill_audit": skill_audit,
         "query_statuses": [q["answer_status"] for q in executed],
         "graphml_bytes": graphml_path.stat().st_size,

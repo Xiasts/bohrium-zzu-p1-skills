@@ -1,1 +1,0 @@
-Read /input/case.json and write /app/output/result.json following required_fields.

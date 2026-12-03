@@ -27,8 +27,8 @@
   "compile_warnings_count": 0,
   "xelatex_probe": "compiled",
   "baseline_audit_nonstrict": {
-    "valid": true,
-    "warnings": 1
+    "valid": false,
+    "warnings": 0
   },
   "baseline_audit_strict": {
     "valid": false,
@@ -45,7 +45,6 @@
   },
   "adversarial_checks": {
     "isolation_ok": true,
-    "v4_bundle_ok": true,
     "adv_clean_ok": true,
     "template_guard_ok": true,
     "verify_contract_ok": true,

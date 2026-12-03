@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Deterministic translation verification & terminology consistency auditor.
 
-Non-blocking by default: exits 1 ONLY on real contract/JSON failures (missing/invalid JSON,
-case_id mismatch/missing, missing output_contract required fields, invalid status) unless
---strict is passed to promote terminology, completeness, and fact-alignment checks to errors.
+Audits bilingual_paragraphs + glossary in a translation result JSON against source segments:
+1. Paragraph completeness & 1:1 alignment (missing / duplicated / out-of-order para_id)
+2. Terminology lock consistency (each glossary source term appearing in `original`
+   must consistently render with its locked `target_term` in `translation`)
+3. Numerical, percentage, and scientific notation preservation (e.g. 28.4%, 1e-4)
+4. Equation, Figure/Table reference, and Citation tag preservation ([12], Eq. (1), Fig. 2, Table 1)
+5. Negation & conditional/scope cues audit (flags drops of not/no/never/only/except/unless)
+6. Output contract & honesty field validation
 """
 
 from __future__ import annotations
@@ -67,29 +72,20 @@ def verify_translation_result(
     errors: List[str] = []
     warnings: List[str] = []
 
-    def _heuristic(msg: str) -> None:
-        if strict:
-            errors.append(msg)
-        else:
-            warnings.append(msg)
-
     if not result_path.is_file():
-        return {"valid": False, "error_count": 1, "warning_count": 0, "errors": [f"Missing result file: {result_path}"], "warnings": []}
+        return {"valid": False, "error_count": 1, "errors": [f"Missing result file: {result_path}"], "warnings": []}
 
     try:
         res = json.loads(result_path.read_text(encoding="utf-8"))
     except Exception as exc:
-        return {"valid": False, "error_count": 1, "warning_count": 0, "errors": [f"Invalid UTF-8 JSON: {exc}"], "warnings": []}
+        return {"valid": False, "error_count": 1, "errors": [f"Invalid UTF-8 JSON: {exc}"], "warnings": []}
 
     if not isinstance(res, dict):
-        return {"valid": False, "error_count": 1, "warning_count": 0, "errors": ["Root JSON must be an object."], "warnings": []}
+        return {"valid": False, "error_count": 1, "errors": ["Root JSON must be an object."], "warnings": []}
 
     req_keys: List[str] = []
     if case_path and case_path.is_file():
-        try:
-            cdata = json.loads(case_path.read_text(encoding="utf-8"))
-        except Exception as exc:
-            return {"valid": False, "error_count": 1, "warning_count": 0, "errors": [f"Invalid case JSON: {exc}"], "warnings": []}
+        cdata = json.loads(case_path.read_text(encoding="utf-8"))
         if cdata.get("case_id") and res.get("case_id") != cdata["case_id"]:
             errors.append(f"case_id mismatch: expected {cdata['case_id']!r}, got {res.get('case_id')!r}")
         req_keys = _extract_contract_keys(cdata)
@@ -103,14 +99,17 @@ def verify_translation_result(
     if status not in VALID_STATUSES:
         errors.append(f"Invalid or missing status: {status!r}")
     if not any(k in res for k in ("uncertainty", "uncertainties", "limitations", "human_review_list")):
-        _heuristic("Missing honesty/uncertainty field ('uncertainty' or 'human_review_list').")
+        if not req_keys or any(k in req_keys for k in ("uncertainty", "uncertainties", "limitations", "human_review_list")):
+            errors.append("Missing honesty/uncertainty field ('uncertainty' or 'human_review_list').")
+        else:
+            warnings.append("Recommended adding an explicit 'uncertainty' or 'human_review_list' field.")
 
-    raw_bilingual = res.get("bilingual_paragraphs") or res.get("translated_paragraphs") or res.get("paragraphs") or res.get("segments")
-    if raw_bilingual is not None and not isinstance(raw_bilingual, list):
+    enforce_default_schema = strict or (not req_keys) or bool(set(req_keys) & {"bilingual_paragraphs", "translated_paragraphs", "paragraphs", "segments"})
+
+    bilingual = res.get("bilingual_paragraphs") or res.get("translated_paragraphs") or res.get("paragraphs") or res.get("segments") or []
+    if not isinstance(bilingual, list):
         errors.append("'bilingual_paragraphs' must be a list.")
         bilingual = []
-    else:
-        bilingual = raw_bilingual or []
 
     seen_pids: List[str] = []
     dup_pids: List[str] = []
@@ -120,7 +119,7 @@ def verify_translation_result(
             continue
         pid = str(item.get("para_id", ""))
         if not pid:
-            _heuristic("Paragraph entry missing 'para_id'.")
+            errors.append("Paragraph entry missing 'para_id'.")
             continue
         if pid in seen_pids:
             dup_pids.append(pid)
@@ -129,20 +128,17 @@ def verify_translation_result(
             empty_trans.append(pid)
 
     if dup_pids:
-        _heuristic(f"Duplicate translated para_ids: {dup_pids}")
+        errors.append(f"Duplicate translated para_ids: {dup_pids}")
     if empty_trans:
-        _heuristic(f"Empty translation for para_ids: {empty_trans}")
+        errors.append(f"Empty translation for para_ids: {empty_trans}")
 
     missing_pids: List[str] = []
     if segmented_path and segmented_path.is_file():
-        try:
-            seg = json.loads(segmented_path.read_text(encoding="utf-8"))
-        except Exception:
-            seg = {}
+        seg = json.loads(segmented_path.read_text(encoding="utf-8"))
         expected_pids = [p["para_id"] for p in seg.get("paragraphs", [])]
         missing_pids = [pid for pid in expected_pids if pid not in set(seen_pids)]
         if missing_pids and status == "success":
-            _heuristic(f"status='success' but missing segmented paragraphs: {missing_pids}")
+            (errors if enforce_default_schema else warnings).append(f"status='success' but missing segmented paragraphs: {missing_pids}")
         elif missing_pids:
             warnings.append(f"Partial translation missing paragraphs: {missing_pids}")
 
@@ -161,8 +157,6 @@ def verify_translation_result(
             continue
         src_pat = re.compile(r"\b" + re.escape(src_term) + r"\b", re.IGNORECASE)
         for item in bilingual:
-            if not isinstance(item, dict):
-                continue
             orig = str(item.get("original", ""))
             trans = str(item.get("translation", ""))
             if src_pat.search(orig):
@@ -179,12 +173,11 @@ def verify_translation_result(
 
     fact_issues: List[Dict[str, Any]] = []
     for item in bilingual:
-        if not isinstance(item, dict):
-            continue
         pid = item.get("para_id", "?")
         orig = str(item.get("original", ""))
         trans = str(item.get("translation", ""))
 
+        # Numbers including %, scientific notation, negative sign, and "12.5 %" spacing normalization
         orig_n = re.sub(r"(\d)\s*(?:\\)?%", r"\1%", orig)
         trans_n = re.sub(r"(\d)\s*(?:\\)?%", r"\1%", trans)
         orig_nums = set(NUM_TOKEN_RE.findall(orig_n))
@@ -193,18 +186,21 @@ def verify_translation_result(
         if missing_nums:
             fact_issues.append({"para_id": pid, "check": "numbers", "missing": missing_nums})
 
+        # Bracket citations [1], [12]
         orig_cites = set(CITE_BRACKET_RE.findall(orig))
         trans_cites = set(CITE_BRACKET_RE.findall(trans))
         missing_cites = sorted(c for c in orig_cites if c not in trans_cites)
         if missing_cites:
             fact_issues.append({"para_id": pid, "check": "citations", "missing": [f"[{c}]" for c in missing_cites]})
 
+        # Figure / Table refs (CJK-safe: avoid \b after digit before CJK chars!)
         orig_ft = {(m.group(1).lower()[:3], m.group(2)) for m in FIG_TAB_RE.finditer(orig)}
         for kind, num in sorted(orig_ft):
             zh_kind = "图" if kind == "fig" else "表"
             if not re.search(rf"(?:{zh_kind}|Fig(?:ure)?\.?|Table)\s*{re.escape(num)}(?!\d)", trans, re.IGNORECASE):
                 fact_issues.append({"para_id": pid, "check": "figure_table_ref", "missing": f"{kind}:{num}"})
 
+        # Equation refs Eq. (1) -> 式(1) / 公式(1) / Eq. (1)
         orig_eqs = set(EQ_REF_RE.findall(orig))
         for eq_num in sorted(orig_eqs):
             if not re.search(rf"(?:公式|式|Eq(?:uation)?\.?)\s*\(?{re.escape(eq_num)}\)?(?!\d)", trans, re.IGNORECASE):
@@ -219,10 +215,10 @@ def verify_translation_result(
 
     if term_issues:
         msg = f"{len(term_issues)} terminology consistency issues found."
-        (errors if (strict and status == "success") else warnings).append(msg)
+        (errors if status == "success" else warnings).append(msg)
     if fact_issues:
         msg = f"{len(fact_issues)} numeric/citation/equation/figure/negation alignment issues found."
-        (errors if (strict and status == "success") else warnings).append(msg)
+        (errors if status == "success" else warnings).append(msg)
 
     consistency_rate = round(consistent_term_checks / total_term_checks, 4) if total_term_checks else 1.0
     return {
@@ -248,7 +244,7 @@ def main() -> None:
     parser.add_argument("--result", type=Path, required=True, help="Path to result.json")
     parser.add_argument("--segmented", type=Path, default=None, help="Optional segmented_doc.json from segment_document.py")
     parser.add_argument("--case", type=Path, default=None, help="Optional /input/case.json path")
-    parser.add_argument("--strict", action="store_true", help="Promote terminology, completeness, and fact-alignment issues to exit-1 errors.")
+    parser.add_argument("--strict", action="store_true", help="Enforce strict default schema checks even under custom contracts.")
     args = parser.parse_args()
 
     rep = verify_translation_result(args.result, segmented_path=args.segmented, case_path=args.case, strict=args.strict)

@@ -1,2 +1,1 @@
-https://github.com/Xiasts/bohrium-zzu-p1-skills/tree/main/02-product-arena-01-5a9928c1/skill
-SKILL.md
+https://github.com/Xiasts/bohrium-zzu-p1-skills/tree/zzu-p1-ch02/02-product-arena-01-5a9928c1/skill

@@ -15,8 +15,7 @@
       "reason": "Same author (smith) and year (2024) but distinct titles (sim=0.24); kept separate."
     }
   ],
-  "baseline_lenient_valid": true,
-  "baseline_strict_audit": {
+  "baseline_audit": {
     "valid": false,
     "error_count": 3,
     "warning_count": 0,
@@ -38,6 +37,5 @@
     "errors": [],
     "warnings": []
   },
-  "extended_checks": "all_passed",
   "all_checks_passed": true
 }

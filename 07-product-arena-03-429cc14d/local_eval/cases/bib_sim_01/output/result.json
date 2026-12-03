@@ -7,13 +7,13 @@
       "number": 1,
       "key": "smith2024_other",
       "doi": "unreported",
-      "formatted": "[1] Smith, Alice. Benchmarking Table OCR Under Low Resolution[C]. ICDAR Proceedings, 2024b: 45-52."
+      "formatted": "[1] Smith, Alice. Benchmarking Table OCR Under Low Resolution[C]. ICDAR Proceedings, 2024: 45-52."
     },
     {
       "number": 2,
       "key": "smith2024_pub",
       "doi": "10.1000/jdoc.2024.001",
-      "formatted": "[2] Smith, Alice, Zhang, Wei. Layout-Aware Parsing of Scientific PDFs[J]. Journal of Document AI, 2024a, 12(3): 101-115. DOI: 10.1000/jdoc.2024.001."
+      "formatted": "[2] Smith, Alice and Zhang, Wei. Layout-Aware Parsing of Scientific PDFs[J]. Journal of Document AI, 2024, 12(3): 101-115. DOI: 10.1000/jdoc.2024.001."
     },
     {
       "number": 3,
@@ -66,6 +66,7 @@
   ],
   "change_log": [
     "Parsed 4 BibTeX records via bib_manager.py.",
-    "Merged duplicate smith2024_preprint -> smith2024_pub by DOI; kept smith2024_other separate."
+    "Merged duplicate smith2024_preprint -> smith2024_pub by DOI; kept smith2024_other separate.",
+    "Synchronized sequential numbering [1],[2],[3] in GB/T 7714-2015 format."
   ]
 }
