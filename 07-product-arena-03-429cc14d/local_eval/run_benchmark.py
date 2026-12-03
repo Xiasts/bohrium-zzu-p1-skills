@@ -225,18 +225,16 @@ def run_eval() -> Dict[str, Any]:
         if "Main manuscript uses" not in picked_ms or len(loaded_bib) != 1 or loaded_bib[0]["key"] != "k1":
             failures.append(f"Decoy directory isolation failed: ms={picked_ms!r}, bib={loaded_bib}")
 
-        # 7b. Multiple manuscript candidates MUST raise ValueError instead of blindly picking cands[0]
+        # 7b. Multi-file directory MUST NOT raise ValueError crash; excludes README/task.md/case.json & selects primary manuscript deterministically
         ambig_dir = td / "ambig_input"
         ambig_dir.mkdir()
+        (ambig_dir / "README.md").write_text("Repository readme.", encoding="utf-8")
         (ambig_dir / "aaa_appendix.md").write_text("Appendix text.", encoding="utf-8")
         (ambig_dir / "manuscript.tex").write_text("Main text \\cite{k1}.", encoding="utf-8")
-        raised_ambig = False
-        try:
-            _read_manuscript_text(ambig_dir)
-        except ValueError:
-            raised_ambig = True
-        if not raised_ambig:
-            failures.append("Ambiguous directory blindly picked cands[0] instead of instructing explicit path!")
+        (ambig_dir / "refs.bib").write_text("@article{k1, author={Doe, J.}, title={Primary Paper}, year={2024}}", encoding="utf-8")
+        multi_ms = _read_manuscript_text(ambig_dir)
+        if "Main text" not in multi_ms or "Repository readme" in multi_ms:
+            failures.append(f"Multi-file directory deterministic selection failed: {multi_ms!r}")
 
         # 7c. Custom output_contract non-blocking audit vs --strict + DOCX patching
         res_custom = td / "result_custom.json"

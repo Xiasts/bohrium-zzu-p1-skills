@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Prepare atomic claim decomposition candidates & source provenance index from
-scientific documents for Nanopublication authoring.
+"""Prepare high-precision atomic claim decomposition candidates & source provenance
+index from scientific documents while excluding task.md/case.json prompt boilerplate.
 """
 
 from __future__ import annotations
@@ -15,17 +15,42 @@ import sys
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 
 ILLEGAL_XML_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 SENT_SPLIT_RE = re.compile(r"(?<=[.!?。！？])\s+(?=[A-Z0-9\u4e00-\u9fff\[])")
 ABBREV_DOT_RE = re.compile(r"\b(Fig|Eq|Ref|Sec|Vol|No|Dr|Prof|al|e\.g|i\.e|vs|ca)\.\s+", re.I)
 
+PROMPT_BLACKLIST_NAMES = {
+    "case.json", "task.md", "prompt.md", "prompt.txt",
+    "instruction.md", "instructions.md", "resources.yaml",
+    "ground_truth.json", "eval_summary.json",
+}
+EMBEDDED_PAPER_KEYS = (
+    "paper", "manuscript", "paper_text", "article_text",
+    "source_text", "document_text", "text", "content",
+    "document", "body", "abstract",
+)
+PROMPT_BOILERPLATE_PATTERNS = (
+    re.compile(r"(?:/input/case\.json|/app/output/result\.json|/app/work/|nanopublications\.trig)", re.I),
+    re.compile(r"\b(?:output_contract|required_fields|json\s+schema)\b", re.I),
+    re.compile(
+        r"^(?:your\s+task\s+is|you\s+are\s+(?:an?|the)\s+|please\s+(?:extract|read|output|return|follow|generate|produce)|"
+        r"read\s+/input|write\s+(?:to\s+)?/app/output|return\s+(?:only\s+)?(?:a\s+)?valid\s+json|"
+        r"output\s+only\b|do\s+not\s+(?:fabricate|invent|hallucinate)|follow\s+the\s+(?:schema|output_contract))",
+        re.I,
+    ),
+    re.compile(r'"(?:case_id|output_contract|required_fields|nanopublications)"\s*:', re.I),
+)
+
 
 def _split_academic_sentences(text: str) -> List[str]:
     masked = ABBREV_DOT_RE.sub(lambda m: m.group(1) + "\u0001 ", text)
     return [s.replace("\u0001", ".").strip() for s in SENT_SPLIT_RE.split(masked) if s.strip()]
+
+
+# Keep clean high-precision candidate relation hints (do NOT dilute with broad noisy regexes)
 RELATION_HINTS = {
     "outperforms": re.compile(r"\b(outperforms?|surpass(?:es|ed)?|exceeds?|beats?)\b", re.I),
     "improves": re.compile(r"\b(improves?|enhances?|boosts?|increases?\s+accuracy)\b", re.I),
@@ -60,8 +85,74 @@ def safe_print_json(obj: Any) -> None:
         sys.stdout.write(json.dumps(obj, ensure_ascii=True, indent=2) + "\n")
 
 
-def _extract_paragraphs(path: Path) -> List[Dict[str, Any]]:
+def is_prompt_boilerplate(text: str) -> bool:
+    t = text.strip()
+    if not t:
+        return True
+    return any(pat.search(t) for pat in PROMPT_BOILERPLATE_PATTERNS)
+
+
+def _strip_ns(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def _extract_jats_xml(path: Path) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    raw = ILLEGAL_XML_RE.sub("", path.read_text(encoding="utf-8", errors="replace"))
+    root = ET.fromstring(raw)
+    out: List[Dict[str, Any]] = []
+    hints: Dict[str, Any] = {"doi": "unreported", "year": "unreported", "title": "unreported", "authors": []}
+    for el in root.iter():
+        tn = _strip_ns(el.tag)
+        if tn == "article-title" and hints["title"] == "unreported":
+            tt = re.sub(r"\s+", " ", "".join(el.itertext())).strip()
+            if tt:
+                hints["title"] = tt
+                out.append({"page": None, "section": "Title", "text": tt})
+        elif tn == "article-id" and el.attrib.get("pub-id-type") == "doi" and hints["doi"] == "unreported":
+            dv = "".join(el.itertext()).strip()
+            if dv:
+                hints["doi"] = dv
+        elif tn == "pub-date" and hints["year"] == "unreported":
+            for ch in el:
+                if _strip_ns(ch.tag) == "year" and (ch.text or "").strip().isdigit():
+                    hints["year"] = int(ch.text.strip())
+                    break
+        elif tn == "contrib" and el.attrib.get("contrib-type") == "author":
+            sn = "".join(ch.text or "" for ch in el.iter() if _strip_ns(ch.tag) == "surname").strip()
+            gn = "".join(ch.text or "" for ch in el.iter() if _strip_ns(ch.tag) == "given-names").strip()
+            if gn or sn:
+                hints["authors"].append(f"{gn} {sn}".strip())
+
+    def _walk(node: ET.Element, sec: str) -> None:
+        cur = sec
+        for ch in node:
+            cn = _strip_ns(ch.tag)
+            if cn == "title":
+                tt = re.sub(r"\s+", " ", "".join(ch.itertext())).strip()
+                if tt:
+                    cur = tt
+            elif cn == "abstract":
+                _walk(ch, "Abstract")
+            elif cn in ("body", "sec", "back", "table-wrap", "fig"):
+                _walk(ch, cur)
+            elif cn in ("p", "caption"):
+                pt = re.sub(r"\s+", " ", "".join(ch.itertext())).strip()
+                if pt:
+                    out.append({"page": None, "section": cur, "text": pt})
+
+    _walk(root, "Front Matter")
+    if not out:
+        for p_el in root.iter():
+            if _strip_ns(p_el.tag) == "p":
+                pt = re.sub(r"\s+", " ", "".join(p_el.itertext())).strip()
+                if pt:
+                    out.append({"page": None, "section": "Body", "text": pt})
+    return out, hints
+
+
+def _extract_paragraphs(path: Path) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     suf = path.suffix.lower()
+    hints: Dict[str, Any] = {"doi": "unreported", "year": "unreported", "title": "unreported", "authors": []}
     if suf == ".pdf":
         if importlib.util.find_spec("pymupdf") is not None or importlib.util.find_spec("fitz") is not None:
             try:
@@ -87,8 +178,10 @@ def _extract_paragraphs(path: Path) -> List[Dict[str, Any]]:
                         t = re.sub(r"\s+", " ", (b[4] or "").replace("-\n", "").replace("\n", " ")).strip()
                         if t:
                             out.append({"page": pno + 1, "text": t})
+            if (doc.metadata or {}).get("title"):
+                hints["title"] = str(doc.metadata["title"]).strip()
             doc.close()
-            return out
+            return out, hints
         if shutil.which("pdftotext"):
             proc = subprocess.run(["pdftotext", "-bbox-layout", "-enc", "UTF-8", str(path), "-"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
             if proc.returncode != 0:
@@ -97,98 +190,148 @@ def _extract_paragraphs(path: Path) -> List[Dict[str, Any]]:
                 raise RuntimeError(proc.stderr)
             root = ET.fromstring(ILLEGAL_XML_RE.sub("", proc.stdout))
             out = []
-            for pno, pg in enumerate((e for e in root.iter() if e.tag.rsplit("}", 1)[-1] == "page"), 1):
+            for pno, pg in enumerate((e for e in root.iter() if _strip_ns(e.tag) == "page"), 1):
                 for blk in pg.iter():
-                    if blk.tag.rsplit("}", 1)[-1] != "block":
+                    if _strip_ns(blk.tag) != "block":
                         continue
-                    ws_lines = [" ".join("".join(w.itertext()).strip() for w in ln if w.tag.rsplit("}", 1)[-1] == "word") for ln in blk if ln.tag.rsplit("}", 1)[-1] == "line"]
+                    ws_lines = [" ".join("".join(w.itertext()).strip() for w in ln if _strip_ns(w.tag) == "word") for ln in blk if _strip_ns(ln.tag) == "line"]
                     txt = re.sub(r"\s+", " ", " ".join(ws_lines)).strip()
                     if txt:
                         out.append({"page": pno, "text": txt})
-            return out
+            return out, hints
         raise RuntimeError("No PDF backend available.")
+
+    if suf in (".xml", ".nxml", ".jats"):
+        return _extract_jats_xml(path)
 
     if suf == ".docx":
         with zipfile.ZipFile(path) as zf:
             if "word/document.xml" not in zf.namelist():
-                return []
+                return [], hints
             root = ET.fromstring(zf.read("word/document.xml"))
         out = []
         for p_el in root.iter():
-            if p_el.tag.rsplit("}", 1)[-1] == "p":
-                t = "".join(x.text or "" for x in p_el.iter() if x.tag.rsplit("}", 1)[-1] == "t").strip()
+            if _strip_ns(p_el.tag) == "p":
+                t = "".join(x.text or "" for x in p_el.iter() if _strip_ns(x.tag) == "t").strip()
                 if t:
                     out.append({"page": None, "text": t})
-        return out
+        return out, hints
 
     raw = path.read_text(encoding="utf-8", errors="replace")
     if suf == ".json":
         obj = json.loads(raw)
         if isinstance(obj, dict) and not (obj.get("paragraphs") or obj.get("blocks")):
             out = []
-            for k in ("paper", "manuscript", "text", "content", "document", "body", "abstract", "prompt"):
+            for k in EMBEDDED_PAPER_KEYS:
                 v = obj.get(k)
                 if isinstance(v, str) and v.strip():
                     for c in re.split(r"\r?\n\s*\r?\n", v.strip()):
-                        if c.strip():
-                            out.append({"page": None, "section": k, "text": re.sub(r"\s*\r?\n\s*", " ", c).strip()})
+                        cl = re.sub(r"\s*\r?\n\s*", " ", c).strip()
+                        if cl and not is_prompt_boilerplate(cl):
+                            out.append({"page": None, "section": k, "text": cl})
             if out:
-                return out
+                return out, hints
         items = obj if isinstance(obj, list) else obj.get("paragraphs") or obj.get("blocks") or []
         out = []
         for it in items:
             if isinstance(it, dict):
                 t = str(it.get("text") or "").strip()
-                if t:
+                if t and not is_prompt_boilerplate(t):
                     out.append({"page": it.get("page"), "section": it.get("section"), "text": t})
-            elif str(it).strip():
+            elif str(it).strip() and not is_prompt_boilerplate(str(it)):
                 out.append({"page": None, "section": None, "text": str(it).strip()})
-        return out
-    return [{"page": None, "text": re.sub(r"\s*\r?\n\s*", " ", c).strip()} for c in re.split(r"\r?\n\s*\r?\n", raw.strip()) if c.strip()]
+        return out, hints
+
+    paras = [{"page": None, "text": re.sub(r"\s*\r?\n\s*", " ", c).strip()} for c in re.split(r"\r?\n\s*\r?\n", raw.strip()) if c.strip()]
+    if paras and paras[0]["text"].startswith("# "):
+        hints["title"] = paras[0]["text"].lstrip("# ").strip()
+    return paras, hints
 
 
-def _resolve_input_source(input_path: Path) -> Optional[Path]:
+def _resolve_input_source(input_path: Path) -> Tuple[Optional[Path], List[str]]:
+    excluded: List[str] = []
     if input_path.is_file():
-        return input_path
+        if input_path.name.lower() in PROMPT_BLACKLIST_NAMES:
+            excluded.append(input_path.name)
+            if input_path.suffix.lower() == ".json":
+                try:
+                    cdata = json.loads(input_path.read_text(encoding="utf-8", errors="replace"))
+                    for key in ("input_file", "paper_path", "pdf_path", "file", "document"):
+                        val = cdata.get(key)
+                        if isinstance(val, str) and Path(val).is_file() and Path(val).name.lower() not in PROMPT_BLACKLIST_NAMES:
+                            return Path(val), excluded
+                except Exception:
+                    pass
+        return input_path, excluded
+
     if input_path.is_dir():
-        for ext in (".pdf", ".docx", ".md", ".txt", ".tex", ".json"):
-            cands = sorted(p for p in input_path.rglob(f"*{ext}") if p.is_file() and p.name not in ("case.json", "task.md", "resources.yaml"))
-            if cands:
-                return cands[0]
-        if (input_path / "case.json").is_file():
-            cj = input_path / "case.json"
-            if _extract_paragraphs(cj):
-                return cj
+        cj = input_path / "case.json"
+        if cj.is_file():
+            excluded.append("case.json")
+            try:
+                cdata = json.loads(cj.read_text(encoding="utf-8", errors="replace"))
+                for key in ("input_file", "paper_path", "pdf_path", "file", "document"):
+                    val = cdata.get(key)
+                    if isinstance(val, str):
+                        cand = Path(val) if Path(val).is_absolute() else (input_path / val)
+                        if cand.is_file() and cand.name.lower() not in PROMPT_BLACKLIST_NAMES:
+                            return cand, excluded
+            except Exception:
+                pass
         if (input_path / "task.md").is_file():
-            return input_path / "task.md"
-    return None
+            excluded.append("task.md")
+        for ext in (".xml", ".nxml", ".jats", ".pdf", ".docx", ".md", ".txt", ".tex", ".json"):
+            cands = sorted(
+                p for p in input_path.rglob(f"*{ext}")
+                if p.is_file()
+                and p.name.lower() not in PROMPT_BLACKLIST_NAMES
+                and not any(part in ("work", "output", "__pycache__") for part in p.relative_to(input_path).parts[:-1])
+            )
+            if cands:
+                return cands[0], excluded
+        # Empty-dir explicit embedded fallback (preserving plan_c_stress_test.py case.json support)
+        if cj.is_file() and _extract_paragraphs(cj)[0]:
+            return cj, excluded
+        if (input_path / "task.md").is_file():
+            return input_path / "task.md", excluded
+    return None, excluded
 
 
 def prepare_assertion_candidates(input_path: Path) -> Dict[str, Any]:
-    resolved = _resolve_input_source(input_path)
+    resolved, excluded_files = _resolve_input_source(input_path)
     if resolved is None:
-        return {"status": "missing_file", "error": f"File not found: {input_path}"}
+        return {"status": "missing_file", "error": f"File not found: {input_path}", "excluded_prompt_files": excluded_files}
     input_path = resolved
+    is_fallback = input_path.name.lower() in PROMPT_BLACKLIST_NAMES
     try:
-        raw_paras = _extract_paragraphs(input_path)
+        raw_paras, pubinfo_hints = _extract_paragraphs(input_path)
     except PermissionError as exc:
-        return {"status": "encrypted", "error": str(exc)}
+        return {"status": "encrypted", "error": str(exc), "excluded_prompt_files": excluded_files}
     except Exception as exc:
-        return {"status": "parse_failed", "error": str(exc)}
+        return {"status": "parse_failed", "error": str(exc), "excluded_prompt_files": excluded_files}
 
     paragraphs: List[Dict[str, Any]] = []
     candidates: List[Dict[str, Any]] = []
     cur_sec = "Front Matter"
-    for idx, rp in enumerate(raw_paras, 1):
+    boilerplate_filtered = 0
+    for rp in raw_paras:
         txt = rp["text"]
-        pid = f"P{idx:03d}"
+        if (is_fallback or is_prompt_boilerplate(txt)) and is_prompt_boilerplate(txt):
+            boilerplate_filtered += 1
+            continue
+        pid = f"P{len(paragraphs) + 1:03d}"
         if len(txt.split()) <= 14 and re.match(r"^(?:#{1,4}\s+|(?:\d+\.)+\s+|\d+\.\s+[A-Z]|Abstract\b)", txt):
             cur_sec = txt.lstrip("# ").strip()
-        paragraphs.append({"para_id": pid, "page": rp.get("page"), "section": rp.get("section") or cur_sec, "text": txt})
+        sec_label = rp.get("section") or cur_sec
+        if pubinfo_hints.get("doi") == "unreported":
+            m_doi = re.search(r"\b(10\.\d{4,9}/[-._;()/:A-Za-z0-9]+)\b", txt)
+            if m_doi:
+                pubinfo_hints["doi"] = m_doi.group(1).rstrip(".")
+        paragraphs.append({"para_id": pid, "page": rp.get("page"), "section": sec_label, "text": txt})
 
         for s_idx, sent in enumerate(_split_academic_sentences(txt), 1):
             st = sent.strip()
-            if len(st.split()) < 5:
+            if len(st.split()) < 5 or is_prompt_boilerplate(st):
                 continue
             rels = [r for r, pat in RELATION_HINTS.items() if pat.search(st)]
             if not rels:
@@ -199,7 +342,7 @@ def prepare_assertion_candidates(input_path: Path) -> Dict[str, Any]:
                 "candidate_id": f"{pid}_S{s_idx}",
                 "para_id": pid,
                 "page": rp.get("page"),
-                "section": rp.get("section") or cur_sec,
+                "section": sec_label,
                 "sentence": st,
                 "suggested_relations": rels,
                 "detected_conditions": conds,
@@ -209,6 +352,9 @@ def prepare_assertion_candidates(input_path: Path) -> Dict[str, Any]:
     return {
         "status": "ok" if paragraphs else "empty_input",
         "source_file": str(input_path),
+        "excluded_prompt_files": excluded_files,
+        "prompt_boilerplate_filtered": boilerplate_filtered,
+        "pubinfo_hints": pubinfo_hints,
         "total_paragraphs": len(paragraphs),
         "candidate_count": len(candidates),
         "paragraphs": paragraphs,

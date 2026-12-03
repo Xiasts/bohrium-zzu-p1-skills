@@ -33,36 +33,75 @@ def safe_print_json(obj: Any) -> None:
         sys.stdout.write(json.dumps(obj, ensure_ascii=True, indent=2) + "\n")
 
 
-def _extract_paragraphs_from_obj(obj: Any, default_source_id: str) -> List[Dict[str, Any]]:
+def _infer_source_id(obj: Dict[str, Any], fallback: str, parent_hint: str = "") -> str:
+    """Infer source_id honestly from item/parent markers without forcing 'primary' over secondary cues."""
+    explicit = obj.get("source_id") or obj.get("paper_id") or obj.get("doc_id") or obj.get("source")
+    if explicit:
+        return str(explicit).strip()
+    role = str(obj.get("role") or obj.get("paper") or obj.get("document") or "").strip().lower()
+    if role:
+        if "secondary" in role or role in {"paper2", "paper_2", "p2", "second"}:
+            return "secondary"
+        if "primary" in role or role in {"paper1", "paper_1", "p1", "first"}:
+            return "primary"
+        return role
+    marker_blob = " ".join(
+        str(obj.get(k) or "")
+        for k in ("section", "title", "origin", "file", "filename", "publisher", "paragraph_id", "para_id", "id")
+    ).lower()
+    if re.search(r"\b(?:secondary|paper[\s_-]?2|jats-p2|p2[-_])\b", marker_blob):
+        return "secondary"
+    if re.search(r"\b(?:primary|paper[\s_-]?1|jats-p1|p1[-_])\b", marker_blob):
+        return "primary"
+    return parent_hint or fallback
+
+
+def _extract_paragraphs_from_obj(obj: Any, default_source_id: str, parent_hint: str = "") -> List[Dict[str, Any]]:
     paras: List[Dict[str, Any]] = []
     if isinstance(obj, list):
         for idx, it in enumerate(obj, 1):
-            if isinstance(it, dict) and str(it.get("text") or "").strip():
-                paras.append({
-                    "source_id": str(it.get("source_id") or it.get("paper_id") or default_source_id),
-                    "paragraph_id": str(it.get("paragraph_id") or it.get("para_id") or it.get("id") or f"p_{idx:03d}"),
-                    "section": it.get("section") or "",
-                    "text": str(it["text"]).strip(),
-                })
+            if isinstance(it, dict):
+                if str(it.get("text") or "").strip():
+                    sid = _infer_source_id(it, default_source_id, parent_hint=parent_hint)
+                    paras.append({
+                        "source_id": sid,
+                        "paragraph_id": str(it.get("paragraph_id") or it.get("para_id") or it.get("id") or f"p_{idx:03d}"),
+                        "section": it.get("section") or "",
+                        "text": str(it["text"]).strip(),
+                    })
+                else:
+                    sub_hint = _infer_source_id(it, default_source_id, parent_hint=parent_hint)
+                    paras.extend(_extract_paragraphs_from_obj(it, default_source_id, parent_hint=sub_hint))
     elif isinstance(obj, dict):
-        sid = str(obj.get("source_id") or obj.get("paper_id") or default_source_id)
+        sid = _infer_source_id(obj, default_source_id, parent_hint=parent_hint)
+        docs = obj.get("documents") or obj.get("papers") or obj.get("sources") or obj.get("articles")
+        if isinstance(docs, list):
+            for doc_item in docs:
+                if isinstance(doc_item, dict):
+                    doc_sid = _infer_source_id(doc_item, sid, parent_hint=sid)
+                    paras.extend(_extract_paragraphs_from_obj(doc_item, doc_sid, parent_hint=doc_sid))
         items = obj.get("paragraphs") or obj.get("sections") or obj.get("content") or obj.get("items")
         if isinstance(items, list):
             for idx, it in enumerate(items, 1):
                 if isinstance(it, dict) and str(it.get("text") or "").strip():
+                    item_sid = _infer_source_id(it, sid, parent_hint=sid)
                     paras.append({
-                        "source_id": str(it.get("source_id") or it.get("paper_id") or sid),
+                        "source_id": item_sid,
                         "paragraph_id": str(it.get("paragraph_id") or it.get("para_id") or it.get("id") or f"p_{idx:03d}"),
                         "section": it.get("section") or "",
                         "text": str(it["text"]).strip(),
                     })
                 elif isinstance(it, str) and it.strip():
                     paras.append({"source_id": sid, "paragraph_id": f"p_{idx:03d}", "section": "", "text": it.strip()})
-        else:
+        elif not docs:
             # Handle source-keyed dict format e.g. {"primary": [...], "secondary": [...]}
             for k, v in obj.items():
                 if isinstance(v, (list, dict)):
-                    paras.extend(_extract_paragraphs_from_obj(v, str(k)))
+                    kl = str(k).lower()
+                    key_hint = "secondary" if ("secondary" in kl or kl in {"paper2", "paper_2"}) else (
+                        "primary" if ("primary" in kl or kl in {"paper1", "paper_1"}) else str(k)
+                    )
+                    paras.extend(_extract_paragraphs_from_obj(v, key_hint, parent_hint=key_hint))
     return paras
 
 
@@ -179,6 +218,8 @@ def index_corpus(input_dir: Path) -> Dict[str, Any]:
             if fb == "case.json":
                 try:
                     cd = json.loads(fp.read_text(encoding="utf-8", errors="replace"))
+                    if isinstance(cd, dict):
+                        cd = {k: v for k, v in cd.items() if k not in ("output_contract", "case_id", "schema_version")}
                     add_paras(_extract_paragraphs_from_obj(cd, "case"))
                 except Exception:
                     pass

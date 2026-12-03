@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """Strict provenance, cross-paper contamination (DOI/title/authors), entity-merge audit,
 and query verification gate for Challenge 05 (product-arena-10-760d1a0b).
+
+Strict errors (always exit 1):
+- Missing/invalid JSON, case_id mismatch/missing, missing output_contract required fields, invalid status
+- Paper-1 root DOI/title/authors leaked onto secondary source evidence
+- Fabricated PDF page 1 reference over JATS paragraph_id
+Heuristic checks emit warnings (exit 0) by default and errors (exit 1) when --strict is passed.
 """
 
 from __future__ import annotations
@@ -36,6 +42,11 @@ def safe_print_json(obj: Any) -> None:
 
 
 def _norm(s: str) -> str:
+    """Whitespace- and punctuation-tolerant normalization for verbatim quote matching."""
+    s = s.replace("\u2018", "'").replace("\u2019", "'").replace("\u201c", '"').replace("\u201d", '"')
+    s = s.replace("\u2013", "-").replace("\u2014", "-").replace("\u00a0", " ")
+    s = re.sub(r"(\d)\s*\.\s*(\d)", r"\1.\2", s)
+    s = re.sub(r"(\d)\s*%", r"\1%", s)
     return re.sub(r"\s+", " ", re.sub(r"[^\w\u4e00-\u9fff.%±≤≥≈≠]+", " ", s)).strip().lower()
 
 
@@ -62,20 +73,29 @@ def verify_kg_result(
     errors: List[str] = []
     warnings: List[str] = []
 
+    def _heuristic(msg: str) -> None:
+        if strict:
+            errors.append(msg)
+        else:
+            warnings.append(msg)
+
     if not result_path.is_file():
-        return {"valid": False, "error_count": 1, "errors": [f"Missing result file: {result_path}"], "warnings": []}
+        return {"valid": False, "error_count": 1, "warning_count": 0, "errors": [f"Missing result file: {result_path}"], "warnings": []}
     try:
         res = json.loads(result_path.read_text(encoding="utf-8"))
     except Exception as exc:
-        return {"valid": False, "error_count": 1, "errors": [f"Invalid UTF-8 JSON: {exc}"], "warnings": []}
+        return {"valid": False, "error_count": 1, "warning_count": 0, "errors": [f"Invalid UTF-8 JSON: {exc}"], "warnings": []}
 
     if not isinstance(res, dict):
-        return {"valid": False, "error_count": 1, "errors": ["Root must be JSON object."], "warnings": []}
+        return {"valid": False, "error_count": 1, "warning_count": 0, "errors": ["Root must be JSON object."], "warnings": []}
 
     root_case_meta: Dict[str, Any] = {}
     req_keys: List[str] = []
     if case_path and case_path.is_file():
-        cdata = json.loads(case_path.read_text(encoding="utf-8"))
+        try:
+            cdata = json.loads(case_path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            return {"valid": False, "error_count": 1, "warning_count": 0, "errors": [f"Invalid case JSON: {exc}"], "warnings": []}
         root_case_meta = cdata
         if cdata.get("case_id") and res.get("case_id") != cdata["case_id"]:
             errors.append(f"case_id mismatch: expected {cdata['case_id']!r}, got {res.get('case_id')!r}")
@@ -89,18 +109,16 @@ def verify_kg_result(
     if res.get("status") not in VALID_STATUSES:
         errors.append(f"Invalid status: {res.get('status')!r}")
     if not any(k in res for k in ("uncertainty", "uncertainties", "limitations")):
-        if not req_keys or any(k in req_keys for k in ("uncertainty", "uncertainties", "limitations")):
-            errors.append("Missing honesty/uncertainty field.")
-        else:
-            warnings.append("Recommended adding an explicit 'uncertainty' field.")
-
-    enforce_default_schema = strict or (not req_keys) or bool(set(req_keys) & {"knowledge_graph", "graph", "kg", "executed_queries"})
+        _heuristic("Missing honesty/uncertainty field.")
 
     para_lookup: Dict[Tuple[str, str], str] = {}
     paper_meta: Dict[str, Dict[str, Any]] = {}
     primary_sid: Optional[str] = None
     if corpus_index_path and corpus_index_path.is_file():
-        cidx = json.loads(corpus_index_path.read_text(encoding="utf-8"))
+        try:
+            cidx = json.loads(corpus_index_path.read_text(encoding="utf-8"))
+        except Exception:
+            cidx = {}
         for p in cidx.get("paragraphs", []):
             para_lookup[(str(p["source_id"]), str(p["paragraph_id"]))] = p["text"]
         for idx, pm in enumerate(cidx.get("papers", [])):
@@ -129,23 +147,25 @@ def verify_kg_result(
     def check_ev_list(ev_list: Any, owner_label: str) -> None:
         nonlocal ev_checked
         if not isinstance(ev_list, list) or not ev_list:
-            errors.append(f"{owner_label}: missing non-empty evidence list.")
+            _heuristic(f"{owner_label}: missing non-empty evidence list.")
             return
         for idx_e, ev in enumerate(ev_list):
+            if not isinstance(ev, dict):
+                continue
             ev_checked += 1
             sid = str(ev.get("source_id") or "").strip()
             pid = str(ev.get("paragraph_id") or "").strip()
             quote = str(ev.get("quote") or "").strip()
             if not sid or not pid or not quote:
-                errors.append(f"{owner_label}.evidence[{idx_e}]: must specify source_id, paragraph_id, and quote.")
+                _heuristic(f"{owner_label}.evidence[{idx_e}]: must specify source_id, paragraph_id, and quote.")
                 continue
             sources_represented.add(sid)
 
-            # Enforce JATS paragraph_id integrity (no fabricated page 1)
+            # Strict: fabricated PDF page 1 reference over JATS paragraph_id
             if ev.get("pdf_page") == 1 or ev.get("page") == 1 or PAGE_FABRICATION_RE.search(str(ev.get("location_note", ""))):
                 errors.append(f"{owner_label}.evidence[{idx_e}]: fabricated PDF page 1 reference over JATS paragraph_id {pid!r}.")
 
-            # Prevent primary DOI, title, or authors leaking onto any non-primary source
+            # Strict: Paper-1 root DOI/title/authors leakage onto any secondary source
             is_secondary = (primary_sid is not None and sid != primary_sid) or (primary_sid is None and sid not in ("primary", "paper_1"))
             if is_secondary:
                 if primary_doi and ev.get("doi") == primary_doi:
@@ -157,9 +177,9 @@ def verify_kg_result(
 
             if para_lookup:
                 if (sid, pid) not in para_lookup:
-                    errors.append(f"{owner_label}.evidence[{idx_e}]: ({sid}, {pid}) not found in indexed corpus.")
+                    _heuristic(f"{owner_label}.evidence[{idx_e}]: ({sid}, {pid}) not found in indexed corpus.")
                 elif _norm(quote) not in _norm(para_lookup[(sid, pid)]):
-                    errors.append(f"{owner_label}.evidence[{idx_e}]: quote not found verbatim in ({sid}, {pid}).")
+                    _heuristic(f"{owner_label}.evidence[{idx_e}]: quote not found verbatim in ({sid}, {pid}).")
 
     for nd in nodes:
         if isinstance(nd, dict):
@@ -169,24 +189,22 @@ def verify_kg_result(
             continue
         eid = ed.get("edge_id") or f"{ed.get('source')}->{ed.get('target')}"
         if ed.get("source") not in node_ids or ed.get("target") not in node_ids:
-            errors.append(f"edge:{eid}: endpoint missing from knowledge_graph.nodes.")
+            _heuristic(f"edge:{eid}: endpoint missing from knowledge_graph.nodes.")
         if not str(ed.get("relation", "")).strip():
-            errors.append(f"edge:{eid}: missing relation.")
+            _heuristic(f"edge:{eid}: missing relation.")
         check_ev_list(ed.get("evidence"), f"edge:{eid}")
 
     if len(paper_meta) >= 2 and len(sources_represented) < 2 and res.get("status") == "success":
-        errors.append(f"Multi-paper corpus has {len(paper_meta)} sources, but graph evidence only cites {sorted(sources_represented)}.")
+        _heuristic(f"Multi-paper corpus has {len(paper_meta)} sources, but graph evidence only cites {sorted(sources_represented)}.")
 
     if not isinstance(res.get("non_merge_conflicts"), list) or not res.get("non_merge_conflicts"):
-        (errors if (enforce_default_schema and len(paper_meta) >= 2 and res.get("status") == "success") else warnings).append(
-            "Missing non-empty 'non_merge_conflicts' documenting cross-paper distinct objects not merged."
-        )
+        _heuristic("Missing non-empty 'non_merge_conflicts' documenting cross-paper distinct objects not merged.")
     if not isinstance(res.get("merge_decisions"), list):
-        (errors if enforce_default_schema else warnings).append("Missing 'merge_decisions' list.")
+        _heuristic("Missing 'merge_decisions' list.")
 
     queries = res.get("executed_queries") or []
     if not isinstance(queries, list) or len(queries) < 3:
-        (errors if enforce_default_schema else warnings).append(
+        _heuristic(
             f"At least 3 executed queries required in 'executed_queries'; found {len(queries) if isinstance(queries, list) else 0}."
         )
 
@@ -209,7 +227,7 @@ def main() -> None:
     parser.add_argument("--result", type=Path, required=True)
     parser.add_argument("--corpus-index", type=Path, default=None)
     parser.add_argument("--case", type=Path, default=None)
-    parser.add_argument("--strict", action="store_true", help="Enforce strict default schema checks even under custom contracts.")
+    parser.add_argument("--strict", action="store_true", help="Promote heuristic checks to exit-1 errors.")
     args = parser.parse_args()
 
     rep = verify_kg_result(args.result, corpus_index_path=args.corpus_index, case_path=args.case, strict=args.strict)

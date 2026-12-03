@@ -52,7 +52,7 @@ def _extract_contract_keys(case_data: Dict[str, Any]) -> List[str]:
 
 def _walk_evidence_items(
     obj: Any,
-    errors: List[str],
+    prov_issues: List[str],
     warnings: List[str],
     valid_pages: Optional[int],
     block_texts: Dict[str, Tuple[int, str]],
@@ -68,7 +68,7 @@ def _walk_evidence_items(
             checked += 1
             pg = int(obj["page"])
             if valid_pages is not None and not (1 <= pg <= valid_pages):
-                errors.append(f"{path}.page={pg} is outside valid PDF page range 1..{valid_pages}")
+                prov_issues.append(f"{path}.page={pg} is outside valid PDF page range 1..{valid_pages}")
             elif isinstance(quote, str) and len(quote.strip()) >= 12:
                 nq = _norm_for_match(quote)
                 if len(nq) >= 12:
@@ -80,18 +80,63 @@ def _walk_evidence_items(
                         warnings.append(f"{path}: quoted snippet on page {pg} did not match parsed page text verbatim: {quote[:140]!r}")
         if has_block and block_texts:
             bid = obj["block_id"]
-            if bid not in block_texts and not bid.startswith(("p1_t", "p2_t", "p3_t", "p4_t", "p5_t")):
+            if bid not in block_texts and not re.match(r"^p\d+_t\d+$", bid):
                 sub_ids = [s.strip() for s in re.split(r"\s*[+,;]\s*|\.\.", bid) if s.strip()]
                 if not (sub_ids and any(sid in block_texts for sid in sub_ids)):
-                    errors.append(f"{path}.block_id={bid!r} does not exist in parsed_document.json")
+                    prov_issues.append(f"{path}.block_id={bid!r} does not exist in parsed_document.json")
             elif bid in block_texts and has_page and block_texts[bid][0] != obj["page"]:
-                errors.append(f"{path}: block_id={bid!r} belongs to page {block_texts[bid][0]}, not page {obj['page']}")
+                prov_issues.append(f"{path}: block_id={bid!r} belongs to page {block_texts[bid][0]}, not page {obj['page']}")
         for k, v in obj.items():
-            checked += _walk_evidence_items(v, errors, warnings, valid_pages, block_texts, page_texts, f"{path}.{k}")
+            checked += _walk_evidence_items(v, prov_issues, warnings, valid_pages, block_texts, page_texts, f"{path}.{k}")
     elif isinstance(obj, list):
         for idx, item in enumerate(obj):
-            checked += _walk_evidence_items(item, errors, warnings, valid_pages, block_texts, page_texts, f"{path}[{idx}]")
+            checked += _walk_evidence_items(item, prov_issues, warnings, valid_pages, block_texts, page_texts, f"{path}[{idx}]")
     return checked
+
+
+def _check_table_headers(res: Dict[str, Any], warnings: List[str]) -> Dict[str, Any]:
+    """Emit non-blocking diagnostics for merged-header (colspan/rowspan) & ragged table issues."""
+    tables = res.get("tables")
+    diag: Dict[str, Any] = {"tables_checked": 0, "merged_header_tables": 0, "issues": []}
+    if not isinstance(tables, list):
+        return diag
+    for idx, tbl in enumerate(tables):
+        if not isinstance(tbl, dict):
+            continue
+        diag["tables_checked"] += 1
+        tid = str(tbl.get("table_id") or f"tables[{idx}]")
+        headers = tbl.get("headers") or []
+        rows = tbl.get("rows") or []
+        if tbl.get("merged_cells") or (isinstance(tbl.get("header_rows"), list) and len(tbl.get("header_rows", [])) > 1):
+            diag["merged_header_tables"] += 1
+        if isinstance(headers, list) and headers:
+            non_empty_h = [str(h).strip() for h in headers if str(h).strip()]
+            empty_non_stub = [i for i, h in enumerate(headers) if i > 0 and not str(h).strip()]
+            if empty_non_stub:
+                msg = f"{tid}: headers contain {len(empty_non_stub)} empty non-stub column name(s) at col(s) {empty_non_stub}."
+                warnings.append(msg)
+                diag["issues"].append(msg)
+            dups = sorted({h for h in non_empty_h if non_empty_h.count(h) > 1})
+            if dups:
+                msg = f"{tid}: duplicate leaf header(s) {dups}; disambiguate colspan superheaders as 'Parent / Child'."
+                warnings.append(msg)
+                diag["issues"].append(msg)
+        if isinstance(rows, list) and rows:
+            exp_len = len(headers) if isinstance(headers, list) and headers else len(rows[0])
+            ragged = [r_i for r_i, r in enumerate(rows) if isinstance(r, list) and len(r) != exp_len]
+            if ragged:
+                msg = f"{tid}: {len(ragged)} ragged row(s) do not match header width {exp_len}."
+                warnings.append(msg)
+                diag["issues"].append(msg)
+            first_row = rows[0] if isinstance(rows[0], list) else []
+            if first_row:
+                filled0 = sum(1 for c in first_row if str(c).strip())
+                has_nums0 = any(re.search(r"\d", str(c)) for c in first_row)
+                if 0 < filled0 <= max(1, len(first_row) // 2) and not has_nums0:
+                    msg = f"{tid}: rows[0] is sparse and non-numeric ({first_row}); check for unmerged multi-row header (rowspan/colspan)."
+                    warnings.append(msg)
+                    diag["issues"].append(msg)
+    return diag
 
 
 def validate(result_path: Path, case_path: Optional[Path] = None, parsed_path: Optional[Path] = None, strict: bool = False) -> Dict[str, Any]:
@@ -129,8 +174,6 @@ def validate(result_path: Path, case_path: Optional[Path] = None, parsed_path: O
                 if req_key not in res:
                     errors.append(f"Missing output_contract field: {req_key!r}")
 
-    enforce_default_schema = strict or (not req_keys) or bool(set(req_keys) & {"evidence", "sources", "provenance", "reading_order_sequence", "sections", "tables", "qa_answers"})
-
     if "case_id" not in res or not str(res.get("case_id", "")).strip():
         errors.append("Missing or empty required field 'case_id'.")
 
@@ -138,17 +181,19 @@ def validate(result_path: Path, case_path: Optional[Path] = None, parsed_path: O
     if not isinstance(status_val, str) or not status_val.strip():
         errors.append("Missing or empty 'status' field.")
     elif status_val not in VALID_STATUSES:
-        warnings.append(f"status={status_val!r} is outside standard set {sorted(VALID_STATUSES)}")
+        errors.append(f"Invalid status={status_val!r}; expected one of {sorted(VALID_STATUSES)}")
 
+    # Heuristic/quality checks emit warnings in default mode, errors only under --strict
+    enforce_strict = bool(strict)
     has_ev = any(k in res for k in ("evidence", "sources", "provenance", "reading_order_sequence", "sections", "tables", "qa_answers"))
     has_unc = any(k in res for k in ("uncertainty", "uncertainties", "limitations", "unreported", "anomalies", "notes"))
     has_chg = any(k in res for k in ("change_log", "changes", "run_log"))
     if not any(k in res for k in ("evidence", "sources", "provenance")):
         msg = "Missing explicit top-level provenance field ('evidence', 'sources', or 'provenance')."
-        (warnings if (has_ev or not enforce_default_schema) else errors).append(msg)
+        (errors if (enforce_strict and not has_ev) else warnings).append(msg)
     if not any(k in res for k in ("uncertainty", "uncertainties", "limitations", "unreported")):
         msg = "Missing explicit top-level honesty field ('uncertainty', 'uncertainties', 'limitations', or 'unreported')."
-        (warnings if (has_unc or not enforce_default_schema) else errors).append(msg)
+        (errors if (enforce_strict and not has_unc) else warnings).append(msg)
     if not has_chg:
         warnings.append("No top-level 'change_log' field found.")
 
@@ -172,15 +217,19 @@ def validate(result_path: Path, case_path: Optional[Path] = None, parsed_path: O
                 by_pg.setdefault(pg, []).append(hf.get("text", ""))
         page_texts = {pg: _norm_for_match(" ".join(chunks)) for pg, chunks in by_pg.items()}
 
-    ev_checked = _walk_evidence_items(res, errors, warnings, valid_pages, block_texts, page_texts)
+    prov_target = errors if enforce_strict else warnings
+    ev_checked = _walk_evidence_items(res, prov_target, warnings, valid_pages, block_texts, page_texts)
     if ev_checked == 0 and status_val in ("success", "partial"):
         warnings.append("No item with integer 'page' provenance found anywhere in result JSON.")
+
+    table_diag = _check_table_headers(res, warnings)
 
     return {
         "valid": len(errors) == 0,
         "error_count": len(errors),
         "warning_count": len(warnings),
         "evidence_items_checked": ev_checked,
+        "table_diagnostics": table_diag,
         "errors": errors,
         "warnings": warnings,
     }

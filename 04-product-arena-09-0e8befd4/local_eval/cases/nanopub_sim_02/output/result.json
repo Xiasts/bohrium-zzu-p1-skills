@@ -30,16 +30,16 @@
       "nanopub_id": "NP-C2-Q1",
       "assertion": {
         "subject": "Catalyst-W",
-        "relation": "achieves",
-        "object": "0.18 eV barrier reduction",
+        "relation": "decreases",
+        "object": "barrier by 0.18 eV",
         "qualifiers": "p < 0.01",
-        "statement": "Catalyst-W achieves 0.18 eV barrier reduction (p < 0.01)."
+        "statement": "Catalyst-W decreases barrier by 0.18 eV (p < 0.01)."
       },
       "provenance": {
         "para_id": "P003",
         "page": null,
         "section": "3. Results and Limitations",
-        "evidence_quote": "Catalyst-W achieved 0.18 eV barrier reduction (p < 0.01)",
+        "evidence_quote": "Catalyst-W reduces barrier by 0.18 eV (p < 0.01)",
         "evidence_type": "direct_measurement",
         "confidence": "high"
       },
@@ -77,6 +77,6 @@
   ],
   "uncertainty": [],
   "change_log": [
-    "Extracted JATS XML across quantitative, methodological, and limitation axes."
+    "Verified JATS XML extraction, 3-axis coverage, and whitespace-tolerant reconciliation."
   ]
 }

@@ -32,7 +32,7 @@
 
 ### 3.1 一键运行全流程（推荐）
 ```bash
-python3 /skills/weekly-skill/scripts/run_parse_pipeline.py <INPUT_PDF> \
+python3 -B /skills/weekly-skill/scripts/run_parse_pipeline.py /input \
   --work-dir /app/work \
   --dpi 220 \
   --ocr-scanned \
@@ -45,19 +45,19 @@ python3 /skills/weekly-skill/scripts/run_parse_pipeline.py <INPUT_PDF> \
 - `--no-crops`：若预算极紧或仅需纯文本结构时跳过 PNG 裁剪。
 
 ### 3.2 分步独立调用
-- **体检**：`python3 /skills/weekly-skill/scripts/inspect_pdf.py <INPUT_PDF> -o /app/work/pdf_health.json`
-- **版面解析**：`python3 /skills/weekly-skill/scripts/parse_layout.py <INPUT_PDF> --out-json /app/work/parsed_document.json --out-md /app/work/reading_order.md`
-- **表格与裁剪**：`python3 /skills/weekly-skill/scripts/extract_tables.py <INPUT_PDF> --out-json /app/work/tables.json --crops-dir /app/work/crops --ocr-scanned`
-- **提交前自检**：`python3 /skills/weekly-skill/scripts/validate_result.py --result /app/output/result.json --case /input/case.json --parsed /app/work/parsed_document.json`
+- **体检**：`python3 -B /skills/weekly-skill/scripts/inspect_pdf.py /input/paper.pdf -o /app/work/pdf_health.json`
+- **版面解析**：`python3 -B /skills/weekly-skill/scripts/parse_layout.py /input/paper.pdf --out-json /app/work/parsed_document.json --out-md /app/work/reading_order.md`
+- **表格与裁剪**：`python3 -B /skills/weekly-skill/scripts/extract_tables.py /input/paper.pdf --out-json /app/work/tables.json --crops-dir /app/work/crops --ocr-scanned`
+- **提交前自检**：`python3 -B /skills/weekly-skill/scripts/validate_result.py --result /app/output/result.json --case /input/case.json --parsed /app/work/parsed_document.json`
 
 ---
 
 ## 4. 输入与输出解释
 
 ### 输入
-- `/input/case.json`：包含 `case_id`、输入文件列表/路径、`output_contract`（字段约定）及附加约束。
-- `task.md`：具体阅读/提取/问答要求。
-- `<INPUT_PDF>`：原始 PDF 文件（无预提取层）。
+- `/input/case.json`：仅用于读取 `case_id`、输入文件路径、`output_contract`（字段约定）及附加约束。
+- `task.md`：仅用于读取具体阅读/提取/问答要求（不得当作论文语料）。
+- 原始 PDF 文件（如 `/input/paper.pdf`，无预提取层）。
 
 ### 中间产物（`/app/work/`）
 - `pdf_health.json`：每页文本量、图片数、预估栏数、乱码指标与异常清单。
@@ -77,6 +77,6 @@ python3 /skills/weekly-skill/scripts/run_parse_pipeline.py <INPUT_PDF> \
 ---
 
 ## 5. 自查方法
-每次写入 `/app/output/result.json` 后必须运行 `scripts/validate_result.py`：
-- 返回码为 `0` 且 `"valid": true`、`error_count == 0` 才算结构与溯源通过。
-- 对 `warnings` 中的引用片段未逐字匹配告警，逐条对照 `reading_order.md` 或 `crops/*.png` 核实，避免引入幻觉改写。
+每次写入 `/app/output/result.json` 后运行 `scripts/validate_result.py`：
+- 默认模式下，仅当文件缺失、非法 JSON、`case_id` 不匹配、缺失 `output_contract` 显式必填字段或非法 `status` 时返回退出码 `1`；启发式问题（重复叶列名、非首列空表头、`rows[0]` 疑似未合并子表头、引用片段未逐字匹配等）写入 `warnings` 与 `table_diagnostics`（返回码 `0`，加 `--strict` 可强制阻断）。
+- 对 `warnings` 中的表头与引用片段告警，逐条对照 `crops/p*_t*.png` 或 `reading_order.md` 定向区块核实，避免引入幻觉改写。

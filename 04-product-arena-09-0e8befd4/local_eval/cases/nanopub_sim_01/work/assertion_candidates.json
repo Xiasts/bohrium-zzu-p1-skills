@@ -1,6 +1,14 @@
 {
   "status": "ok",
   "source_file": "D:\\code\\codenew\\poer\\submissions\\04-product-arena-09-0e8befd4\\local_eval\\cases\\nanopub_sim_01\\input\\paper.md",
+  "excluded_prompt_files": [],
+  "prompt_boilerplate_filtered": 0,
+  "pubinfo_hints": {
+    "doi": "unreported",
+    "year": "unreported",
+    "title": "Catalyst-X Performance Study",
+    "authors": []
+  },
   "total_paragraphs": 3,
   "candidate_count": 2,
   "paragraphs": [

@@ -1,10 +1,10 @@
-# 最小调用与端到端输出示例（EXAMPLES）
+# 最小调用与端到端输出示例（EXAMPLES · v4.0.0）
 
-> **声明**：以下为**【合成教学示例 / SYNTHETIC EXAMPLE】**，仅展示契约格式、不可变摘录核验与 Formal-First 去重结构，不代表官方隐藏案例。
+> **声明**：以下为**【合成教学示例 / SYNTHETIC EXAMPLE】**，仅展示契约格式、不可变摘录核验与 Formal-First 去重结构，不代表官方隐藏案例。更完整的多条目与摘录核验示范见 [`WORKED_EXAMPLE_FULL.md`](WORKED_EXAMPLE_FULL.md)。
 
 ---
 
-## 一、输入样例 `/input/case.json`（【合成示例】）
+## 一、输入样例 `/input/case.json`（【合成教学示例】）
 
 ```json
 {
@@ -19,7 +19,7 @@
 }
 ```
 
-## 二、示例输出 `/app/output/result.json`（【合成示例】）
+## 二、示例输出 `/app/output/result.json`（【合成教学示例】）
 
 ```json
 {

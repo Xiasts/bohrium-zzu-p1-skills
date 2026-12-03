@@ -13,17 +13,7 @@
     "authors": []
   },
   "total_paragraphs": 3,
-  "candidate_count": 3,
-  "coverage_summary": {
-    "quantitative": 3,
-    "methodological": 1,
-    "limitation_or_negative": 1,
-    "sections_covered": [
-      "Title",
-      "2. Methods",
-      "3. Results and Limitations"
-    ]
-  },
+  "candidate_count": 2,
   "paragraphs": [
     {
       "para_id": "P001",
@@ -41,43 +31,20 @@
       "para_id": "P003",
       "page": null,
       "section": "3. Results and Limitations",
-      "text": "Catalyst-W achieved 0 . 18 eV barrier reduction (p < 0.01). However, performance degrades above 650 K due to sintering."
+      "text": "Catalyst-W reduces barrier by 0 . 18 eV (p < 0.01). However, performance degrades above 650 K due to sintering."
     }
   ],
   "candidates": [
     {
-      "candidate_id": "P002_S1",
-      "para_id": "P002",
-      "page": null,
-      "section": "2. Methods",
-      "sentence": "We evaluated Catalyst-W(450 K) on the Bench-2026 reactor protocol.",
-      "claim_categories": [
-        "quantitative",
-        "methodological"
-      ],
-      "suggested_relations": [
-        "reports_value"
-      ],
-      "detected_conditions": [
-        "on the Bench-2026 reactor protocol"
-      ],
-      "has_compound_clauses": false,
-      "evidence_type_hint": "direct_statement"
-    },
-    {
-      "candidate_id": "P003_S2",
+      "candidate_id": "P003_S1",
       "para_id": "P003",
       "page": null,
       "section": "3. Results and Limitations",
-      "sentence": "18 eV barrier reduction (p < 0.01).",
-      "claim_categories": [
-        "quantitative"
-      ],
+      "sentence": "Catalyst-W reduces barrier by 0 .",
       "suggested_relations": [
-        "reports_value"
+        "decreases"
       ],
       "detected_conditions": [],
-      "has_compound_clauses": false,
       "evidence_type_hint": "direct_statement"
     },
     {
@@ -86,15 +53,10 @@
       "page": null,
       "section": "3. Results and Limitations",
       "sentence": "However, performance degrades above 650 K due to sintering.",
-      "claim_categories": [
-        "quantitative",
-        "limitation_or_negative"
-      ],
       "suggested_relations": [
         "fails_under"
       ],
       "detected_conditions": [],
-      "has_compound_clauses": false,
       "evidence_type_hint": "direct_statement"
     }
   ]

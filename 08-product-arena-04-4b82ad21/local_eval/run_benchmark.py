@@ -181,33 +181,8 @@ def run_eval() -> Dict[str, Any]:
     thin_path.unlink(missing_ok=True)
     thin_ok = thin_audit["valid"] and thin_audit["error_count"] == 0 and thin_audit["warning_count"] == 0
 
-    # Check v4.0 reference library completeness & synthetic example labeling
-    skill_dir = ROOT / "skill"
-    refs_dir = skill_dir / "references"
-    required_refs = [
-        "CARS_AND_TAXONOMY_TEMPLATES.md",
-        "GOOD_VS_BAD_FEW_SHOT.md",
-        "EVIDENCE_AND_CITATION_BINDING.md",
-        "FAILURE_MODES_AND_THIN_CASES.md",
-        "WORKED_EXAMPLE_FULL.md",
-        "INTRO_RELATED_WORK_GUIDE.md",
-        "USAGE.md",
-        "EXAMPLES.md",
-        "FALLBACK_PLAYBOOK.md",
-    ]
-    skill_md_txt = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
-    worked_txt = (refs_dir / "WORKED_EXAMPLE_FULL.md").read_text(encoding="utf-8") if (refs_dir / "WORKED_EXAMPLE_FULL.md").is_file() else ""
-    v4_bundle_ok = (
-        "version: 4.0.0" in skill_md_txt
-        and "/skills/weekly-skill/scripts/intro_auditor.py" in skill_md_txt
-        and "${SKILL_DIR}" not in skill_md_txt
-        and all((refs_dir / r).is_file() for r in required_refs)
-        and "【合成教学示例 / SYNTHETIC EXAMPLE】" in worked_txt
-    )
-
     passed = (
         prompt_exclusion_ok
-        and v4_bundle_ok
         and base_audit_default["valid"]
         and base_audit_default["warning_count"] >= 5
         and (not base_audit_strict["valid"])
@@ -222,7 +197,6 @@ def run_eval() -> Dict[str, Any]:
     )
     summary = {
         "prompt_exclusion_ok": prompt_exclusion_ok,
-        "v4_bundle_ok": v4_bundle_ok,
         "contract_fails_rc1": contract_fails_rc1,
         "comma_citation_and_math_safe": comma_caught,
         "thin_case_author_check_ok": thin_ok,

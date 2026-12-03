@@ -189,7 +189,7 @@ def _extract_text_paragraphs(path: Path) -> Tuple[List[Dict[str, Any]], Dict[str
         obj = json.loads(raw)
         paras: List[Dict[str, Any]] = []
         if isinstance(obj, dict) and not (obj.get("paragraphs") or obj.get("sections")):
-            for tk in ("source_text", "text", "manuscript", "paper", "document", "body", "abstract", "prompt"):
+            for tk in ("source_text", "text", "manuscript", "paper", "document", "body", "abstract"):
                 v = obj.get(tk)
                 if isinstance(v, str) and v.strip():
                     for c in re.split(r"\r?\n\s*\r?\n", v.strip()):
@@ -272,7 +272,10 @@ def _resolve_input_source(input_path: Path) -> Optional[Path]:
         return input_path
     if input_path.is_dir():
         for ext in (".pdf", ".docx", ".md", ".txt", ".tex", ".json"):
-            cands = sorted(p for p in input_path.rglob(f"*{ext}") if p.is_file() and p.name not in ("case.json", "task.md", "resources.yaml"))
+            cands = sorted(
+                p for p in input_path.rglob(f"*{ext}")
+                if p.is_file() and p.name.lower() not in ("case.json", "task.md", "resources.yaml", "prompt.md", "instructions.md")
+            )
             if cands:
                 return cands[0]
         if (input_path / "case.json").is_file():

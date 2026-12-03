@@ -251,11 +251,42 @@ Skill & 95 & ok \\
         and len(diag_broken.get("template_required_items", [])) >= 3
     )
 
+    # Check v4.0 reference bundle & SKILL.md compliance
+    skill_dir = ROOT / "skill"
+    refs_dir = skill_dir / "references"
+    required_refs = [
+        "TEMPLATE_LOCK_AND_PREAMBLE_GUIDE.md",
+        "COMPILE_TRIAGE_MATRIX.md",
+        "CJK_AND_BIB_RECOVERY.md",
+        "FAILURE_MODES_12.md",
+        "WORKED_EXAMPLE_FULL.md",
+        "LATEX_ERROR_PLAYBOOK.md",
+        "USAGE.md",
+        "EXAMPLES.md",
+        "FALLBACK_PLAYBOOK.md",
+    ]
+    skill_txt = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
+    worked_txt = (refs_dir / "WORKED_EXAMPLE_FULL.md").read_text(encoding="utf-8") if (refs_dir / "WORKED_EXAMPLE_FULL.md").is_file() else ""
+    usage_txt = (refs_dir / "USAGE.md").read_text(encoding="utf-8") if (refs_dir / "USAGE.md").is_file() else ""
+    skill_lines = len(skill_txt.splitlines())
+    import re as _re
+    has_placeholder = bool(_re.search(r"<[A-Z0-9_]{3,}>", skill_txt + "\n" + usage_txt))
+    v4_bundle_ok = (
+        "version: 4.0.0" in skill_txt
+        and 105 <= skill_lines <= 120
+        and "/skills/weekly-skill/scripts/latex_doctor.py" in skill_txt
+        and "${SKILL_DIR}" not in skill_txt
+        and (not has_placeholder)
+        and all((refs_dir / r).is_file() for r in required_refs)
+        and "【合成教学示例 / SYNTHETIC EXAMPLE】" in worked_txt
+    )
+
     passed = (
         diag_broken["error_count"] >= 5
         and diag_broken["warning_count"] >= 1
         and "MISSING_PACKAGE_AMSMATH" in broken_codes
         and isolation_ok
+        and v4_bundle_ok
         and base_audit_nonstrict["valid"]
         and base_audit_nonstrict["warning_count"] >= 1
         and (not base_audit_strict["valid"])
@@ -294,6 +325,7 @@ Skill & 95 & ok \\
         "with_skill_audit": skill_audit,
         "adversarial_checks": {
             "isolation_ok": isolation_ok,
+            "v4_bundle_ok": v4_bundle_ok,
             "adv_clean_ok": adv_clean_ok,
             "template_guard_ok": template_guard_ok,
             "verify_contract_ok": verify_contract_ok,

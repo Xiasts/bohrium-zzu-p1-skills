@@ -45,6 +45,7 @@
   },
   "adversarial_checks": {
     "isolation_ok": true,
+    "v4_bundle_ok": true,
     "adv_clean_ok": true,
     "template_guard_ok": true,
     "verify_contract_ok": true,

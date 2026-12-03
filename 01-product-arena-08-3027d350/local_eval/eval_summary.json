@@ -7,7 +7,7 @@
         "missing_markers": [],
         "pairwise_order_accuracy": 0.9869,
         "header_footer_leaks": 2,
-        "elapsed_s": 0.0871
+        "elapsed_s": 0.0509
       },
       "baseline_layout": {
         "markers_total": 18,
@@ -15,7 +15,7 @@
         "missing_markers": [],
         "pairwise_order_accuracy": 0.9085,
         "header_footer_leaks": 2,
-        "elapsed_s": 0.052
+        "elapsed_s": 0.0472
       },
       "with_skill": {
         "markers_total": 18,
@@ -37,10 +37,15 @@
           "error_count": 0,
           "warning_count": 0,
           "evidence_items_checked": 51,
+          "table_diagnostics": {
+            "tables_checked": 0,
+            "merged_header_tables": 0,
+            "issues": []
+          },
           "errors": [],
           "warnings": []
         },
-        "elapsed_s": 3.2825
+        "elapsed_s": 2.2898
       }
     },
     "sim_case_02": {
@@ -63,10 +68,15 @@
           "error_count": 0,
           "warning_count": 0,
           "evidence_items_checked": 15,
+          "table_diagnostics": {
+            "tables_checked": 3,
+            "merged_header_tables": 0,
+            "issues": []
+          },
           "errors": [],
           "warnings": []
         },
-        "elapsed_s": 1.3494
+        "elapsed_s": 1.3215
       }
     },
     "sim_case_03": {
@@ -98,20 +108,36 @@
           "error_count": 0,
           "warning_count": 0,
           "evidence_items_checked": 4,
+          "table_diagnostics": {
+            "tables_checked": 0,
+            "merged_header_tables": 0,
+            "issues": []
+          },
           "errors": [],
           "warnings": []
         },
-        "elapsed_s": 4.0594
+        "elapsed_s": 3.2475
       }
     }
   },
   "adversarial_checks": {
     "missing_file_status": "missing_file",
     "validator_rejected_bad_json": true,
-    "validator_errors_collected": 14,
-    "validator_warnings_collected": 3,
+    "validator_nonblocking_contract_errors": 12,
+    "validator_strict_errors_collected": 15,
+    "heuristic_warnings_nonblocking_exit0": true,
     "quote_suffix_trap_caught": true,
     "all_adversarial_passed": true
+  },
+  "arxiv_1706_03762": {
+    "present": true,
+    "title_ok": true,
+    "table_count": 4,
+    "table_1_rowspan_header_ok": true,
+    "table_2_colspan_superheader_ok": true,
+    "table_3_13cols_and_body_colspan_ok": true,
+    "document_summary_bytes": 2746,
+    "passed": true
   },
   "all_checks_passed": true,
   "failures": []

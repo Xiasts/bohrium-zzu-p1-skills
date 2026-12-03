@@ -1,33 +1,73 @@
 {
   "candidates_detected": 2,
-  "baseline_audit": {
+  "baseline_audit_strict": {
     "valid": false,
     "error_count": 3,
     "warning_count": 1,
     "nanopub_count": 1,
+    "reconciliation_summary": {
+      "exact_ws": 0,
+      "whitespace_tolerant": 0,
+      "unmatched": 1
+    },
     "overbroad_candidates": [
       "NP-BASE-1"
     ],
     "duplicate_candidates": [],
     "errors": [
       "NP-BASE-1: relation 'makes_better' not in controlled vocabulary ['achieves', 'associated_with', 'causes', 'characterizes', 'compares_to', 'contradicts', 'correlates_with', 'decreases', 'depends_on', 'fails_under', 'improves', 'increases', 'inhibits', 'measured_on', 'outperforms', 'part_of', 'predicts', 'reports_value', 'requires', 'supports', 'uses']",
-      "NP-BASE-1: evidence_quote does not appear verbatim in P003.",
+      "NP-BASE-1: evidence_quote does not reconcile with P003.",
       "NP-BASE-1: pubinfo missing source paper identifier (paper_id/title/doi)."
     ],
     "warnings": [
       "NP-BASE-1: statement may bundle multiple atomic claims (13 words)."
     ]
   },
+  "baseline_audit_nonblocking_valid": true,
   "with_skill_audit": {
     "valid": true,
     "error_count": 0,
     "warning_count": 0,
     "nanopub_count": 3,
+    "reconciliation_summary": {
+      "exact_ws": 3,
+      "whitespace_tolerant": 0,
+      "unmatched": 0
+    },
     "overbroad_candidates": [],
     "duplicate_candidates": [],
     "errors": [],
     "warnings": []
   },
+  "jats_case": {
+    "pubinfo_hints": {
+      "doi": "10.1000/jats-demo-2026",
+      "year": 2026,
+      "title": "Coverage-First Catalyst Extraction",
+      "authors": []
+    },
+    "excluded_prompt_files": [
+      "case.json",
+      "task.md"
+    ],
+    "audit": {
+      "valid": true,
+      "error_count": 0,
+      "warning_count": 0,
+      "nanopub_count": 3,
+      "reconciliation_summary": {
+        "exact_ws": 2,
+        "whitespace_tolerant": 1,
+        "unmatched": 0
+      },
+      "overbroad_candidates": [],
+      "duplicate_candidates": [],
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "embedded_fallback_candidates": 1,
+  "prompt_only_candidates": 0,
   "trig_exported_bytes": 2027,
   "missing_file_status": "missing_file",
   "all_checks_passed": true

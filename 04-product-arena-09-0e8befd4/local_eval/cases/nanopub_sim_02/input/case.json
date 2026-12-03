@@ -1,6 +1,6 @@
 {
   "case_id": "nanopub-sim-02",
-  "prompt": "Follow the output_contract and extract atomic claims from /input.",
+  "prompt": "Follow output_contract required_fields and extract assertions.",
   "output_contract": {
     "required_fields": [
       "case_id",

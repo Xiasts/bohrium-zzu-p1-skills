@@ -27,8 +27,8 @@ PARA_END_DUMP_RE = re.compile(r"((?:\[\d+\]\s*){3,}|\[(?:\d+\s*,\s*){2,}\d+\]|\[
 VALID_STATUSES = {"success", "partial", "failed", "unable_to_determine", "refused"}
 PREPRINT_HINT_RE = re.compile(r"\b(arxiv|biorxiv|medrxiv|ssrn|preprint|chemrxiv|techrxiv|osf\s+preprints)\b", re.I)
 
-BLACKLIST_FILES = {"case.json", "task.md", "resources.yaml", "prompt.md", "instructions.md", "instruction.md"}
-NON_MS_HINTS = ("bib", "ref", "lit", "library", "citation", "source", "excerpt", "evidence", "ground", "notes", "config", "refs_text", "abstracts")
+BLACKLIST_FILES = {"case.json", "task.md", "resources.yaml", "prompt.md", "instructions.md", "instruction.md", "readme.md", "readme.txt", "readme"}
+NON_MS_HINTS = ("bib", "ref", "lit", "library", "citation", "source", "excerpt", "evidence", "ground", "notes", "config", "refs_text", "abstracts", "readme")
 PROMPT_FP_RE = re.compile(r"(?:output_contract|required_fields|/app/output/result\.json|/input/case\.json|##\s*Output\s*Requirements|##\s*Deliverables|##\s*Task\s*Instructions)", re.I)
 IN_BODY_CMP_RE = re.compile(r"(?im)^(?:#{1,4}\s*|\*\*)?(?:before\s*(?:vs\.?|and|&)\s*after|original\s*(?:vs\.?|and)\s*(?:revised|synced)|key\s*improvements|meta\s*gain|润色前后对比|修改前后对比|增益总结)\b")
 
@@ -256,11 +256,13 @@ def _read_single_ms(fp: Path) -> str:
     return fp.read_text(encoding="utf-8", errors="replace")
 
 
-def _read_manuscript_text(ms_path: Path) -> str:
+def _resolve_manuscript_source(ms_path: Path) -> Tuple[str, Dict[str, Any]]:
+    """Read an explicit file or deterministically select primary manuscript in a directory (never raising ValueError)."""
     if not ms_path.exists():
-        return ""
+        return "", {"selected_manuscript": None, "status": "missing_file"}
     if not ms_path.is_dir():
-        return _read_single_ms(ms_path)
+        return _read_single_ms(ms_path), {"selected_manuscript": ms_path.name, "other_manuscript_candidates": []}
+
     cands: List[Path] = []
     for p in sorted(ms_path.rglob("*")):
         if not p.is_file() or p.name.lower() in BLACKLIST_FILES or p.suffix.lower() not in (".md", ".tex", ".txt", ".docx", ".pdf"):
@@ -272,23 +274,41 @@ def _read_manuscript_text(ms_path: Path) -> str:
             if _looks_like_bib_text(p) or _is_boilerplate(head):
                 continue
         cands.append(p)
-    if len(cands) == 1:
-        return _read_single_ms(cands[0])
-    if len(cands) > 1:
-        rels = [str(p.relative_to(ms_path)).replace("\\", "/") for p in cands]
-        raise ValueError(f"Ambiguous directory {ms_path}: multiple candidates {rels}. Pass explicit --manuscript /input/<FILE>.")
+
+    if cands:
+        def _ms_rank(p: Path) -> Tuple[int, int, int, str]:
+            rel = str(p.relative_to(ms_path)).replace("\\", "/").lower()
+            is_ms = 0 if any(k in rel for k in ("manuscript", "draft", "paper", "article", "section")) else 1
+            ext_prio = {".docx": 0, ".tex": 1, ".md": 2, ".txt": 3, ".pdf": 4}.get(p.suffix.lower(), 5)
+            return (is_ms, ext_prio, len(p.parts), rel)
+
+        cands.sort(key=_ms_rank)
+        chosen = cands[0]
+        others = [str(p.relative_to(ms_path)).replace("\\", "/") for p in cands[1:]]
+        meta: Dict[str, Any] = {
+            "selected_manuscript": str(chosen.relative_to(ms_path)).replace("\\", "/"),
+            "other_manuscript_candidates": others,
+        }
+        return _read_single_ms(chosen), meta
+
     if (ms_path / "case.json").is_file():
         try:
             cd = json.loads((ms_path / "case.json").read_text(encoding="utf-8", errors="replace"))
             for k in ("manuscript", "draft", "text", "manuscript_text", "body"):
                 if isinstance(cd.get(k), str) and cd[k].strip():
-                    return cd[k]
+                    return cd[k], {"selected_manuscript": f"case.json:{k}", "other_manuscript_candidates": []}
         except Exception:
             pass
     if (ms_path / "task.md").is_file():
         t = (ms_path / "task.md").read_text(encoding="utf-8", errors="replace")
-        return _strip_boilerplate(t) if _is_boilerplate(t) else t
-    return ""
+        cleaned = _strip_boilerplate(t) if _is_boilerplate(t) else t
+        return cleaned, {"selected_manuscript": "task.md(embedded_fallback)", "other_manuscript_candidates": []}
+    return "", {"selected_manuscript": None, "other_manuscript_candidates": []}
+
+
+def _read_manuscript_text(ms_path: Path) -> str:
+    txt, _ = _resolve_manuscript_source(ms_path)
+    return txt
 
 
 def load_bibliography(bib_path: Path) -> List[Dict[str, Any]]:
@@ -691,19 +711,13 @@ def main() -> None:
 
     args = parser.parse_args()
     if args.cmd == "sync":
-        try:
-            mtxt = _read_manuscript_text(args.manuscript)
-        except ValueError as exc:
-            err = {"status": "ambiguous_manuscript_dir", "error": str(exc)}
-            args.out.parent.mkdir(parents=True, exist_ok=True)
-            args.out.write_text(json.dumps(err, ensure_ascii=False, indent=2), encoding="utf-8")
-            safe_print_json(err)
-            sys.exit(1)
+        mtxt, ms_meta = _resolve_manuscript_source(args.manuscript)
         exp_map = {int(k): str(v) for k, v in json.loads(args.ref_map.read_text(encoding="utf-8")).items() if str(k).isdigit()} if args.ref_map and args.ref_map.is_file() else None
         res = sync_manuscript_and_bib(mtxt, load_bibliography(args.bib), style=args.style, explicit_num_map=exp_map)
+        res["manuscript_selection"] = ms_meta
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
-        summary = {"status": "ok", "mode": res["mode"], "references": len(res["references"]), "merged": len(res["dedup"]["merge_decisions"]), "non_merge_conflicts": len(res["dedup"]["non_merge_conflicts"]), "dangling": res["dangling_keys"], "placement_warnings": res["placement_warnings"]}
+        summary = {"status": "ok", "mode": res["mode"], "selected_manuscript": ms_meta.get("selected_manuscript"), "other_manuscript_candidates": ms_meta.get("other_manuscript_candidates", []), "references": len(res["references"]), "merged": len(res["dedup"]["merge_decisions"]), "non_merge_conflicts": len(res["dedup"]["non_merge_conflicts"]), "dangling": res["dangling_keys"], "placement_warnings": res["placement_warnings"]}
         if res.get("bracket_remap_skipped_reason"):
             summary["bracket_remap_skipped_reason"] = res["bracket_remap_skipped_reason"]
         safe_print_json(summary)

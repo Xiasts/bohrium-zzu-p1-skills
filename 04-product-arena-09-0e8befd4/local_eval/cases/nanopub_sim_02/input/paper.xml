@@ -1,18 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <article>
-  <front>
-    <article-meta>
-      <article-id pub-id-type="doi">10.1000/jats-demo-2026</article-id>
-      <title-group><article-title>Coverage-First Catalyst Extraction</article-title></title-group>
-      <pub-date><year>2026</year></pub-date>
-    </article-meta>
-  </front>
+  <front><article-meta>
+    <article-id pub-id-type="doi">10.1000/jats-demo-2026</article-id>
+    <title-group><article-title>Coverage-First Catalyst Extraction</article-title></title-group>
+    <pub-date><year>2026</year></pub-date>
+  </article-meta></front>
   <body>
     <sec><title>2. Methods</title>
       <p>We evaluated <italic>Catalyst-W</italic>(450 K) on the Bench-2026 reactor protocol.</p>
     </sec>
     <sec><title>3. Results and Limitations</title>
-      <p>Catalyst-W achieved 0 . 18 eV barrier reduction (p &lt; 0.01). However, performance degrades above 650 K due to sintering.</p>
+      <p>Catalyst-W reduces barrier by 0 . 18 eV (p &lt; 0.01). However, performance degrades above 650 K due to sintering.</p>
     </sec>
   </body>
 </article>

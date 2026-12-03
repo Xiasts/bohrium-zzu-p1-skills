@@ -77,8 +77,36 @@ def _group_row_cells(row: List[WordBox], gap_thresh: float = 9.0) -> List[Dict[s
     ]
 
 
+def _find_spanning_cell_keys(row_cells_list: List[List[Dict[str, Any]]]) -> set[Tuple[int, int]]:
+    """Identify cells spanning >=2 atomic columns in other rows so they do not collapse column intervals."""
+    spanning: set[Tuple[int, int]] = set()
+    for r_idx, rc in enumerate(row_cells_list):
+        for c_idx, cell in enumerate(rc):
+            cx0, cx1 = cell["x0"], cell["x1"]
+            for r2_idx, rc2 in enumerate(row_cells_list):
+                if r2_idx == r_idx or len(rc2) < 2:
+                    continue
+                hits = sum(
+                    1
+                    for c2 in rc2
+                    if (min(cx1, c2["x1"]) - max(cx0, c2["x0"]) > 2.0)
+                    or (cx0 - 2.0 <= (c2["x0"] + c2["x1"]) / 2.0 <= cx1 + 2.0)
+                )
+                if hits >= 2:
+                    spanning.add((r_idx, c_idx))
+                    break
+    return spanning
+
+
 def _infer_column_intervals(row_cells_list: List[List[Dict[str, Any]]]) -> List[Tuple[float, float]]:
-    all_spans = sorted((c["x0"], c["x1"]) for rc in row_cells_list for c in rc)
+    spanning_keys = _find_spanning_cell_keys(row_cells_list)
+    atomic_spans = sorted(
+        (c["x0"], c["x1"])
+        for r_idx, rc in enumerate(row_cells_list)
+        for c_idx, c in enumerate(rc)
+        if (r_idx, c_idx) not in spanning_keys
+    )
+    all_spans = atomic_spans or sorted((c["x0"], c["x1"]) for rc in row_cells_list for c in rc)
     if not all_spans:
         return []
     cols: List[List[float]] = [[all_spans[0][0], all_spans[0][1]]]
@@ -94,25 +122,137 @@ def _infer_column_intervals(row_cells_list: List[List[Dict[str, Any]]]) -> List[
     return [(round(c[0], 2), round(c[1], 2)) for c in cols]
 
 
-def _build_matrix_from_rows(row_cells_list: List[List[Dict[str, Any]]], col_intervals: List[Tuple[float, float]]) -> List[List[str]]:
+def _build_matrix_from_rows(
+    row_cells_list: List[List[Dict[str, Any]]],
+    col_intervals: List[Tuple[float, float]],
+) -> Tuple[List[List[str]], List[Dict[str, Any]]]:
     ncols = len(col_intervals)
     matrix: List[List[str]] = []
-    for rc in row_cells_list:
+    colspan_entries: List[Dict[str, Any]] = []
+    for r_idx, rc in enumerate(row_cells_list):
         row_arr = [""] * ncols
         for cell in rc:
-            cc = (cell["x0"] + cell["x1"]) / 2.0
-            best_idx = 0
-            best_score = -1e9
-            for idx, (cx0, cx1) in enumerate(col_intervals):
-                ov = min(cx1, cell["x1"]) - max(cx0, cell["x0"])
-                dist = abs(cc - (cx0 + cx1) / 2.0)
-                score = ov * 10.0 - dist * 0.1
-                if score > best_score:
-                    best_score = score
-                    best_idx = idx
-            row_arr[best_idx] = (row_arr[best_idx] + " " + cell["text"]).strip()
+            hits = [
+                idx
+                for idx, (cx0, cx1) in enumerate(col_intervals)
+                if (min(cx1, cell["x1"]) - max(cx0, cell["x0"]) > 2.0)
+                or (cell["x0"] - 2.0 <= (cx0 + cx1) / 2.0 <= cell["x1"] + 2.0)
+            ]
+            if not hits:
+                cc = (cell["x0"] + cell["x1"]) / 2.0
+                best_idx = 0
+                best_score = -1e9
+                for idx, (cx0, cx1) in enumerate(col_intervals):
+                    ov = min(cx1, cell["x1"]) - max(cx0, cell["x0"])
+                    dist = abs(cc - (cx0 + cx1) / 2.0)
+                    score = ov * 10.0 - dist * 0.1
+                    if score > best_score:
+                        best_score = score
+                        best_idx = idx
+                hits = [best_idx]
+            c_start, c_end = hits[0], hits[-1]
+            span = c_end - c_start + 1
+            row_arr[c_start] = (row_arr[c_start] + " " + cell["text"]).strip()
+            if span >= 2:
+                colspan_entries.append({"row": r_idx, "col": c_start, "colspan": span, "rowspan": 1, "text": cell["text"]})
         matrix.append(row_arr)
-    return matrix
+    return matrix, colspan_entries
+
+
+_DATA_ROW_RE = re.compile(r"(?:\d+\.\d+|\d+%|\[\d+\]|\b\d+[KkMmBb]\b|\bO\s*\()")
+
+
+def _looks_like_data_row(row: List[str]) -> bool:
+    non_empty = [c.strip() for c in row if c.strip()]
+    if not non_empty:
+        return False
+    if any(_DATA_ROW_RE.search(c) for c in non_empty):
+        return True
+    return sum(1 for c in non_empty if re.fullmatch(r"[-+]?\d+(?:,\d{3})*", c)) >= 2
+
+
+def _reconstruct_merged_headers(
+    matrix: List[List[str]],
+    colspan_entries: Optional[List[Dict[str, Any]]] = None,
+) -> Tuple[List[str], List[List[str]], List[List[str]], List[Dict[str, Any]]]:
+    """Reconstruct multi-row (colspan/rowspan) headers into hierarchical leaf headers."""
+    if not matrix:
+        return [], [], [], []
+    ncols = len(matrix[0])
+    colspan_map: Dict[Tuple[int, int], int] = {(e["row"], e["col"]): int(e["colspan"]) for e in (colspan_entries or [])}
+    hdr_count = 1
+    row0_filled = sum(1 for c in matrix[0] if c.strip())
+    has_row0_colspan = any(r == 0 and span >= 2 for (r, _), span in colspan_map.items())
+    has_open_hdr = has_row0_colspan or row0_filled < ncols
+
+    for r in range(1, min(4, len(matrix) - 1)):
+        cur = matrix[r]
+        if len(matrix) <= 2 and row0_filled == ncols and not has_row0_colspan:
+            break
+        if _looks_like_data_row(cur):
+            break
+        cur_filled = sum(1 for c in cur if c.strip())
+        if cur_filled == 0:
+            break
+        is_sparse_wrap = cur_filled <= max(1, ncols // 2) and cur_filled < row0_filled
+        has_r_colspan = any(rr == r and span >= 2 for (rr, _), span in colspan_map.items())
+        if has_open_hdr or is_sparse_wrap or has_r_colspan:
+            hdr_count = r + 1
+            if cur_filled < ncols or has_r_colspan:
+                has_open_hdr = True
+        else:
+            break
+
+    header_rows = [list(r) for r in matrix[:hdr_count]]
+    data_rows = [list(r) for r in matrix[hdr_count:]]
+    merged_cells: List[Dict[str, Any]] = []
+    expanded_grid = [[c.strip() for c in r] for r in header_rows]
+    is_super_cell = [[False] * ncols for _ in range(hdr_count)]
+    for r in range(hdr_count):
+        for c in range(ncols):
+            span = colspan_map.get((r, c), 1)
+            txt = expanded_grid[r][c]
+            if span >= 2 and txt:
+                merged_cells.append({"row": r, "col": c, "colspan": span, "rowspan": 1, "text": txt, "zone": "header"})
+                for cc in range(c, min(ncols, c + span)):
+                    expanded_grid[r][cc] = txt
+                    is_super_cell[r][cc] = True
+    if hdr_count > 1:
+        for c in range(ncols):
+            r = 0
+            while r < hdr_count:
+                txt = header_rows[r][c].strip()
+                if txt and colspan_map.get((r, c), 1) == 1:
+                    rs = 1
+                    while r + rs < hdr_count and not expanded_grid[r + rs][c]:
+                        rs += 1
+                    if rs >= 2:
+                        merged_cells.append({"row": r, "col": c, "colspan": 1, "rowspan": rs, "text": txt, "zone": "header"})
+                    r += rs
+                else:
+                    r += 1
+    for e in (colspan_entries or []):
+        if e["row"] >= hdr_count:
+            merged_cells.append({"row": e["row"] - hdr_count, "col": e["col"], "colspan": e["colspan"], "rowspan": 1, "text": e["text"], "zone": "body"})
+
+    flat_headers: List[str] = []
+    for c in range(ncols):
+        parts: List[str] = []
+        last_super = False
+        for r in range(hdr_count):
+            val = expanded_grid[r][c]
+            if not val:
+                continue
+            cur_super = is_super_cell[r][c]
+            if not parts:
+                parts.append(val)
+            elif last_super and not cur_super:
+                parts[-1] = f"{parts[-1]} / {val}"
+            elif val != parts[-1]:
+                parts.append(val)
+            last_super = cur_super
+        flat_headers.append(" ".join(parts).strip())
+    return flat_headers, header_rows, data_rows, merged_cells
 
 
 def _matrix_to_markdown(headers: List[str], rows: List[List[str]]) -> str:
@@ -282,9 +422,8 @@ def _extract_tables_geometric(pages: List[Dict[str, Any]]) -> List[Dict[str, Any
             col_intervals = _infer_column_intervals(multi_cell_rows)
             if len(col_intervals) < 2:
                 continue
-            matrix = _build_matrix_from_rows(table_row_cells, col_intervals)
-            headers = matrix[0]
-            data_rows = matrix[1:]
+            matrix, colspan_entries = _build_matrix_from_rows(table_row_cells, col_intervals)
+            headers, header_rows, data_rows, merged_cells = _reconstruct_merged_headers(matrix, colspan_entries)
             tbbox = [
                 round(min(c["x0"] for rc in table_row_cells for c in rc), 2),
                 round(min(c["y0"] for rc in table_row_cells for c in rc), 2),
@@ -303,6 +442,8 @@ def _extract_tables_geometric(pages: List[Dict[str, Any]]) -> List[Dict[str, Any
                     "num_columns": len(col_intervals),
                     "num_rows": len(data_rows),
                     "headers": headers,
+                    "header_rows": header_rows,
+                    "merged_cells": merged_cells,
                     "rows": data_rows,
                     "table_footnotes": notes,
                     "markdown": _matrix_to_markdown(headers, data_rows),
@@ -310,6 +451,29 @@ def _extract_tables_geometric(pages: List[Dict[str, Any]]) -> List[Dict[str, Any
                 }
             )
     return results
+
+
+def _extract_line_table_spans(raw_rows: List[List[Optional[str]]]) -> Tuple[List[List[str]], List[Dict[str, Any]]]:
+    cleaned: List[List[str]] = []
+    colspans: List[Dict[str, Any]] = []
+    for raw_r in raw_rows:
+        if not any(c for c in raw_r):
+            continue
+        r_idx = len(cleaned)
+        row_strs = [(c or "").replace("\n", " ").strip() for c in raw_r]
+        c = 0
+        while c < len(raw_r):
+            if raw_r[c] is not None and row_strs[c]:
+                span = 1
+                while c + span < len(raw_r) and raw_r[c + span] is None:
+                    span += 1
+                if span >= 2:
+                    colspans.append({"row": r_idx, "col": c, "colspan": span, "rowspan": 1, "text": row_strs[c]})
+                c += span
+            else:
+                c += 1
+        cleaned.append(row_strs)
+    return cleaned, colspans
 
 
 def _extract_tables_pdfplumber(pdf_path: Path) -> List[Dict[str, Any]]:
@@ -320,9 +484,10 @@ def _extract_tables_pdfplumber(pdf_path: Path) -> List[Dict[str, Any]]:
         for pno, page in enumerate(pdf.pages, 1):
             for t in page.find_tables():
                 raw = t.extract() or []
-                cleaned = [[(c or "").replace("\n", " ").strip() for c in row] for row in raw if any(c for c in row)]
+                cleaned, colspans = _extract_line_table_spans(raw)
                 if len(cleaned) < 2:
                     continue
+                headers, header_rows, data_rows, merged_cells = _reconstruct_merged_headers(cleaned, colspans)
                 bbox = [round(float(x), 2) for x in t.bbox]
                 out.append(
                     {
@@ -332,12 +497,14 @@ def _extract_tables_pdfplumber(pdf_path: Path) -> List[Dict[str, Any]]:
                         "page": pno,
                         "bbox": bbox,
                         "is_continuation": False,
-                        "num_columns": len(cleaned[0]),
-                        "num_rows": len(cleaned) - 1,
-                        "headers": cleaned[0],
-                        "rows": cleaned[1:],
+                        "num_columns": len(headers),
+                        "num_rows": len(data_rows),
+                        "headers": headers,
+                        "header_rows": header_rows,
+                        "merged_cells": merged_cells,
+                        "rows": data_rows,
                         "table_footnotes": [],
-                        "markdown": _matrix_to_markdown(cleaned[0], cleaned[1:]),
+                        "markdown": _matrix_to_markdown(headers, data_rows),
                         "extraction_method": "pdfplumber_lines",
                     }
                 )
@@ -359,7 +526,7 @@ def _extract_tables_fitz(pdf_path: Path) -> List[Dict[str, Any]]:
         rot_mat = page.rotation_matrix if page.rotation % 360 != 0 else None
         for idx, t in enumerate(page.find_tables(), 1):
             raw = t.extract() or []
-            cleaned = [[(c or "").replace("\n", " ").strip() for c in row] for row in raw if any(c for c in row)]
+            cleaned, colspans = _extract_line_table_spans(raw)
             if len(cleaned) < 2:
                 continue
             r = fitz.Rect(t.bbox)
@@ -369,10 +536,11 @@ def _extract_tables_fitz(pdf_path: Path) -> List[Dict[str, Any]]:
             hdr_obj = getattr(t, "header", None)
             if hdr_obj and getattr(hdr_obj, "external", False) and getattr(hdr_obj, "names", None):
                 headers = [str(n or "").strip() for n in hdr_obj.names]
+                header_rows = [headers]
                 rows = cleaned
+                merged_cells = []
             else:
-                headers = cleaned[0]
-                rows = cleaned[1:]
+                headers, header_rows, rows, merged_cells = _reconstruct_merged_headers(cleaned, colspans)
             out.append(
                 {
                     "table_id": f"p{pno+1}_fitz_{idx}",
@@ -384,6 +552,8 @@ def _extract_tables_fitz(pdf_path: Path) -> List[Dict[str, Any]]:
                     "num_columns": len(headers),
                     "num_rows": len(rows),
                     "headers": headers,
+                    "header_rows": header_rows,
+                    "merged_cells": merged_cells,
                     "rows": rows,
                     "table_footnotes": [],
                     "markdown": _matrix_to_markdown(headers, rows),
@@ -448,6 +618,8 @@ def extract_tables_and_crops(
             if lt["num_rows"] >= gt["num_rows"] and lt["num_columns"] >= gt["num_columns"]:
                 merged = dict(gt)
                 merged["headers"] = lt["headers"]
+                merged["header_rows"] = lt.get("header_rows", [lt["headers"]])
+                merged["merged_cells"] = lt.get("merged_cells", [])
                 merged["rows"] = lt["rows"]
                 merged["num_columns"] = lt["num_columns"]
                 merged["num_rows"] = lt["num_rows"]

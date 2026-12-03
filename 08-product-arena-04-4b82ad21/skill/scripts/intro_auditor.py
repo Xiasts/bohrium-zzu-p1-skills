@@ -383,12 +383,7 @@ def audit_intro_related(
 
     req_keys: List[str] = []
     if case_path and case_path.is_file():
-        try:
-            cdata = json.loads(case_path.read_text(encoding="utf-8"))
-        except Exception as exc:
-            return {"valid": False, "error_count": 1, "warning_count": 0, "errors": [f"Invalid case.json: {exc}"], "warnings": []}
-        if not isinstance(cdata, dict):
-            return {"valid": False, "error_count": 1, "warning_count": 0, "errors": ["case.json root must be an object."], "warnings": []}
+        cdata = json.loads(case_path.read_text(encoding="utf-8"))
         if cdata.get("case_id") and res.get("case_id") != cdata["case_id"]:
             errors.append(f"case_id mismatch: {res.get('case_id')!r}")
         req_keys = _extract_contract_keys(cdata)
@@ -404,13 +399,9 @@ def audit_intro_related(
     valid_refs: set[str] = set()
     valid_own: set[str] = set()
     if material_index_path and material_index_path.is_file():
-        try:
-            midx = json.loads(material_index_path.read_text(encoding="utf-8"))
-            if isinstance(midx, dict):
-                valid_refs = set(midx.get("literature_ids", []))
-                valid_own = set(midx.get("own_evidence_ids", []))
-        except Exception:
-            pass
+        midx = json.loads(material_index_path.read_text(encoding="utf-8"))
+        valid_refs = set(midx.get("literature_ids", []))
+        valid_own = set(midx.get("own_evidence_ids", []))
 
     intro_text = str(res.get("introduction_text") or res.get("introduction") or "").strip()
     related_text = str(res.get("related_work_text") or res.get("related_work") or "").strip()

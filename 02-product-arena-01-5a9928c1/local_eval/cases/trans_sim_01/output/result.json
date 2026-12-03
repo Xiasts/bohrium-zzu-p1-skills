@@ -54,7 +54,7 @@
       "para_id": "P002",
       "section": "Title: Graph Neural Networks for Catalyst Discovery",
       "original": "Abstract: We propose a Graph Neural Network (GNN) framework for predicting adsorption energies. The GNN reduces Root Mean Square Error (RMSE) to 0.14 eV, representing a 28.4% improvement over baseline [1].",
-      "translation": "摘要：我们提出了一种用于预测吸附能的图神经网络（GNN）框架。该图神经网络将均方根误差（RMSE）降低至 0.14 eV，相较基线提升 28.4% [1]。",
+      "translation": "摘要：我们提出了一种用于预测吸附能的图神经网络（Graph Neural Network, GNN）框架。该图神经网络将均方根误差（Root Mean Square Error, RMSE）降低至 0.14 eV，相较基线提升 28.4% [1]。",
       "back_refs": [
         "[1]",
         "0.14 eV",
@@ -98,7 +98,7 @@
       "para_id": "P006",
       "section": "2. Results",
       "original": "Table 1 shows that RMSE stays below 0.15 eV across all 3 test splits [1]. However, accuracy decreases when coordination numbers are omitted.",
-      "translation": "表 1 显示在全部 3 个测试划分上，均方根误差均保持在 0.15 eV 以下 [1]。然而，当省略配位数时准确率会下降。",
+      "translation": "表 1 显示在全部 3 个测试划分上，均方根误差均保持在 0.15 eV 以下 [1]。然而，当省略配位数特征时准确率会下降。",
       "back_refs": [
         "Table 1 -> 表 1",
         "0.15 eV",

@@ -2,7 +2,7 @@
 """Unified 1-shot PDF parsing pipeline: inspect -> layout/reading-order -> tables/crops.
 
 Extracts PDF page geometry once and passes it through all three stages to minimize
-runtime and agent requests under tight execution budgets (64 requests / 900s).
+runtime and agent requests under tight execution budgets (45 requests / 900s).
 """
 
 from __future__ import annotations
@@ -23,9 +23,21 @@ from parse_layout import parse_document, render_document_summary_markdown, rende
 from extract_tables import extract_tables_and_crops  # noqa: E402
 
 
+PROMPT_BLACKLIST_NAMES = {
+    "case.json", "task.md", "prompt.md", "prompt.txt",
+    "instruction.md", "instructions.md", "resources.yaml",
+    "ground_truth.json", "eval_summary.json",
+}
+
+
 def _resolve_pdf_input(raw_path: Path) -> Path:
     if raw_path.is_dir():
-        pdfs = sorted(p for p in raw_path.rglob("*.pdf") if p.is_file())
+        pdfs = sorted(
+            p for p in raw_path.rglob("*.pdf")
+            if p.is_file()
+            and p.name.lower() not in PROMPT_BLACKLIST_NAMES
+            and not any(part in ("work", "output", "__pycache__") for part in p.relative_to(raw_path).parts[:-1])
+        )
         if pdfs:
             return pdfs[0]
     elif raw_path.is_file() and raw_path.suffix.lower() == ".json":
@@ -33,9 +45,9 @@ def _resolve_pdf_input(raw_path: Path) -> Path:
             cdata = json.loads(raw_path.read_text(encoding="utf-8", errors="replace"))
             for key in ("pdf_path", "input_file", "file", "paper_pdf", "document"):
                 val = cdata.get(key)
-                if isinstance(val, str) and Path(val).is_file():
+                if isinstance(val, str) and Path(val).is_file() and Path(val).suffix.lower() == ".pdf":
                     return Path(val)
-            pdfs = sorted(p for p in raw_path.parent.rglob("*.pdf") if p.is_file())
+            pdfs = sorted(p for p in raw_path.parent.rglob("*.pdf") if p.is_file() and p.name.lower() not in PROMPT_BLACKLIST_NAMES)
             if pdfs:
                 return pdfs[0]
         except Exception:

@@ -3,7 +3,31 @@
     "primary": 2,
     "secondary": 2
   },
-  "baseline_audit": {
+  "material_infer_ok": true,
+  "non_blocking_custom_ok": true,
+  "baseline_audit_default": {
+    "valid": false,
+    "error_count": 3,
+    "warning_count": 3,
+    "nodes": 1,
+    "edges": 0,
+    "sources_represented": [
+      "secondary"
+    ],
+    "evidence_checked": 1,
+    "executed_queries": 1,
+    "errors": [
+      "Missing output_contract field: 'non_merge_conflicts'",
+      "node:N1.evidence[0]: fabricated PDF page 1 reference over JATS paragraph_id 'jats-p2-sec2-1'.",
+      "node:N1.evidence[0]: Paper 1 root DOI '10.1000/paper1.demo' leaked onto source 'secondary'!"
+    ],
+    "warnings": [
+      "Multi-paper corpus has 2 sources, but graph evidence only cites ['secondary'].",
+      "Missing non-empty 'non_merge_conflicts' documenting cross-paper distinct objects not merged.",
+      "At least 3 executed queries required in 'executed_queries'; found 1."
+    ]
+  },
+  "baseline_audit_strict": {
     "valid": false,
     "error_count": 6,
     "warning_count": 0,
