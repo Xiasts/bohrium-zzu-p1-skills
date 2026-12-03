@@ -7,7 +7,7 @@
         "missing_markers": [],
         "pairwise_order_accuracy": 0.9869,
         "header_footer_leaks": 2,
-        "elapsed_s": 0.0504
+        "elapsed_s": 0.0683
       },
       "baseline_layout": {
         "markers_total": 18,
@@ -15,7 +15,7 @@
         "missing_markers": [],
         "pairwise_order_accuracy": 0.9085,
         "header_footer_leaks": 2,
-        "elapsed_s": 0.047
+        "elapsed_s": 0.0455
       },
       "with_skill": {
         "markers_total": 18,
@@ -40,7 +40,7 @@
           "errors": [],
           "warnings": []
         },
-        "elapsed_s": 2.3403
+        "elapsed_s": 2.9072
       }
     },
     "sim_case_02": {
@@ -66,7 +66,7 @@
           "errors": [],
           "warnings": []
         },
-        "elapsed_s": 1.3825
+        "elapsed_s": 1.6182
       }
     },
     "sim_case_03": {
@@ -101,7 +101,7 @@
           "errors": [],
           "warnings": []
         },
-        "elapsed_s": 3.0156
+        "elapsed_s": 3.867
       }
     }
   },

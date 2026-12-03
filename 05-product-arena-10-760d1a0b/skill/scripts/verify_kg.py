@@ -36,7 +36,7 @@ def safe_print_json(obj: Any) -> None:
 
 
 def _norm(s: str) -> str:
-    return re.sub(r"\s+", " ", re.sub(r"[^\w\u4e00-\u9fff.%±≤≥≈≠]+", " ", s)).strip().lower()
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\u4e00-\u9fff.%±≤≥≈≠]+", " ", s.replace("–", "-").replace("—", "-"))).strip().lower()
 
 
 def _extract_contract_keys(case_data: Dict[str, Any]) -> List[str]:
@@ -158,8 +158,11 @@ def verify_kg_result(
             if para_lookup:
                 if (sid, pid) not in para_lookup:
                     errors.append(f"{owner_label}.evidence[{idx_e}]: ({sid}, {pid}) not found in indexed corpus.")
-                elif _norm(quote) not in _norm(para_lookup[(sid, pid)]):
-                    errors.append(f"{owner_label}.evidence[{idx_e}]: quote not found verbatim in ({sid}, {pid}).")
+                else:
+                    nq = _norm(quote)
+                    np = _norm(para_lookup[(sid, pid)])
+                    if nq not in np and re.sub(r"\s+", "", nq) not in re.sub(r"\s+", "", np):
+                        errors.append(f"{owner_label}.evidence[{idx_e}]: quote not found verbatim in ({sid}, {pid}).")
 
     for nd in nodes:
         if isinstance(nd, dict):

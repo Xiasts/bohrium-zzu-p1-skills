@@ -1,49 +1,50 @@
 ---
 name: intro-related-work-writer
 description: >
-  Evidence-grounded academic Introduction and Related Work authoring skill. Implements CARS
-  problem framing, thematic Related Work taxonomy comparison, causal research-gap derivation,
-  completeness grid with non-empty contributions ([AUTHOR CHECK] fallback), explicit evidence_table
-  and citation_check binding, strict task.md/case.json prompt exclusion, and prose-only outputs.
-version: 2.1.0
+  Evidence-grounded academic Introduction and Related Work authoring skill prioritizing DeepSeek-native
+  reading of real /input materials, CARS 4-move framing, thematic >=2-route Related Work comparison,
+  causal research-gap derivation, completeness grid with non-empty contributions ([AUTHOR CHECK]
+  fallback), explicit evidence_table & citation_check binding, and prose-only deliverables.
+version: 2.2.0
 tags: [academic-writing, introduction, related-work, research-gaps, citation-grounding, cars-model]
 ---
 
-# Intro & Related Work Writer — 分组比较、空白推导与实证贡献写作技能
+# Intro & Related Work Writer — 原生精读、分组比较与实证绑定写作技能
 
-本 Skill 面向科研论文引言与相关工作写作，坚守四大拉分准绳：**科学约束立得住（CARS 四段式）、相关工作分得清（≥2 条路线统一维度横比）、完整性网格全覆盖（`contributions` 永不为空，缺实证用 `[AUTHOR CHECK]` 占位 + `evidence_table` + `citation_check` 绑定）、提示词零污染与纯净正文（严禁夹带元增益块）**。
+本 Skill 面向科研论文引言与相关工作写作，先由模型**直接通读 `/input` 真实文献与本文材料**再按需调用 `intro_auditor.py` 辅助核验，坚守四大核心准绳：**科学约束立得住（CARS 四段式）、相关工作分得清（≥2 条路线统一维度横比）、完整性网格全覆盖（`contributions` 永不为空，缺实证用 `[AUTHOR CHECK]` 占位 + `evidence_table` + `citation_check` 绑定）、提示词零污染与纯净正文**。
 
-> **容器路径约定**：容器固定挂载于 `/skills/weekly-skill`，脚本通过 `python3 -B /skills/weekly-skill/scripts/intro_auditor.py` 调用。模板与正反示例见 [`references/INTRO_RELATED_WORK_GUIDE.md`](references/INTRO_RELATED_WORK_GUIDE.md)、[`references/USAGE.md`](references/USAGE.md)、[`references/EXAMPLES.md`](references/EXAMPLES.md) 与 [`references/FALLBACK_PLAYBOOK.md`](references/FALLBACK_PLAYBOOK.md)。
-
----
-
-## 一、完整性网格（Completeness Grid）与零幻觉红线
-
-1. **引言四段式 CARS 结构（Move 1 → 3）**：严禁 *"In recent years / With the rapid development / 近年来引起广泛关注"* 等空开篇；首段直接给出具体研究对象与物理/计算约束，再引出主线技术瓶颈、因果推导研究空白（`derived_from_refs`），最后收束到本文方案。
-2. **相关工作“路线分组 + 统一维度横比”**：禁止 *“Zhang [1] 做了 A；Wang [2] 做了 B”* 的逐篇流水账。必须归并为 **≥2 条方法路线**，在 2–3 个统一维度（前提假设、样本/算力、失败边界）下横向对比并提炼 `shared_limitations`。
-3. **`contributions` 永不为空（`[AUTHOR CHECK]` 兜底）**：即使输入未提供实测指标或消融数据（`own_evidence_count == 0`），也**绝不允许输出 `contributions: []`**。必须写出本文拟解决的方法论贡献并标明 `[AUTHOR CHECK: 待作者确认实测数据集与指标]`，同时将缺口写入 `uncertainty` 并设 `status="partial"`。
-4. **显式 `evidence_table` 与 `citation_check` 绑定**：
-   - `evidence_table`：逐条映射每项贡献（`contribution_id` / `claim`）到输入内部实证 `evidence_ids`（或 `[AUTHOR CHECK]`）与来源文件；
-   - `citation_check`：绑定正文引用的全部文献 Key（`cited_refs`），核对均存在于真实文献索引，并保留数学区间 `[0, 1]` 与图表引用 `[Table 1]` 的误报安全排除。
-5. **提示词隔离与纯净正文**：
-   - **严格排除 `task.md` 与 `case.json`**：`case.json` 仅提供 `case_id` 与 `output_contract`，`task.md` 仅提供体裁/语言要求，**0 条文献或实证从提示词中抽取**；
-   - **Prose-only Deliverable**：主稿正文与 `intro_related_work.md` 严禁插入“改写前后对比”或“Skill Gain”元说明。
+> **容器路径约定**：容器固定挂载于 `/skills/weekly-skill`，脚本通过 `python3 -B /skills/weekly-skill/scripts/intro_auditor.py` 调用。模板与规范见 [`references/INTRO_RELATED_WORK_GUIDE.md`](references/INTRO_RELATED_WORK_GUIDE.md)、[`references/USAGE.md`](references/USAGE.md)、[`references/EXAMPLES.md`](references/EXAMPLES.md) 与 [`references/FALLBACK_PLAYBOOK.md`](references/FALLBACK_PLAYBOOK.md)。
 
 ---
 
-## 二、标准执行流程（预算 64 req / 900s）
+## 一、核心规范与正反速览（直接照做）
 
-### Step 0 — 读取契约与体裁要求
-读取 `/input/case.json`（锁定 `case_id` 与 `output_contract` 全字段）与 `task.md`（锁定语言、长短文体裁与输出文件路径）。
+1. **提示词隔离 + 原生精读优先**：
+   - `/input/case.json` 仅提供 `case_id` 与 `output_contract`，`task.md` 仅提供体裁/语言要求，**0 条文献或实证从提示词中抽取**；先通读真实语料全文，再按需跑 `index` 建索校验，避免遗漏非标准排版文献。
+2. **引言四段式 CARS（Move 1 → 3）与相关工作路线横比**：
+   - **正例 vs 反例速查**：
+     - 开篇：**×** *“近年来图神经网络引起了广泛关注。”* → **✓** *“在跨页科学 PDF 解析中，双栏排版与跨页断表常导致阅读顺序错乱和结构失真，现有流水线在低算力下尤为受限。”*
+     - 相关工作：**×** *“Zhang [1] 提出方法 A；Wang [2] 提出方法 B；Li [3] 提出方法 C。”* → **✓** 按技术路线归并为 **≥2 组**（如“规则几何解析 vs 端到端 VLM”），在同一维度（假设前提、样本规模、算力与失败边界）下横向对比并提炼 `shared_limitations`。
+     - 空白与贡献：**×** 空 `contributions: []` 或虚构“大幅 SOTA” → **✓** `research_gaps` 绑定 `derived_from_refs`；`contributions` 逐条绑定 `evidence_ids`（无实测数据时强制用 `[AUTHOR CHECK: 待作者确认实测指标]` 占位，绝不留空或编数）。
+3. **显式 `evidence_table`、`citation_check` 与纯净正文**：
+   - 附上 `evidence_table`（贡献 ↔ 实证 `evidence_ids`/出处）与 `citation_check`（核实所有 `[key]` 均源自输入真实文献，保留数学区间 `[0, 1]` 与图表号 `[Table 1]` 原样不动）；
+   - 正文与 `/app/output/intro_related_work.md` **严禁夹带**“修改前后对比”或 `Skill Gain` 元说明块。
 
-### Step 1 — 建索真实文献与本文实证（1 条命令）
+---
+
+## 二、四步高效执行流程（预算 64 req / 900s）
+
+### Step 0 — 原生通读 `/input` 契约与全部真实语料
+读取 `/input/case.json`（锁定 `case_id` 与 `output_contract` 全字段）、`task.md`（语言与体裁）及 `/input` 中所有真实文献库与本文实验记录。
+
+### Step 1 — 轻量辅助建索与交叉校验（1 条命令）
 ```bash
 python3 -B /skills/weekly-skill/scripts/intro_auditor.py index /input --out /app/work/material_index.json
 ```
-核对 `files_excluded`（确认 `task.md`/`case.json` 已隔离）、`literature_ids` 与 `own_evidence_ids`。若 `own_evidence_count == 0` 或文献库缺失，按 [`references/FALLBACK_PLAYBOOK.md`](references/FALLBACK_PLAYBOOK.md) 走 `[AUTHOR CHECK]` / `[NEED_AUTHOR_CITATION]` 降级。
+核对 `files_excluded`（确认 `task.md`/`case.json` 已排除）并与 Step 0 原生阅读所得 `literature_ids` 与 `own_evidence_ids` 对齐（缺文献写 `[NEED_AUTHOR_CITATION]`，缺实证走 `[AUTHOR CHECK]`）。
 
-### Step 2 — 构造分组矩阵、完整性网格并早落盘
-先落盘含 `status="partial"` 的 `/app/output/result.json`（严格匹配 `output_contract`，含 `related_work_groups`、`research_gaps`、非空 `contributions`、`evidence_table`、`citation_check`）与纯净可编辑稿 `/app/output/intro_related_work.md`。
+### Step 2 — 组装成稿、完整性网格并早落盘
+先行写入含 `status="partial"` 与 `output_contract` 全字段的 `/app/output/result.json`（涵盖 `related_work_groups`、`research_gaps`、非空 `contributions`、`evidence_table`、`citation_check`），并写出纯净可编辑正文 `/app/output/intro_related_work.md`。
 
 ### Step 3 — 非阻塞真伪与绑定审计（1 条命令收尾）
 ```bash
@@ -52,15 +53,13 @@ python3 -B /skills/weekly-skill/scripts/intro_auditor.py audit \
   --index /app/work/material_index.json \
   --case /input/case.json
 ```
-默认 `audit` 仅在缺失文件、非法 JSON、`case_id` 不符、缺 `output_contract` 必需字段或非法 `status` 时 `exit 1`；结构完整度、空贡献、引用核验与套话提示写入 `warnings`（`--strict` 可强制阻断）。确认 `0 errors` 且 `warnings` 清零后定稿交付。
+默认 `audit` 仅在缺失文件、非法 JSON、`case_id` 不符、缺 `output_contract` 必需键或非法 `status` 时 `exit 1`（传 `--strict` 可强拦截警告）。确认终态 `status` 后交付。
 
 ---
 
-## 三、交付前快速自检清单（6 项）
-
-1. **提示词隔离**：`task.md` 与 `case.json` 是否完全被排除于文献与实证索引之外（`0` 条伪文献）？
-2. **引言四段式**：首段是否在 2 句内切入真实科学/工程约束，无“近年来/广泛关注”等套话？
-3. **路线分组对比**：相关工作是否归并为 ≥2 条技术路线并在统一维度下横向比较与提炼共同局限？
-4. **完整性网格与占位**：`contributions` 是否非空（无实证时使用 `[AUTHOR CHECK]`），且配有 `evidence_table` 逐条映射？
-5. **引用与数学区间绑定**：`citation_check` 是否覆盖正文全部引文，`[0, 1]` 与 `[Table 1]` 是否保持零误报？
-6. **纯净双件交付**：`/app/output/result.json`（满足 `output_contract`）与纯净可编辑稿 `/app/output/intro_related_work.md`（无元对比/增益块）是否同步就位？
+## 三、交付前快速自检（5 项）
+1. `task.md`/`case.json` 是否完全隔离（0 条伪文献），且无任何编造引文 Key？
+2. 首段是否 2 句切入具体科学约束，且相关工作分为 ≥2 组在同一维度横向对比？
+3. `research_gaps` 是否因果推导自 `derived_from_refs`？
+4. `contributions` 是否非空（含 `[AUTHOR CHECK]` 兜底）并配有 `evidence_table` 与 `citation_check`？
+5. `result.json`（完全匹配 `output_contract`）与纯净 `intro_related_work.md` 是否同时就位？

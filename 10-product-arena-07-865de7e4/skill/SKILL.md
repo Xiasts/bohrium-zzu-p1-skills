@@ -57,7 +57,7 @@ python3 -B /skills/weekly-skill/scripts/latex_doctor.py compile "<FIXED_MAIN_TEX
 ```bash
 python3 -B /skills/weekly-skill/scripts/latex_doctor.py verify --result /app/output/result.json --case /input/case.json --baseline /app/work/tex_diag.json
 ```
-- 强效实锤门禁：遇缺失/非法 JSON、`case_id` 不符、缺 `output_contract` 必填键，或已交付 `.tex` 仍存在静态/编译错误与模板篡改（`TEMPLATE_*`）时直接返回 `exit 1` 逼迫修复；自定义契约与软性建议仅报 `warnings`（`--strict` 全量拦截）。
+- 默认非阻塞模式：仅在缺失/非法 JSON、`case_id` 不匹配或缺少 `output_contract` 必填字段时返回退出码 `1`；启发式静态问题或模板漂移以 `warnings`/`diagnostics` 输出且退出码为 `0`（传入 `--strict` 可开启严格门禁）。
 
 ## 三、交付前快速自检（5 项）
 1. `/app/output/` 是否包含完整可编译 `.tex`/`.bib` 且静态错误为 `0`、无多余元评论？

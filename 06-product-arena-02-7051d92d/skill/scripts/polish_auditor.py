@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Multi-format manuscript indexer (txt/md/tex/docx/pdf/json/dir), 3-way route
-detector, recomputable document-level conservation checker (verify_claim),
-non-blocking contract auditor, and clean Markdown/diff exporter for Challenge 06.
+"""Multi-format manuscript indexer (txt/md/tex/docx/pdf/json/dir), pre-polish diagnostic
+(Chinglish, hype, undefined acronyms, US/UK & hyphenation drift), post-polishing
+conservation auditor, and editable Markdown/diff exporter for Challenge 06
+(product-arena-02-7051d92d).
 """
 
 from __future__ import annotations
@@ -18,16 +19,12 @@ import xml.etree.ElementTree as ET
 import zipfile
 from collections import Counter
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 
 SENT_SPLIT_RE = re.compile(r"(?<=[.!?。！？])\s+(?=[A-Z0-9\u4e00-\u9fff\[\\])")
 ABBREV_DOT_RE = re.compile(r"\b(Fig|Eq|Ref|Sec|Vol|No|Dr|Prof|al|e\.g|i\.e|vs|ca)\.\s+", re.I)
 NUM_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_\[])([-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?%?)(?![A-Za-z0-9_\]])")
-NUM_UNIT_RE = re.compile(
-    r"(?<![A-Za-z0-9_\[])([-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)\s*"
-    r"(%|kg|g|mg|ug|µg|km|m|cm|mm|um|µm|nm|s|ms|us|µs|ns|min|h|hr|hrs|Hz|kHz|MHz|GHz|K|°C|C|F|eV|keV|MeV|GeV|V|mV|A|mA|W|kW|MW|Pa|kPa|MPa|GPa|mol|mmol|M|mM|KB|MB|GB|TB|bps|kbps|Mbps|Gbps|fps|dpi|ppm|ppb)\b"
-)
 CITE_RE = re.compile(r"(?:\[\d+(?:\s*[-–,]\s*\d+)*\]|\\cite[tp]?\*?(?:\[[^\]]*\])?\{[^}]+\})")
 FIG_TAB_EQ_RE = re.compile(r"\b(Fig(?:ure)?\.?|Table|Eq(?:uation)?\.?)\s*\(?([A-Za-z]?\d+(?:\.\d+)?)\)?", re.I)
 
@@ -51,21 +48,6 @@ CHINGLISH_RE = re.compile(
     r"has\s+attracted\s+wide(?:spread)?\s+attention|how\s+to\s+solve\s+this\s+problem\s+is)\b",
     re.I,
 )
-REBUTTAL_HINT_RE = re.compile(
-    r"(?:^|\n)\s*(?:#{1,4}\s*)?(?:Reviewer\s*#?\d*|Referee\s*#?\d*|Comment\s*\d*|Response\s*to\s*Reviewer|审稿人|审稿意见|回复)\b",
-    re.I,
-)
-IN_BODY_COMPARISON_RE = re.compile(
-    r"(?im)^(?:#{1,4}\s*|\*\*)?(?:before\s*(?:vs\.?|and|&)\s*after|original\s*(?:vs\.?|and)\s*(?:revised|polished)|"
-    r"key\s*improvements|improvement\s*summary|meta\s*gain|polishing\s*summary|"
-    r"润色前后对比|修改前后对比|改动说明|增益总结)\b"
-)
-
-BLACKLIST_FILENAMES = {"case.json", "task.md", "resources.yaml", "prompt.md", "instructions.md", "instruction.md"}
-PROMPT_FINGERPRINT_RE = re.compile(
-    r"(?:output_contract|required_fields|/app/output/result\.json|/input/case\.json|##\s*Output\s*Requirements|##\s*Deliverables|##\s*Task\s*Instructions)",
-    re.I,
-)
 
 ACRONYM_RE = re.compile(r"\b([A-Z]{2,}[A-Z0-9-]*)\b")
 COMMON_KNOWN_ACRONYMS = {
@@ -76,17 +58,30 @@ COMMON_KNOWN_ACRONYMS = {
 }
 
 US_UK_PAIRS: List[Tuple[str, str]] = [
-    ("analyze", "analyse"), ("analyzing", "analysing"), ("behavior", "behaviour"),
-    ("center", "centre"), ("color", "colour"), ("favorite", "favourite"),
-    ("labor", "labour"), ("modeling", "modelling"), ("optimize", "optimise"),
-    ("optimization", "optimisation"), ("parameterize", "parameterise"),
-    ("summarize", "summarise"), ("utilize", "utilise"),
+    ("analyze", "analyse"),
+    ("analyzing", "analysing"),
+    ("behavior", "behaviour"),
+    ("center", "centre"),
+    ("color", "colour"),
+    ("favorite", "favourite"),
+    ("labor", "labour"),
+    ("modeling", "modelling"),
+    ("optimize", "optimise"),
+    ("optimization", "optimisation"),
+    ("parameterize", "parameterise"),
+    ("summarize", "summarise"),
+    ("utilize", "utilise"),
 ]
 HYPHEN_PAIRS: List[Tuple[str, str]] = [
-    ("real-time", "real time"), ("end-to-end", "end to end"), ("large-scale", "large scale"),
-    ("high-resolution", "high resolution"), ("well-known", "well known"),
-    ("state-of-the-art", "state of the art"), ("long-term", "long term"),
+    ("real-time", "real time"),
+    ("end-to-end", "end to end"),
+    ("large-scale", "large scale"),
+    ("high-resolution", "high resolution"),
+    ("well-known", "well known"),
+    ("state-of-the-art", "state of the art"),
+    ("long-term", "long term"),
 ]
+
 VALID_STATUSES = {"success", "partial", "failed", "unable_to_determine", "refused"}
 
 
@@ -106,18 +101,6 @@ def safe_print_json(obj: Any) -> None:
         sys.stdout.write(json.dumps(obj, ensure_ascii=False, indent=2) + "\n")
     except UnicodeEncodeError:
         sys.stdout.write(json.dumps(obj, ensure_ascii=True, indent=2) + "\n")
-
-
-def _looks_like_prompt_boilerplate(text: str) -> bool:
-    return len(PROMPT_FINGERPRINT_RE.findall(text[:4000])) >= 2
-
-
-def _strip_boilerplate_lines(text: str) -> str:
-    kept: List[str] = []
-    for para in re.split(r"\r?\n\s*\r?\n", text.strip()):
-        if not PROMPT_FINGERPRINT_RE.search(para):
-            kept.append(para)
-    return "\n\n".join(kept)
 
 
 def _split_academic_sentences(text: str) -> List[str]:
@@ -140,43 +123,10 @@ def _extract_contract_keys(case_data: Dict[str, Any]) -> List[str]:
 
 
 def _norm_numbers_for_audit(text: str) -> Counter:
+    # Normalize "12.5 %" or "12.5\%" -> "12.5%" so fixing whitespace/LaTeX typos never falsely fails number conservation
     normed = re.sub(r"(\d)\s+%", r"\1%", text)
     normed = re.sub(r"(\d)\s*\\%", r"\1%", normed)
     return Counter(NUM_TOKEN_RE.findall(normed))
-
-
-def _norm_num_units(text: str) -> Counter:
-    normed = re.sub(r"(\d)\s*\\%", r"\1%", text)
-    pairs = [f"{m.group(1)}{m.group(2)}" if m.group(2) == "%" else f"{m.group(1)} {m.group(2)}" for m in NUM_UNIT_RE.finditer(normed)]
-    return Counter(pairs)
-
-
-def _extract_citation_tokens(text: str) -> Counter:
-    tokens: List[str] = []
-    for raw in CITE_RE.findall(text):
-        if raw.startswith("[") and raw.endswith("]"):
-            inner = raw[1:-1]
-            for part in re.split(r"\s*,\s*", inner):
-                p = part.strip()
-                m_rng = re.fullmatch(r"(\d+)\s*[-–]\s*(\d+)", p)
-                if m_rng:
-                    a, b = int(m_rng.group(1)), int(m_rng.group(2))
-                    if 0 < a <= b and b - a <= 50:
-                        tokens.extend(f"[{n}]" for n in range(a, b + 1))
-                        continue
-                if p.isdigit():
-                    tokens.append(f"[{p}]")
-                elif p:
-                    tokens.append(f"[{p}]")
-        else:
-            m_cmd = re.search(r"\{([^}]+)\}", raw)
-            if m_cmd:
-                for k in m_cmd.group(1).split(","):
-                    if k.strip():
-                        tokens.append(f"cite:{k.strip()}")
-            else:
-                tokens.append(raw)
-    return Counter(tokens)
 
 
 def _norm_ref_pairs(text: str) -> List[str]:
@@ -197,7 +147,8 @@ def _extract_docx_paragraphs(docx_path: Path) -> List[str]:
     with zipfile.ZipFile(docx_path) as zf:
         if "word/document.xml" not in zf.namelist():
             return paras
-        root = ET.fromstring(zf.read("word/document.xml"))
+        xml_bytes = zf.read("word/document.xml")
+    root = ET.fromstring(xml_bytes)
     for p_el in root.iter():
         if p_el.tag.rsplit("}", 1)[-1] == "p":
             txt = "".join(t.text or "" for t in p_el.iter() if t.tag.rsplit("}", 1)[-1] == "t").strip()
@@ -239,8 +190,7 @@ def _extract_json_paragraphs(json_path: Path) -> List[str]:
 
     def pull(obj: Any) -> None:
         if isinstance(obj, str) and obj.strip():
-            cleaned = _strip_boilerplate_lines(obj) if _looks_like_prompt_boilerplate(obj) else obj.strip()
-            for p in re.split(r"\r?\n\s*\r?\n", cleaned.strip()):
+            for p in re.split(r"\r?\n\s*\r?\n", obj.strip()):
                 c = re.sub(r"\s*\r?\n\s*", " ", p).strip()
                 if c:
                     paras.append(c)
@@ -254,43 +204,33 @@ def _extract_json_paragraphs(json_path: Path) -> List[str]:
                 elif isinstance(it, str):
                     pull(it)
         elif isinstance(obj, dict):
-            for k in ("manuscript", "draft", "source_text", "original_text", "text", "content", "paragraphs", "sections", "sentences", "body"):
+            for k in ("manuscript", "draft", "source_text", "text", "original_text", "content", "paragraphs", "sections", "sentences"):
                 if k in obj and obj[k]:
                     pull(obj[k])
 
-    if isinstance(data, dict) and any(k in data for k in ("manuscript", "draft", "source_text", "original_text", "text", "paragraphs", "sections", "sentences", "body")):
+    if isinstance(data, dict) and any(k in data for k in ("manuscript", "draft", "source_text", "original_text", "text", "paragraphs", "sections", "sentences", "body", "prompt")):
         pull(data)
     elif isinstance(data, list):
         pull(data)
     return paras
 
 
-def _collect_paragraphs_from_source(input_path: Path) -> Tuple[List[str], List[str], List[str], Optional[str]]:
+def _collect_paragraphs_from_source(input_path: Path) -> Tuple[List[str], List[str], Optional[str]]:
     if not input_path.exists():
-        return [], [], [], "missing_file"
-    excluded: List[str] = []
+        return [], [], "missing_file"
     files: List[Path] = []
     if input_path.is_dir():
-        for p in sorted(input_path.rglob("*")):
-            if not p.is_file():
-                continue
-            if p.name.lower() in BLACKLIST_FILENAMES:
-                excluded.append(p.name)
-                continue
-            if p.suffix.lower() not in (".md", ".txt", ".tex", ".docx", ".pdf", ".json"):
-                continue
-            if p.suffix.lower() in (".md", ".txt"):
-                head = p.read_text(encoding="utf-8", errors="replace")
-                if _looks_like_prompt_boilerplate(head):
-                    excluded.append(f"{p.name}(boilerplate)")
-                    continue
-            files.append(p)
-        if not files:
-            # Explicit fallback only when zero material files exist
+        candidates = sorted(
+            p for p in input_path.rglob("*")
+            if p.is_file()
+            and p.name not in ("case.json", "task.md", "resources.yaml")
+            and p.suffix.lower() in (".md", ".txt", ".tex", ".docx", ".pdf", ".json")
+        )
+        if not candidates:
             for fb in ("case.json", "task.md"):
-                fp = input_path / fb
-                if fp.is_file():
-                    files.append(fp)
+                if (input_path / fb).is_file():
+                    candidates.append(input_path / fb)
+        files = candidates
     else:
         files = [input_path]
 
@@ -307,43 +247,24 @@ def _collect_paragraphs_from_source(input_path: Path) -> Tuple[List[str], List[s
                 pts = _extract_json_paragraphs(fp)
             else:
                 raw = fp.read_text(encoding="utf-8", errors="replace")
-                if fp.name.lower() in BLACKLIST_FILENAMES and _looks_like_prompt_boilerplate(raw):
-                    raw = _strip_boilerplate_lines(raw)
                 pts = [re.sub(r"\s*\r?\n\s*", " ", p).strip() for p in re.split(r"\r?\n\s*\r?\n", raw.strip()) if p.strip()]
             if pts:
                 used_files.append(fp.name)
                 paras.extend(pts)
         except Exception as exc:
-            return [], used_files, excluded, f"parse_failed ({fp.name}: {exc})"
-    return paras, used_files, excluded, None
-
-
-def _detect_route(paras: List[str], sentences: List[Dict[str, Any]], input_path: Path) -> str:
-    full = "\n".join(paras)
-    if REBUTTAL_HINT_RE.search(full):
-        return "rebuttal_or_mixed"
-    if input_path.is_dir() and (input_path / "case.json").is_file():
-        try:
-            cd = json.loads((input_path / "case.json").read_text(encoding="utf-8", errors="replace"))
-            reg = str(cd.get("target_register") or cd.get("genre") or "").lower()
-            if "rebuttal" in reg or "review" in reg:
-                return "rebuttal_or_mixed"
-        except Exception:
-            pass
-    if len(sentences) <= 8 and len(paras) <= 3:
-        return "short_excerpt"
-    return "full_section"
+            return [], used_files, f"parse_failed ({fp.name}: {exc})"
+    return paras, used_files, None
 
 
 def index_manuscript(input_path: Path) -> Dict[str, Any]:
-    paras, used_files, excluded, err_flag = _collect_paragraphs_from_source(input_path)
+    paras, used_files, err_flag = _collect_paragraphs_from_source(input_path)
     if err_flag == "missing_file":
         return {"status": "missing_file", "error": f"Path not found: {input_path}"}
     if err_flag:
         return {"status": "parse_failed", "error": err_flag}
 
     sentences: List[Dict[str, Any]] = []
-    defined_acronyms: Set[str] = set(COMMON_KNOWN_ACRONYMS)
+    defined_acronyms = set(COMMON_KNOWN_ACRONYMS)
     undefined_acronyms: Dict[str, str] = {}
     chinglish_hits: List[Dict[str, Any]] = []
 
@@ -379,28 +300,28 @@ def index_manuscript(input_path: Path) -> Dict[str, Any]:
                 "chinglish_hits": ch_hits,
             })
 
-    full_text = "\n\n".join(paras)
+    full_text = "\n".join(paras)
     style_inconsistencies: List[Dict[str, Any]] = []
     for us, uk in US_UK_PAIRS:
-        if re.search(r"\b" + us + r"\b", full_text, re.I) and re.search(r"\b" + uk + r"\b", full_text, re.I):
+        has_us = bool(re.search(r"\b" + us + r"\b", full_text, re.I))
+        has_uk = bool(re.search(r"\b" + uk + r"\b", full_text, re.I))
+        if has_us and has_uk:
             style_inconsistencies.append({"type": "us_uk_mix", "us": us, "uk": uk})
     for hy, sp in HYPHEN_PAIRS:
-        if re.search(r"\b" + re.escape(hy) + r"\b", full_text, re.I) and re.search(r"\b" + re.escape(sp) + r"\b", full_text, re.I):
+        has_hy = bool(re.search(r"\b" + re.escape(hy) + r"\b", full_text, re.I))
+        has_sp = bool(re.search(r"\b" + re.escape(sp) + r"\b", full_text, re.I))
+        if has_hy and has_sp:
             style_inconsistencies.append({"type": "hyphenation_mix", "hyphenated": hy, "open": sp})
 
-    route = _detect_route(paras, sentences, input_path)
     return {
         "status": "ok" if sentences else "empty_manuscript",
         "source_file": str(input_path),
-        "recommended_route": route,
         "files_indexed": used_files,
-        "files_excluded": excluded,
         "total_paragraphs": len(paras),
         "total_sentences": len(sentences),
         "chinglish_or_wordy_hits": chinglish_hits,
         "undefined_acronyms": [{"acronym": k, "first_seen": v} for k, v in undefined_acronyms.items()],
         "style_inconsistencies": style_inconsistencies,
-        "full_text": full_text,
         "sentences": sentences,
     }
 
@@ -413,86 +334,6 @@ def _first_nonempty(res: Dict[str, Any], keys: Tuple[str, ...], default: Any) ->
     return default
 
 
-def verify_claim(
-    source_text: str,
-    polished_text: str,
-    glossary: Optional[List[Dict[str, Any]]] = None,
-) -> Dict[str, Any]:
-    """Recomputable document-level conservation check (invariant to sentence split/merge and partial card-lite logs)."""
-    issues: List[Dict[str, Any]] = []
-    warnings: List[str] = []
-
-    if source_text.strip() and polished_text.strip():
-        c_src_num = _norm_numbers_for_audit(source_text)
-        c_pol_num = _norm_numbers_for_audit(polished_text)
-        if c_src_num != c_pol_num:
-            issues.append({
-                "issue": "number_mismatch",
-                "missing": list((c_src_num - c_pol_num).elements()),
-                "added": list((c_pol_num - c_src_num).elements()),
-            })
-
-        c_src_unit = _norm_num_units(source_text)
-        c_pol_unit = _norm_num_units(polished_text)
-        if c_src_unit != c_pol_unit:
-            issues.append({
-                "issue": "unit_mismatch",
-                "missing": list((c_src_unit - c_pol_unit).elements()),
-                "added": list((c_pol_unit - c_src_unit).elements()),
-            })
-
-        c_src_cite = _extract_citation_tokens(source_text)
-        c_pol_cite = _extract_citation_tokens(polished_text)
-        miss_cites = list((c_src_cite - c_pol_cite).elements())
-        add_cites = list((c_pol_cite - c_src_cite).elements())
-        if miss_cites or add_cites:
-            issues.append({"issue": "citation_mismatch", "missing": miss_cites, "added": add_cites})
-
-        src_refs = _norm_ref_pairs(source_text)
-        pol_refs = _norm_ref_pairs(polished_text)
-        if src_refs != pol_refs:
-            issues.append({"issue": "fig_tab_eq_mismatch", "orig": src_refs, "polished": pol_refs})
-
-        src_hedges = _count_hedges(source_text)
-        pol_hedges = _count_hedges(polished_text)
-        src_strong = STRONG_OVERCLAIMS.findall(source_text)
-        pol_strong = STRONG_OVERCLAIMS.findall(polished_text)
-        if src_hedges and not pol_hedges:
-            issues.append({"issue": "all_hedging_stripped", "orig_hedges": src_hedges})
-        elif len(src_hedges) >= 2 and 1 <= len(pol_hedges) < len(src_hedges):
-            warnings.append("Redundant hedges condensed at document level (verify conservative tone retained).")
-        if len(pol_strong) > len(src_strong):
-            issues.append({"issue": "epistemic_overclaim_added", "added_strong": pol_strong})
-
-    term_mismatches: List[Dict[str, Any]] = []
-    for g in (glossary or []):
-        if not isinstance(g, dict):
-            continue
-        pref = str(g.get("preferred") or g.get("term") or g.get("target") or "").strip()
-        for bad in (g.get("disallowed_variants") or g.get("avoid") or g.get("variants") or []):
-            b = str(bad).strip()
-            if not b or b.lower() == pref.lower():
-                continue
-            is_ascii = all(ord(c) < 128 for c in b)
-            pat = (r"\b" + re.escape(b) + r"\b") if is_ascii else re.escape(b)
-            if polished_text and re.search(pat, polished_text, re.IGNORECASE):
-                term_mismatches.append({"preferred": pref, "forbidden_variant_found": b})
-
-    hype_remaining = HYPE_OR_COLLOQUIAL.findall(polished_text) if polished_text else []
-    bloat_hits = IN_BODY_COMPARISON_RE.findall(polished_text) if polished_text else []
-    if bloat_hits:
-        warnings.append(f"Detected in-body comparison/meta gain heading ({bloat_hits[:2]}); polished_text must stay pure manuscript prose.")
-
-    return {
-        "conservation_ok": len(issues) == 0 and len(term_mismatches) == 0,
-        "issues": issues,
-        "terminology_mismatches": term_mismatches,
-        "hype_remaining": hype_remaining,
-        "comparison_bloat_hits": bloat_hits,
-        "warnings": warnings,
-    }
-
-
 def audit_polishing(
     result_path: Path,
     index_path: Optional[Path] = None,
@@ -503,20 +344,18 @@ def audit_polishing(
     warnings: List[str] = []
 
     if not result_path.is_file():
-        return {"valid": False, "error_count": 1, "warning_count": 0, "errors": [f"Missing result file: {result_path}"], "warnings": []}
+        return {"valid": False, "error_count": 1, "errors": [f"Missing result file: {result_path}"], "warnings": []}
     try:
         res = json.loads(result_path.read_text(encoding="utf-8"))
     except Exception as exc:
-        return {"valid": False, "error_count": 1, "warning_count": 0, "errors": [f"Invalid UTF-8 JSON: {exc}"], "warnings": []}
+        return {"valid": False, "error_count": 1, "errors": [f"Invalid UTF-8 JSON: {exc}"], "warnings": []}
+
     if not isinstance(res, dict):
-        return {"valid": False, "error_count": 1, "warning_count": 0, "errors": ["Root must be JSON object."], "warnings": []}
+        return {"valid": False, "error_count": 1, "errors": ["Root must be JSON object."], "warnings": []}
 
     req_keys: List[str] = []
     if case_path and case_path.is_file():
-        try:
-            cdata = json.loads(case_path.read_text(encoding="utf-8"))
-        except Exception:
-            cdata = {}
+        cdata = json.loads(case_path.read_text(encoding="utf-8"))
         if cdata.get("case_id") and res.get("case_id") != cdata["case_id"]:
             errors.append(f"case_id mismatch: expected {cdata['case_id']!r}, got {res.get('case_id')!r}")
         req_keys = _extract_contract_keys(cdata)
@@ -524,82 +363,115 @@ def audit_polishing(
             if k not in res:
                 errors.append(f"Missing output_contract field: {k!r}")
 
-    if not res.get("case_id") and (not req_keys or "case_id" in req_keys):
+    if not res.get("case_id"):
         errors.append("Missing 'case_id'.")
     if res.get("status") not in VALID_STATUSES:
         errors.append(f"Invalid status: {res.get('status')!r}")
-
-    # Quality & conservation diagnostics (non-blocking by default; escalated only with --strict)
-    diag_bucket = errors if strict else warnings
-
     if not any(k in res for k in ("uncertainty", "uncertainties", "human_review_list", "limitations")):
-        diag_bucket.append("Recommended adding an explicit 'uncertainty' or 'human_review_list' field.")
+        if not req_keys or any(k in req_keys for k in ("uncertainty", "uncertainties", "human_review_list", "limitations")):
+            errors.append("Missing honesty/uncertainty or human_review_list field.")
+        else:
+            warnings.append("Recommended adding an explicit 'uncertainty' or 'human_review_list' field.")
+
+    default_struct_keys = {"edits", "polished_text", "glossary"}
+    enforce_default_schema = strict or (not req_keys) or bool(set(req_keys) & default_struct_keys)
 
     edits = _first_nonempty(res, ("edits", "sentence_edits", "edit_log", "revision_list", "revisions"), [])
     if not isinstance(edits, list):
         edits = []
     polished_text = str(_first_nonempty(res, ("polished_text", "revised_text", "polished_manuscript", "output_text"), "")).strip()
-    glossary = _first_nonempty(res, ("glossary", "terminology", "term_table"), [])
-    if not isinstance(glossary, list):
-        glossary = []
+    if res.get("status") == "success":
+        if not polished_text:
+            if enforce_default_schema:
+                errors.append("Missing non-empty polished manuscript text for status='success'.")
+            else:
+                warnings.append("No default 'polished_text' key provided (ok under custom output_contract).")
+        if not edits:
+            if enforce_default_schema:
+                errors.append("Missing non-empty sentence-level 'edits' list for status='success'.")
+            else:
+                warnings.append("No default 'edits' list provided (ok under custom output_contract).")
 
-    if res.get("status") == "success" and not polished_text and (not req_keys or "polished_text" in req_keys):
-        diag_bucket.append("Empty polished manuscript text for status='success'.")
-
-    source_text = ""
+    sent_map: Dict[str, str] = {}
     if index_path and index_path.is_file():
         idx_data = json.loads(index_path.read_text(encoding="utf-8"))
-        source_text = str(idx_data.get("full_text") or "").strip()
-        if not source_text:
-            source_text = " ".join(s.get("text", "") for s in idx_data.get("sentences", [])).strip()
+        sent_map = {s["sent_id"]: s["text"] for s in idx_data.get("sentences", [])}
 
-    # Check card-lite rationale completeness only on provided cards (partial cards & split/merged sentences are valid!)
+    conservation_issues: List[Dict[str, Any]] = []
+    hedge_warnings: List[Dict[str, Any]] = []
+    hype_remaining: List[Dict[str, Any]] = []
     similarity_ratios: List[float] = []
-    card_orig_concat: List[str] = []
-    card_rev_concat: List[str] = []
+
     for ed in edits:
         if not isinstance(ed, dict):
             continue
         sid = str(ed.get("sent_id") or "")
         orig = str(ed.get("original") or "").strip()
         rev = str(ed.get("revised") or ed.get("polished") or "").strip()
-        if orig:
-            card_orig_concat.append(orig)
-        if rev:
-            card_rev_concat.append(rev)
         if not orig or not rev:
-            diag_bucket.append(f"{sid or 'edit'}: incomplete edit card missing original or revised text.")
+            errors.append(f"{sid or 'edit'}: missing original or revised text.")
             continue
+        if sent_map and sid and sid in sent_map and orig != sent_map[sid]:
+            warnings.append(f"{sid}: 'original' does not match indexed manuscript sentence verbatim.")
         if orig != rev and (not ed.get("edit_type") or not ed.get("rationale")):
-            diag_bucket.append(f"{sid}: modified edit card missing 'edit_type' or 'rationale'.")
+            errors.append(f"{sid}: modified sentence missing 'edit_type' or 'rationale'.")
+
+        c_orig = _norm_numbers_for_audit(orig)
+        c_rev = _norm_numbers_for_audit(rev)
+        if c_orig != c_rev:
+            miss_num = list((c_orig - c_rev).elements())
+            add_num = list((c_rev - c_orig).elements())
+            conservation_issues.append({"sent_id": sid, "issue": "number_mismatch", "missing": miss_num, "added": add_num})
+
+        miss_cite = [c for c in CITE_RE.findall(orig) if c not in CITE_RE.findall(rev)]
+        if miss_cite:
+            conservation_issues.append({"sent_id": sid, "issue": "citation_dropped", "missing": miss_cite})
+
+        orig_refs = _norm_ref_pairs(orig)
+        rev_refs = _norm_ref_pairs(rev)
+        if orig_refs != rev_refs:
+            conservation_issues.append({"sent_id": sid, "issue": "fig_tab_eq_mismatch", "orig": orig_refs, "revised": rev_refs})
+
+        orig_hedges = _count_hedges(orig)
+        rev_hedges = _count_hedges(rev)
+        orig_strong = STRONG_OVERCLAIMS.findall(orig)
+        rev_strong = STRONG_OVERCLAIMS.findall(rev)
+        if orig_hedges and not rev_hedges:
+            conservation_issues.append({"sent_id": sid, "issue": "all_hedging_stripped", "orig_hedges": orig_hedges})
+        elif len(orig_hedges) >= 2 and 1 <= len(rev_hedges) < len(orig_hedges):
+            hedge_warnings.append({"sent_id": sid, "note": "redundant_hedges_condensed", "orig_hedges": orig_hedges, "rev_hedges": rev_hedges})
+        if len(rev_strong) > len(orig_strong):
+            conservation_issues.append({"sent_id": sid, "issue": "epistemic_overclaim_added", "added_strong": rev_strong})
+
+        hype = HYPE_OR_COLLOQUIAL.findall(rev)
+        if hype:
+            hype_remaining.append({"sent_id": sid, "phrases": hype})
+
         similarity_ratios.append(round(difflib.SequenceMatcher(None, orig, rev).ratio(), 3))
 
-    # Document-level recomputable conservation check (never fails on sentence split/merge or partial edit cards)
-    vc_source = source_text if source_text else " ".join(card_orig_concat)
-    vc_polished = polished_text if (source_text or not card_rev_concat) else (" ".join(card_rev_concat) if not polished_text else polished_text)
-    vc = verify_claim(vc_source, vc_polished, glossary=glossary)
-    # If index_path wasn't given but edits exist AND polished_text also exists, also check card-level delta if doc didn't catch swap
-    if not source_text and card_orig_concat and card_rev_concat:
-        vc_cards = verify_claim(" ".join(card_orig_concat), " ".join(card_rev_concat), glossary=glossary)
-        seen_iss = {i.get("issue") for i in vc["issues"]}
-        for iss in vc_cards["issues"]:
-            if iss.get("issue") not in seen_iss:
-                vc["issues"].append(iss)
-                seen_iss.add(iss.get("issue"))
-        if vc["issues"] or vc["terminology_mismatches"]:
-            vc["conservation_ok"] = False
+    glossary = _first_nonempty(res, ("glossary", "terminology", "term_table"), [])
+    term_mismatches: List[Dict[str, Any]] = []
+    for g in glossary:
+        if not isinstance(g, dict):
+            continue
+        pref = str(g.get("preferred") or g.get("term") or g.get("target") or "").strip()
+        for bad in (g.get("disallowed_variants") or g.get("avoid") or g.get("variants") or []):
+            b = str(bad).strip()
+            if not b or b.lower() == pref.lower():
+                continue
+            is_ascii = all(ord(c) < 128 for c in b)
+            pat = (r"\b" + re.escape(b) + r"\b") if is_ascii else re.escape(b)
+            if re.search(pat, polished_text, re.IGNORECASE):
+                term_mismatches.append({"preferred": pref, "forbidden_variant_found": b})
 
-    if vc["issues"]:
-        diag_bucket.append(f"{len(vc['issues'])} document-level conservation diagnostics detected.")
-    if vc["terminology_mismatches"]:
-        diag_bucket.append(f"{len(vc['terminology_mismatches'])} inconsistent terminology variants found in polished_text.")
-    if vc["comparison_bloat_hits"]:
-        diag_bucket.append("In-body comparison/meta gain section detected in polished_text (must be pure clean manuscript).")
-    for w in vc["warnings"]:
-        if w not in warnings:
-            warnings.append(w)
-    if vc["hype_remaining"]:
-        warnings.append(f"{len(vc['hype_remaining'])} colloquial/hype phrases remain in polished_text.")
+    if conservation_issues:
+        errors.append(f"{len(conservation_issues)} meaning/fact conservation violations detected.")
+    if term_mismatches:
+        errors.append(f"{len(term_mismatches)} inconsistent terminology variants found in polished_text.")
+    if hype_remaining:
+        warnings.append(f"{len(hype_remaining)} colloquial/hype phrases remain in revised sentences.")
+    if hedge_warnings:
+        warnings.append(f"{len(hedge_warnings)} sentences condensed multiple hedges into fewer qualifiers (review clarity).")
 
     mean_sim = round(sum(similarity_ratios) / len(similarity_ratios), 4) if similarity_ratios else 1.0
     return {
@@ -608,17 +480,16 @@ def audit_polishing(
         "warning_count": len(warnings),
         "edits_checked": len(edits),
         "mean_minimal_edit_similarity": mean_sim,
-        "conservation_issues": vc["issues"],
-        "terminology_mismatches": vc["terminology_mismatches"],
-        "hype_remaining": vc["hype_remaining"],
-        "comparison_bloat_hits": vc["comparison_bloat_hits"],
+        "conservation_issues": conservation_issues,
+        "terminology_mismatches": term_mismatches,
+        "hype_remaining": hype_remaining,
         "errors": errors,
         "warnings": warnings,
     }
 
 
 def export_diff_artifacts(result_path: Path, out_dir: Path) -> Dict[str, Any]:
-    """Write pure clean polished_manuscript.md (zero in-body comparison bloat) and separate revision_diff.md."""
+    """Write human-editable polished_manuscript.md and sentence-by-sentence revision_diff.md."""
     res = json.loads(result_path.read_text(encoding="utf-8"))
     out_dir.mkdir(parents=True, exist_ok=True)
     polished = str(_first_nonempty(res, ("polished_text", "revised_text", "polished_manuscript", "output_text"), "")).strip()
@@ -628,7 +499,7 @@ def export_diff_artifacts(result_path: Path, out_dir: Path) -> Dict[str, Any]:
     ms_path = out_dir / "polished_manuscript.md"
     ms_path.write_text((polished + "\n") if polished else "", encoding="utf-8")
 
-    lines = ["# Academic Polishing Card-Lite Diff Report", ""]
+    lines = ["# Academic Polishing Diff & Rationale Report", ""]
     if glossary:
         lines.extend(["## Locked Terminology Glossary", "", "| Preferred Term | Unified/Avoided Variants | Note |", "|---|---|---|"])
         for g in glossary:
@@ -639,7 +510,7 @@ def export_diff_artifacts(result_path: Path, out_dir: Path) -> Dict[str, Any]:
                 lines.append(f"| {pref} | {bad} | {note} |")
         lines.append("")
 
-    lines.extend(["## Substantive Edit Cards (card-lite)", "", "| ID | Edit Type | Original | Revised | Rationale | Risk |", "|---|---|---|---|---|---|"])
+    lines.extend(["## Sentence-Level Revisions", "", "| ID | Edit Type | Original | Revised | Rationale | Risk |", "|---|---|---|---|---|---|"])
     for ed in edits:
         if isinstance(ed, dict):
             sid = str(ed.get("sent_id") or "-")
@@ -656,25 +527,17 @@ def export_diff_artifacts(result_path: Path, out_dir: Path) -> Dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Multi-format manuscript indexer, card-lite conservation checker, and clean exporter.")
+    parser = argparse.ArgumentParser(description="Multi-format manuscript indexer, academic polishing auditor, and Markdown diff exporter.")
     sub = parser.add_subparsers(dest="cmd", required=True)
-
     p_idx = sub.add_parser("index")
     p_idx.add_argument("input_path", type=Path)
     p_idx.add_argument("--out", type=Path, required=True)
-
-    p_vc = sub.add_parser("verify-claim")
-    p_vc.add_argument("--index", type=Path, default=None)
-    p_vc.add_argument("--source", type=Path, default=None)
-    p_vc.add_argument("--result", type=Path, default=None)
-    p_vc.add_argument("--polished", type=Path, default=None)
-    p_vc.add_argument("--strict", action="store_true")
 
     p_aud = sub.add_parser("audit")
     p_aud.add_argument("--result", type=Path, required=True)
     p_aud.add_argument("--index", type=Path, default=None)
     p_aud.add_argument("--case", type=Path, default=None)
-    p_aud.add_argument("--strict", action="store_true", help="Escalate quality diagnostics to exit(1) errors.")
+    p_aud.add_argument("--strict", action="store_true", help="Enforce strict default schema checks even under custom contracts.")
 
     p_exp = sub.add_parser("export-diff")
     p_exp.add_argument("--result", type=Path, required=True)
@@ -687,34 +550,11 @@ def main() -> None:
         args.out.write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
         safe_print_json({
             "status": res.get("status"),
-            "recommended_route": res.get("recommended_route"),
-            "files_indexed": res.get("files_indexed", []),
-            "files_excluded": res.get("files_excluded", []),
             "total_sentences": res.get("total_sentences", 0),
             "chinglish_hits": len(res.get("chinglish_or_wordy_hits", [])),
             "undefined_acronyms": len(res.get("undefined_acronyms", [])),
             "style_inconsistencies": len(res.get("style_inconsistencies", [])),
         })
-    elif args.cmd == "verify-claim":
-        src_txt = ""
-        if args.index and args.index.is_file():
-            idx = json.loads(args.index.read_text(encoding="utf-8"))
-            src_txt = str(idx.get("full_text") or " ".join(s.get("text", "") for s in idx.get("sentences", [])))
-        elif args.source and args.source.exists():
-            pts, _, _, _ = _collect_paragraphs_from_source(args.source)
-            src_txt = "\n\n".join(pts)
-        pol_txt = ""
-        gloss: List[Dict[str, Any]] = []
-        if args.result and args.result.is_file():
-            rdata = json.loads(args.result.read_text(encoding="utf-8"))
-            pol_txt = str(_first_nonempty(rdata, ("polished_text", "revised_text", "polished_manuscript", "output_text"), "")).strip()
-            gloss = _first_nonempty(rdata, ("glossary", "terminology", "term_table"), []) or []
-        elif args.polished and args.polished.is_file():
-            pol_txt = args.polished.read_text(encoding="utf-8", errors="replace").strip()
-        rep = verify_claim(src_txt, pol_txt, glossary=gloss)
-        safe_print_json(rep)
-        if args.strict and not rep["conservation_ok"]:
-            sys.exit(1)
     elif args.cmd == "audit":
         rep = audit_polishing(args.result, index_path=args.index, case_path=args.case, strict=args.strict)
         safe_print_json(rep)

@@ -1,17 +1,14 @@
 {
   "status": "ok",
   "source_file": "D:\\code\\codenew\\poer\\submissions\\06-product-arena-02-7051d92d\\local_eval\\cases\\polish_sim_01\\input\\draft.md",
-  "recommended_route": "short_excerpt",
   "files_indexed": [
     "draft.md"
   ],
-  "files_excluded": [],
   "total_paragraphs": 1,
   "total_sentences": 2,
   "chinglish_or_wordy_hits": [],
   "undefined_acronyms": [],
   "style_inconsistencies": [],
-  "full_text": "These results suggests that our graph net may reduce MAE by 14.5% under low-temperature settings [1]. In Fig. 2, we observes a lot of noise when batch size equals 8.",
   "sentences": [
     {
       "sent_id": "S001",

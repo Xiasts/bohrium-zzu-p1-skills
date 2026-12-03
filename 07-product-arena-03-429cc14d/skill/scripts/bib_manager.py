@@ -297,6 +297,20 @@ def _first_author_surname(author: str) -> str:
     return parts[-1].lower() if parts else ""
 
 
+PREPRINT_HINT_RE = re.compile(r"\b(arxiv|biorxiv|medrxiv|ssrn|preprint|chemrxiv|techrxiv)\b", re.I)
+
+
+def _pub_priority(ent: Dict[str, Any]) -> tuple[int, int]:
+    """Rank publication completeness so formal journal/conference records outrank preprints."""
+    et = str(ent.get("entry_type") or "").lower()
+    venue = str(ent.get("venue") or "").lower()
+    is_preprint = (et in ("misc", "unpublished", "preprint")) or bool(PREPRINT_HINT_RE.search(venue)) or ("preprint" in str(ent.get("key") or "").lower())
+    has_vol_or_pages = int(bool(ent.get("volume")) or bool(ent.get("pages")))
+    tier = 1 if is_preprint else (3 if et in ("article", "inproceedings", "conference", "cpaper") and has_vol_or_pages else 2)
+    completeness = sum(int(bool(ent.get(k))) for k in ("doi", "venue", "volume", "number", "pages", "year", "author", "title"))
+    return (tier, completeness + int(bool(ent.get("doi"))))
+
+
 def deduplicate_entries(entries: List[Dict[str, Any]]) -> Dict[str, Any]:
     canonical: List[Dict[str, Any]] = []
     alias_to_canonical: Dict[str, str] = {}
@@ -325,7 +339,7 @@ def deduplicate_entries(entries: List[Dict[str, Any]]) -> Dict[str, Any]:
                 break
             if ntitle and c_ntitle:
                 sim = difflib.SequenceMatcher(None, ntitle, c_ntitle).ratio()
-                if sim >= 0.90 and (not surname or not c_surname or surname == c_surname):
+                if sim >= 0.88 and (not surname or not c_surname or surname == c_surname):
                     matched_idx = idx
                     match_reason = f"title_similarity_{sim:.2f}_same_author"
                     break
@@ -337,11 +351,28 @@ def deduplicate_entries(entries: List[Dict[str, Any]]) -> Dict[str, Any]:
 
         if matched_idx is not None:
             can = canonical[matched_idx]
-            for fld in ("doi", "venue", "volume", "number", "pages", "year", "author", "title"):
-                if not can.get(fld) and ent.get(fld):
-                    can[fld] = ent[fld]
-            alias_to_canonical[ekey] = can["key"]
-            merge_decisions.append({"kept_key": can["key"], "merged_key": ekey, "reason": match_reason})
+            if _pub_priority(ent) > _pub_priority(can):
+                promoted = dict(ent)
+                old_key = can["key"]
+                for fld in ("doi", "venue", "volume", "number", "pages", "year", "author", "title"):
+                    if not promoted.get(fld) and can.get(fld):
+                        promoted[fld] = can[fld]
+                canonical[matched_idx] = promoted
+                for ak, av in list(alias_to_canonical.items()):
+                    if av == old_key:
+                        alias_to_canonical[ak] = promoted["key"]
+                for md in merge_decisions:
+                    if md.get("kept_key") == old_key:
+                        md["kept_key"] = promoted["key"]
+                alias_to_canonical[old_key] = promoted["key"]
+                alias_to_canonical[ekey] = promoted["key"]
+                merge_decisions.append({"kept_key": promoted["key"], "merged_key": old_key, "reason": f"{match_reason}; formal_version_promoted"})
+            else:
+                for fld in ("doi", "venue", "volume", "number", "pages", "year", "author", "title"):
+                    if not can.get(fld) and ent.get(fld):
+                        can[fld] = ent[fld]
+                alias_to_canonical[ekey] = can["key"]
+                merge_decisions.append({"kept_key": can["key"], "merged_key": ekey, "reason": match_reason})
         else:
             copy_ent = dict(ent)
             canonical.append(copy_ent)

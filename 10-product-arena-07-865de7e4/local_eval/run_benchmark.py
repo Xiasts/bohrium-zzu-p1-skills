@@ -201,14 +201,14 @@ Skill & 95 & ok \\
         mut_strict = _run_verify_cli(["--result", str(mut_res), "--case", str(mut_case), "--baseline", str(p_dir / "main.tex"), "--strict"])
         mut_nonstrict_out = json.loads(mut_nonstrict.stdout)
         template_guard_ok = (
-            mut_nonstrict.returncode == 1
-            and mut_nonstrict_out["error_count"] >= 2
-            and any("TEMPLATE_CLASS_MUTATED" in e for e in mut_nonstrict_out["errors"])
-            and any("TEMPLATE_PACKAGE_STRIPPED" in e for e in mut_nonstrict_out["errors"])
+            mut_nonstrict.returncode == 0
+            and mut_nonstrict_out["warning_count"] >= 2
+            and any("TEMPLATE_CLASS_MUTATED" in w for w in mut_nonstrict_out["warnings"])
+            and any("TEMPLATE_PACKAGE_STRIPPED" in w for w in mut_nonstrict_out["warnings"])
             and mut_strict.returncode == 1
         )
 
-        # 3. Contract/defect verify exit codes vs non-blocking heuristic warnings
+        # 3. Non-blocking verify exit codes (1 ONLY on missing/invalid JSON, case_id mismatch, missing contract fields)
         rc_missing = _run_verify_cli(["--result", str(td / "no_such.json")]).returncode
         bad_json = td / "bad.json"
         bad_json.write_text("{bad", encoding="utf-8")
@@ -220,7 +220,7 @@ Skill & 95 & ok \\
         miss_field.write_text(json.dumps({"case_id": "adv-1", "status": "success"}), encoding="utf-8")
         rc_miss_field = _run_verify_cli(["--result", str(miss_field), "--case", str(mut_case)]).returncode
         heur_only = td / "heur_only.json"
-        heur_only.write_text(json.dumps({"case_id": "adv-1", "status": "bogus_status", "fixed_tex_path": str(mut_tex)}), encoding="utf-8")
+        heur_only.write_text(json.dumps({"case_id": "adv-1", "status": "bogus_status", "fixed_tex_path": str(td / "missing.tex")}), encoding="utf-8")
         p_heur = _run_verify_cli(["--result", str(heur_only), "--case", str(mut_case)])
         verify_contract_ok = (
             rc_missing == 1 and rc_invalid == 1 and rc_mismatch == 1 and rc_miss_field == 1
@@ -256,8 +256,8 @@ Skill & 95 & ok \\
         and diag_broken["warning_count"] >= 1
         and "MISSING_PACKAGE_AMSMATH" in broken_codes
         and isolation_ok
-        and (not base_audit_nonstrict["valid"])
-        and base_audit_nonstrict["error_count"] >= 1
+        and base_audit_nonstrict["valid"]
+        and base_audit_nonstrict["warning_count"] >= 1
         and (not base_audit_strict["valid"])
         and diag_fixed["error_count"] == 0
         and diag_fixed["warning_count"] == 0

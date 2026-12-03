@@ -1,29 +1,34 @@
-# 使用与方法说明（USAGE · v4.0.0）
+# 使用与方法说明（USAGE）
 
-## 1. 原生精读优先 + 轻量脚本辅助
-- **先原生通读真实 `/input` 原稿**：直接阅读 `/input` 下的 `.md`/`.tex`/`.txt`/`.docx`/`.pdf`/`.json` 原稿与 `case.json` 契约，避免只靠脚本切片丢失段落上下文或体裁线索。
-- **提示模板隔离**：`polish_auditor.py` 自动通过文件名黑名单（`case.json`/`task.md`/`resources.yaml`/`prompt.md`/`instructions.md`）与内容指纹过滤提示模板；仅当目录内完全无其他语料文件时才允许显式内嵌回退。
-- **三路分流**：`short_excerpt`（短摘录）、`full_section`（长章节 `card-lite` 关键卡片）、`rebuttal_or_mixed`（审稿回复原样锁定审稿人引文 / 混合问答不擅改）。
+## 1. 适用范围与工具定位
+- **适用输入**：支持 `.md` / `.txt` / `.tex` / `.docx`（标准库直接解析 `word/document.xml`）/ `.pdf`（自动探测 `pymupdf` 或 `pdftotext`）/ `.json`（含 `/input/case.json` 内嵌稿件字段），也可直接传入整个 `/input` 目录自动扫描。
+- **适用语种与体裁**：英文论文、中文论文、中英双语对照润色；覆盖期刊正文、摘要、基金申请书、审稿回复与学位论文，风格规范见 `POLISHING_STYLE_AND_GLOSSARY_GUIDE.md`。
+- **触发边界**：本 Skill 用于语法句法修正、语域提升、中式英语治理与术语统一；若用户仅提出纯粹科学问题问答而未请求改稿，不触发改写。
 
-## 2. 零强依赖说明
-- 全部脚本仅依赖 Python ≥ 3.8 标准库；仅当待润色原稿为 `.pdf` 时自动探测容器内预装的 `pymupdf` (`fitz`) 或 `pdftotext`。
+## 2. 依赖说明
+- **零强依赖启动**：全部脚本均基于 Python ≥ 3.8 标准库即可直接运行（`.docx` 与 `.json`/`.md`/`.tex` 解析零三方库依赖）。
+- **可选增强后端**：仅当待润色稿件为 `.pdf` 时自动探测容器中预装的 `pymupdf` (`fitz`) 或 `pdftotext`（Poppler）。
 
-## 3. 容器标准命令流（`/skills/weekly-skill/scripts/polish_auditor.py`）
-```bash
-# 1) 可选建索、三路探测与 Chinglish/缩写/拼写体检
-python3 /skills/weekly-skill/scripts/polish_auditor.py index /input --out /app/work/manuscript_index.json
+## 3. 完整调用步骤与契约要求
+1. **建索与风险体检**：
+   ```bash
+   python3 /skills/weekly-skill/scripts/polish_auditor.py index /input --out /app/work/manuscript_index.json
+   ```
+   检查输出的 `chinglish_hits`、`undefined_acronyms` 与 `style_inconsistencies`。
+2. **锁定术语并逐句最小编辑**：
+   结合 `POLISHING_STYLE_AND_GLOSSARY_GUIDE.md` 生成 `glossary` 与 `edits[]`；先向 `/app/output/result.json` 写入初始 `status="partial"`，**必须完整保留 `/input/case.json` 中 `output_contract` 声明的每个字段**。
+3. **审计与导出可编辑成品**：
+   ```bash
+   python3 /skills/weekly-skill/scripts/polish_auditor.py audit \
+     --result /app/output/result.json \
+     --index /app/work/manuscript_index.json \
+     --case /input/case.json
 
-# 2) 原生润色写出 /app/output/result.json 后导出纯净正文与独立 diff
-python3 /skills/weekly-skill/scripts/polish_auditor.py export-diff --result /app/output/result.json --out-dir /app/output
+   python3 /skills/weekly-skill/scripts/polish_auditor.py export-diff \
+     --result /app/output/result.json \
+     --out-dir /app/output
+   ```
+4. **自查标准**：确认 `audit` 返回 `"valid": true`、`error_count: 0`、无禁用术语变体、限定词未被删改或夸大，且 `/app/output/polished_manuscript.md` 与 `/app/output/revision_diff.md` 已写入磁盘。
 
-# 3) 文档级可重算守恒核验（允许拆并句与 card-lite 部分卡片）
-python3 /skills/weekly-skill/scripts/polish_auditor.py verify-claim --index /app/work/manuscript_index.json --result /app/output/result.json
-
-# 4) 非阻塞契约审计（仅 JSON/case_id/output_contract/status 报错 exit 1；加 --strict 才拦截质量警告）
-python3 /skills/weekly-skill/scripts/polish_auditor.py audit --result /app/output/result.json --index /app/work/manuscript_index.json --case /input/case.json
-```
-
-## 4. 交付自检要点
-1. `/app/output/polished_manuscript.md` 与 `polished_text` 仅含纯净学术正文，**零 `Before/After` 对比块、零 `Meta Gain` 自夸段**。
-2. `edits` 采用 **`card-lite`**（只记实质改动或关键改稿摘要；允许合理拆句/并句）。
-3. 严守 `case.json` 的 `output_contract` 字段名与诚实 `uncertainty` 标注。更多细节见 `CARD_LITE_AND_ROUTING_GUIDE.md` 与 `FAILURE_MODES_AND_EDGE_CASES.md`。
+## 4. 已知限制
+- 脚本对数字（含 `%` 空白规范化）、引用、`Fig./Table/Eq.`、禁用术语及限定词降级做确定性拦截，但**无法理解实验物理机理**；遇到疑似逻辑冲突或数据缺失时不得主观代改，必须写入 `edits[].risk_flag` 与 `uncertainty` 请作者确认。

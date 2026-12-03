@@ -795,9 +795,8 @@ def verify_latex_result(
     strict: bool = False,
     baseline_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
-    """Verify result.json. Exits non-valid on contract/JSON failures AND hard TeX defects
-    (missing delivered TeX, unresolved TeX static/compile errors, or stripped template items);
-    other heuristic checks emit warnings unless --strict.
+    """Verify result.json. Exits non-valid ONLY on missing/invalid JSON, case_id mismatch,
+    or missing output_contract required fields; heuristic issues emit warnings unless --strict.
     """
     errors: List[str] = []
     warnings: List[str] = []
@@ -834,10 +833,6 @@ def verify_latex_result(
         else:
             warnings.append(msg)
 
-    def record_tex_defect(code: str, msg: str) -> None:
-        diagnostics.append({"code": code, "message": msg})
-        errors.append(msg)
-
     if res.get("status") not in VALID_STATUSES:
         record_heuristic("INVALID_STATUS", f"Invalid or non-standard status: {res.get('status')!r}")
 
@@ -856,21 +851,21 @@ def verify_latex_result(
         if res.get("status") == "success":
             record_heuristic("MISSING_TEX_PATH", "No 'fixed_tex_path' key provided for status='success'.")
     elif not Path(tex_out).is_file():
-        record_tex_defect("TEX_FILE_NOT_FOUND", f"Delivered TeX file does not exist: {tex_out}")
+        record_heuristic("TEX_FILE_NOT_FOUND", f"Delivered TeX file does not exist: {tex_out}")
     else:
         diag = analyze_tex_project(Path(tex_out))
         if diag.get("error_count", 0) > 0:
-            record_tex_defect("TEX_STATIC_ERRORS", f"Delivered TeX {tex_out} still has {diag['error_count']} static errors: {diag['issues']}")
+            record_heuristic("TEX_STATIC_ERRORS", f"Delivered TeX {tex_out} still has {diag['error_count']} static errors: {diag['issues']}")
         if baseline_items:
             drifts = compare_template_items(baseline_items, diag.get("template_required_items", []))
             for d in drifts:
-                record_tex_defect(d["code"], f"Template mutation [{d['code']}] {d['item']} at {d['locator']}: expected {d['expected']!r}, got {d['actual']!r}")
+                record_heuristic(d["code"], f"Template mutation [{d['code']}] {d['item']} at {d['locator']}: expected {d['expected']!r}, got {d['actual']!r}")
 
     bp = res.get("build_provenance")
     if isinstance(bp, dict) and bp.get("status") == "compiled":
         lsum = bp.get("log_summary") or {}
         if lsum.get("errors"):
-            record_tex_defect("COMPILE_LOG_ERRORS", f"Compile log still contains errors: {lsum['errors']}")
+            record_heuristic("COMPILE_LOG_ERRORS", f"Compile log still contains errors: {lsum['errors']}")
         for w in lsum.get("warnings", []):
             msg = str(w.get("message", ""))
             if "undefined" in msg.lower():

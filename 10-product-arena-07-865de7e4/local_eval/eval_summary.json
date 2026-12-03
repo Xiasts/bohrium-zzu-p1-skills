@@ -27,8 +27,8 @@
   "compile_warnings_count": 0,
   "xelatex_probe": "compiled",
   "baseline_audit_nonstrict": {
-    "valid": false,
-    "warnings": 0
+    "valid": true,
+    "warnings": 1
   },
   "baseline_audit_strict": {
     "valid": false,

@@ -12,11 +12,19 @@
   "polished_text": "These results suggest that the proposed graph neural network may reduce MAE by 14.5% under low-temperature settings [1]. In Fig. 2, substantial noise is observed when the batch size is 8.",
   "edits": [
     {
-      "sent_id": "C001",
+      "sent_id": "S001",
       "original": "These results suggests that our graph net may reduce MAE by 14.5% under low-temperature settings [1].",
       "revised": "These results suggest that the proposed graph neural network may reduce MAE by 14.5% under low-temperature settings [1].",
       "edit_type": "grammar+terminology",
-      "rationale": "Fixed 'suggests'->'suggest', standardized 'graph net'->'graph neural network', preserved hedge 'may', 14.5%, and [1].",
+      "rationale": "Corrected subject-verb agreement ('suggests'->'suggest'), standardized 'graph net'->'graph neural network', preserved hedge 'may', figure 14.5%, and citation [1].",
+      "risk_flag": "none"
+    },
+    {
+      "sent_id": "S002",
+      "original": "In Fig. 2, we observes a lot of noise when batch size equals 8.",
+      "revised": "In Fig. 2, substantial noise is observed when the batch size is 8.",
+      "edit_type": "grammar+register",
+      "rationale": "Corrected 'we observes' and replaced informal 'a lot of' while keeping Fig. 2 and batch size 8.",
       "risk_flag": "none"
     }
   ],
@@ -27,6 +35,7 @@
     }
   ],
   "change_log": [
-    "Route: short_excerpt; applied card-lite substantive edits with zero in-body comparison bloat."
+    "Indexed 2 sentences via polish_auditor.py",
+    "Audited qualifier, number, citation, and terminology conservation (0 errors)."
   ]
 }
