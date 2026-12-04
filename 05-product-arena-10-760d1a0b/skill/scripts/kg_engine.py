@@ -33,29 +33,13 @@ def safe_print_json(obj: Any) -> None:
         sys.stdout.write(json.dumps(obj, ensure_ascii=True, indent=2) + "\n")
 
 
-def _infer_source_id(it: Dict[str, Any], default_source_id: str) -> str:
-    explicit = it.get("source_id") or it.get("paper_id")
-    if explicit:
-        return str(explicit)
-    role = str(it.get("role") or "").lower()
-    if "secondary" in role or "paper_2" in role or "paper2" in role:
-        return "secondary"
-    if "primary" in role or "paper_1" in role or "paper1" in role:
-        return "primary"
-    pid_hint = str(it.get("paragraph_id") or it.get("para_id") or it.get("id") or "").lower()
-    sec_hint = str(it.get("section") or "").lower()
-    if "jats-p2" in pid_hint or pid_hint.startswith("p2_") or pid_hint.startswith("secondary") or "secondary" in sec_hint:
-        return "secondary"
-    return default_source_id
-
-
 def _extract_paragraphs_from_obj(obj: Any, default_source_id: str) -> List[Dict[str, Any]]:
     paras: List[Dict[str, Any]] = []
     if isinstance(obj, list):
         for idx, it in enumerate(obj, 1):
             if isinstance(it, dict) and str(it.get("text") or "").strip():
                 paras.append({
-                    "source_id": _infer_source_id(it, default_source_id),
+                    "source_id": str(it.get("source_id") or it.get("paper_id") or default_source_id),
                     "paragraph_id": str(it.get("paragraph_id") or it.get("para_id") or it.get("id") or f"p_{idx:03d}"),
                     "section": it.get("section") or "",
                     "text": str(it["text"]).strip(),
@@ -67,7 +51,7 @@ def _extract_paragraphs_from_obj(obj: Any, default_source_id: str) -> List[Dict[
             for idx, it in enumerate(items, 1):
                 if isinstance(it, dict) and str(it.get("text") or "").strip():
                     paras.append({
-                        "source_id": _infer_source_id(it, sid),
+                        "source_id": str(it.get("source_id") or it.get("paper_id") or sid),
                         "paragraph_id": str(it.get("paragraph_id") or it.get("para_id") or it.get("id") or f"p_{idx:03d}"),
                         "section": it.get("section") or "",
                         "text": str(it["text"]).strip(),
